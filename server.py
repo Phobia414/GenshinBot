@@ -28,7 +28,10 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, 
                    allow_headers=["*"])
 
 # ⚠️ ВАЖНО: Вставь сюда ID твоего чата (флуда), начинается с -100...
-FLUD_CHAT_ID = -1001234567890
+# Если ссылка не генерируется, проверь: 1) Бот в группе. 2) У бота есть право "Приглашать по ссылке".
+# 3) Пользователь хотя бы раз нажал /start в ЛС бота.
+FLUD_CHAT_ID = -1001234567890  # <--- ЗАМЕНИТЕ НА ВАШ ID
+
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
 
@@ -84,7 +87,10 @@ async def get_profile(init_data: str):
     return {
         "status": "ok", "name": user.get("character_name"), "image": char_image, "banner": banner_image,
         "balance": user.get("balance", 0), "reputation": rep, "rep_title": get_reputation_title(rep, reg_name),
-        "rep_level": rep_level, "resin": user.get("resin", 160), "guild": g["name"] if g else "Нет",
+        "rep_level": rep_level,
+        # "resin": user.get("resin", 160), # Убрали смолу
+        # "guild": g["name"] if g else "Нет", # Убрали гильдию
+        "joined_date": user.get("created_at", "Недавно"), # Замените "created_at" на ваше поле даты регистрации, если оно называется иначе
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
         "chat_id": user.get("chat_id"), "app_status": app_status
@@ -106,7 +112,7 @@ async def get_invite(init_data: str):
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
         print(f"Ошибка создания ссылки: {e}")
-        return {"status": "error", "message": "Ошибка Телеграма. Проверьте ID группы и права бота."}
+        return {"status": "error", "message": "Ошибка Телеграма. Проверьте ID группы и права бота. Возможно, пользователь не нажимал /start в боте."}
 
 
 @app.get("/api/shop")
@@ -240,7 +246,8 @@ async def get_characters(init_data: str):
                 "name": a["character_name"],
                 "user_id": a["user_id"],
                 "rank": a["admin_rank"],
-                "image": get_character_image(a["character_name"])
+                "image": get_character_image(a["character_name"]),
+                "admin_since": a.get("admin_since", "Недавно") # Если такого поля нет в БД, выведет "Недавно"
             })
 
     # Добавляем владельца (если он вдруг не в списке)
@@ -253,7 +260,8 @@ async def get_characters(init_data: str):
                 "name": owner_data[0]["character_name"],
                 "user_id": OWNER_ID,
                 "rank": "owner",
-                "image": get_character_image(owner_data[0]["character_name"])
+                "image": get_character_image(owner_data[0]["character_name"]),
+                "admin_since": "Основатель"
             })
 
     result = []

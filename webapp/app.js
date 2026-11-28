@@ -54,9 +54,10 @@ async function loadProfile() {
         document.getElementById('profile-status').innerText = data.is_admin ? "Администратор" : "Игрок";
         document.getElementById('profile-balance').innerText = data.balance.toLocaleString();
         document.getElementById('profile-rep').innerText = `${data.rep_level} ур.`;
-        document.getElementById('profile-resin').innerText = data.resin;
+
+        // Вместо Смолы и Гильдии выводим дату вступления
+        document.getElementById('profile-joined').innerText = data.joined_date || "Недавно";
         document.getElementById('profile-partner').innerText = data.partner;
-        document.getElementById('profile-guild').innerText = data.guild;
 
         document.getElementById('profile-avatar').src = data.image;
         document.getElementById('profile-banner').style.backgroundImage = `url('${data.banner}')`;
@@ -157,19 +158,30 @@ function renderCharacters(regions, admins, containerId, isForReg) {
 
     // РЕНДЕР АДМИНИСТРАЦИИ (ТОЛЬКО В ОБЩЕМ СПИСКЕ)
     if (!isForReg && admins && admins.length > 0) {
-        html += `<div class="chars-region-title" style="color:#fbbf24; border-color: #fbbf24;">★ Администрация</div>`;
+        // Сортировка по рангу: Владелец -> Советник -> Страж -> Админ
+        const rankOrder = { owner: 1, coowner: 2, headadmin: 3, admin: 4 };
+        admins.sort((a, b) => (rankOrder[a.rank] || 99) - (rankOrder[b.rank] || 99));
+
+        html += `<div class="chars-region-title" style="color:#fbbf24; border-color: #fbbf24;">★ Высшая администрация</div>`;
         html += `<div class="chars-grid">`;
         admins.forEach(a => {
             let cardClass = "admin-card-glow";
             let icon = "🛡";
-            if (a.rank === "owner") { cardClass = "owner-card-glow"; icon = "👑"; }
-            else if (a.rank === "coowner") { cardClass = "coowner-card-glow"; icon = "💎"; }
-            else if (a.rank === "headadmin") { cardClass = "headadmin-card-glow"; icon = "⚜️"; }
+            let title = "Администратор";
+
+            if (a.rank === "owner") { cardClass = "owner-card-glow"; icon = "👑"; title = "Владелец"; }
+            else if (a.rank === "coowner") { cardClass = "coowner-card-glow"; icon = "⭐️"; title = "Первый советник"; }
+            else if (a.rank === "headadmin") { cardClass = "headadmin-card-glow"; icon = "⭐️"; title = "Верховный страж"; }
 
             html += `
-                <div class="char-card ${cardClass}">
+                <div class="char-card ${cardClass}" style="padding-bottom: 10px;">
                     <img src="${a.image}" class="char-img" alt="${a.name}" loading="lazy">
-                    <div class="char-name" style="color: #fff;">${icon} ${a.name}</div>
+                    <div class="char-name" style="color: #fff; margin-bottom: 6px;">${icon} ${a.name}</div>
+                    <div style="font-size: 10px; color: var(--text-muted); padding: 0 6px; line-height: 1.5;">
+                        <div style="color: #fff; font-weight: bold; margin-bottom: 2px;">${title}</div>
+                        <div>На посту с: ${a.admin_since || 'Недавно'}</div>
+                        <div>Статус: <span style="color: #22c55e;">Активен</span></div>
+                    </div>
                 </div>
             `;
         });

@@ -73,15 +73,16 @@
                     <p id="profile-status">Ранг: Игрок</p>
                 </div>
 
-                <div class="stats-grid">
+                <!-- Изменено на 2 колонки, так как Смола убрана -->
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 16px;">
                     <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="profile-balance">0</span></div>
                     <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="profile-rep">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Смола</span><span class="stat-value" id="profile-resin">0</span></div>
                 </div>
 
                 <div class="profile-details">
                     <div class="detail-row"><span>Пара</span> <b id="profile-partner">Нет</b></div>
-                    <div class="detail-row"><span>Гильдия</span> <b id="profile-guild">Нет</b></div>
+                    <!-- Гильдия убрана, добавлена дата вступления -->
+                    <div class="detail-row"><span>В игре с</span> <b id="profile-joined">Неизвестно</b></div>
                 </div>
 
                 <button class="primary-btn" style="margin-top: 16px; padding: 14px;" id="btn-join-group-profile">

@@ -93,7 +93,7 @@ body {
 .profile-info h2 { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
 .profile-info p { color: var(--accent); font-size: 13px; font-weight: 700; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px;}
 
-.stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
 .stat-box { background: rgba(0,0,0,0.3); padding: 16px 8px; border-radius: 14px; text-align: center; border: 1px solid rgba(45, 212, 191, 0.1); }
 .stat-label { display: block; font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; font-weight: 700;}
 .stat-value { display: block; font-size: 16px; font-weight: 800; color: var(--text-main); }
@@ -171,6 +171,7 @@ body {
 
 .modal-actions { display: flex; gap: 10px; }
 .modal-actions button { flex: 1; justify-content: center; }
+
 /* --- ЭЛИТНЫЕ КАРТОЧКИ АДМИНИСТРАЦИИ --- */
 
 /* Владелец (Золотая) */
@@ -217,3 +218,7 @@ body {
     background: linear-gradient(145deg, rgba(10, 40, 35, 0.9), rgba(5, 15, 12, 0.9)) !important;
 }
 .admin-card-glow .char-name { color: var(--accent) !important; font-weight: 700; text-shadow: 0 0 5px var(--accent); }
+
+/* Небольшая правка для текста на карточках админов */
+.char-card[class*="glow"] .char-img { height: 110px; }
+.char-card[class*="glow"] .char-name { font-size: 12px; }
