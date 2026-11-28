@@ -30,7 +30,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, 
                    allow_headers=["*"])
 
 # ⚠️ ВАЖНО: ID твоего чата (флуда)
-FLUD_CHAT_ID = -1001234567890  # <--- ЗАМЕНИТЕ НА ВАШ ID
+FLUD_CHAT_ID = -1003987325220  # <--- ЗАМЕНИТЕ НА ВАШ ID
 
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
