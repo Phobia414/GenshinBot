@@ -9,47 +9,80 @@
 </head>
 <body>
     <div class="app-container">
+
         <!-- ГЛАВНАЯ -->
         <main id="screen-home" class="screen active">
-            <div class="header">
-                <div class="logo">ОБИТЕЛЬ ВЕТРА</div>
-                <div class="user-avatar" id="top-avatar"></div>
+            <header class="top-header">
+                <div class="brand">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    ОБИТЕЛЬ ВЕТРА
+                </div>
+                <div class="top-avatar" id="top-avatar"></div>
+            </header>
+
+            <div class="hero-section">
+                <h1 class="hero-title">Начните здесь</h1>
+                <p class="hero-subtitle">Портал в мир Анемо</p>
             </div>
 
-            <div class="main-card">
-                <div class="card-subtitle">ПУТЬ ГЕРОЯ</div>
+            <div class="glass-card">
+                <div class="card-label">ПУТЬ ГЕРОЯ / НАЧАЛО</div>
                 <h2>Впервые в Обители?</h2>
-                <p>Здесь, среди шелеста листвы и порывов анемо, начинается ваша история.</p>
+                <p>Здесь, среди шелеста листвы и порывов анемо, начинается ваша история. Выберите свой облик и напишите свою легенду.</p>
                 <button class="primary-btn" id="btn-open-sheet">
                     <span class="btn-text">Заполнить анкету</span>
-                    <span class="btn-icon">→</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </button>
             </div>
 
-            <button class="glass-btn" onclick="openSheet('rules-sheet')">
-                <div class="text-content"><h3>Свод правил</h3><p>Ознакомиться с законами</p></div>
+            <button class="secondary-btn" onclick="openSheet('rules-sheet')">
+                <div class="icon-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                </div>
+                <div class="text-content">
+                    <h3>Свод правил</h3>
+                    <p>Ознакомиться с законами Обители</p>
+                </div>
             </button>
         </main>
 
         <!-- ПРОФИЛЬ -->
         <main id="screen-profile" class="screen">
+            <h1 class="page-title">Профиль</h1>
+
             <div class="profile-banner" id="profile-banner"></div>
-            <div class="profile-card">
+            <div class="profile-card glass-card">
                 <img src="" id="profile-avatar" class="profile-avatar-img" alt="Персонаж">
+
                 <div class="profile-info">
                     <h2 id="profile-name">Загрузка...</h2>
                     <p id="profile-status">Ранг: Игрок</p>
                 </div>
 
                 <div class="stats-grid">
-                    <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="profile-balance">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="profile-rep">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Смола</span><span class="stat-value" id="profile-resin">0</span></div>
+                    <div class="stat-box">
+                        <span class="stat-label">Баланс</span>
+                        <span class="stat-value" id="profile-balance">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Репутация</span>
+                        <span class="stat-value" id="profile-rep">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Смола</span>
+                        <span class="stat-value" id="profile-resin">0</span>
+                    </div>
                 </div>
 
                 <div class="profile-details">
-                    <div class="detail-row"><span>Пара</span> <b id="profile-partner">Нет</b></div>
-                    <div class="detail-row"><span>Гильдия</span> <b id="profile-guild">Нет</b></div>
+                    <div class="detail-row">
+                        <span>Пара</span>
+                        <b id="profile-partner">Нет</b>
+                    </div>
+                    <div class="detail-row">
+                        <span>Гильдия</span>
+                        <b id="profile-guild">Нет</b>
+                    </div>
                 </div>
             </div>
         </main>
@@ -58,22 +91,44 @@
         <main id="screen-shop" class="screen">
             <h1 class="page-title">Лавка</h1>
             <p class="page-subtitle" id="shop-discount">Загрузка...</p>
-            <div class="shop-list" id="shop-list"></div>
+
+            <div class="shop-list" id="shop-list">
+                <!-- Заполнится через JS -->
+            </div>
         </main>
 
         <!-- ПЕРСОНАЖИ -->
         <main id="screen-chars" class="screen">
             <h1 class="page-title">Герои</h1>
-            <input type="text" id="char-search" class="search-input" placeholder="Поиск по имени...">
-            <div id="chars-container"><p class="loading-text">Загрузка...</p></div>
+
+            <div class="search-container">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="char-search" class="search-input" placeholder="Поиск персонажа...">
+            </div>
+
+            <div id="chars-container">
+                <p class="loading-text">Загрузка...</p>
+            </div>
         </main>
 
-        <!-- НАВИГАЦИЯ -->
-        <nav class="bottom-nav">
-            <button class="nav-item active" data-target="screen-home">Главная</button>
-            <button class="nav-item" data-target="screen-profile">Профиль</button>
-            <button class="nav-item" data-target="screen-chars">Герои</button>
-            <button class="nav-item" data-target="screen-shop">Магазин</button>
+        <!-- ПАРЯЩАЯ НАВИГАЦИЯ -->
+        <nav class="floating-nav">
+            <button class="nav-item active" data-target="screen-home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                <span>Главная</span>
+            </button>
+            <button class="nav-item" data-target="screen-profile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <span>Профиль</span>
+            </button>
+            <button class="nav-item" data-target="screen-chars">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                <span>Герои</span>
+            </button>
+            <button class="nav-item" data-target="screen-shop">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                <span>Лавка</span>
+            </button>
         </nav>
     </div>
 
@@ -81,7 +136,7 @@
     <div class="sheet-overlay" id="sheet-overlay" onclick="closeSheets()"></div>
     <div class="bottom-sheet" id="reg-sheet">
         <div class="sheet-handle"></div>
-        <h2 class="sheet-title">Заполнение анкеты</h2>
+        <h2 class="sheet-title">Анкета</h2>
         <p class="sheet-desc">Ответьте на все вопросы честно.</p>
         <div class="form-group">
             <input type="number" id="form-age" placeholder="Ваш возраст">
@@ -99,12 +154,24 @@
         <div class="sheet-handle"></div>
         <h2 class="sheet-title">Свод правил</h2>
         <div class="rules-content">
-            <p><b>1. Уважение</b><br>Запрещено оскорблять, унижать и провоцировать участников.</p>
-            <p><b>2. Флуд</b><br>Не спамьте и не засоряйте чат бессмысленными сообщениями.</p>
-            <p><b>3. Ролевой процесс</b><br>Соблюдайте рамки ролевой игры и не используйте метагейминг.</p>
-            <p><b>4. Администрация</b><br>Решения администрации обязательны к исполнению.</p>
+            <div class="rule-item">
+                <b>01 / Уважение</b>
+                <p>Запрещено оскорблять, унижать и провоцировать участников. Конфликты решаются через администрацию.</p>
+            </div>
+            <div class="rule-item">
+                <b>02 / Флуд</b>
+                <p>Не спамьте и не засоряйте чат бессмысленными сообщениями. Соблюдайте тематику.</p>
+            </div>
+            <div class="rule-item">
+                <b>03 / Ролевой процесс</b>
+                <p>Соблюдайте рамки ролевой игры, не используйте метагейминг и не ломайте атмосферу.</p>
+            </div>
+            <div class="rule-item">
+                <b>04 / Администрация</b>
+                <p>Решения администрации обязательны к исполнению. Незнание правил не освобождает от ответственности.</p>
+            </div>
         </div>
-        <button class="primary-btn" style="margin-top: 20px;" onclick="closeSheets()">Понятно</button>
+        <button class="primary-btn" style="margin-top: 24px;" onclick="closeSheets()">Понятно</button>
     </div>
 
     <script src="app.js"></script>
