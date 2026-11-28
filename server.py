@@ -66,6 +66,8 @@ def format_timestamp(ts):
     return datetime.fromtimestamp(ts).strftime('%d.%m.%Y')
 
 
+# ... (верхняя часть файла без изменений до @app.get("/api/profile")) ...
+
 @app.get("/api/profile")
 async def get_profile(init_data: str):
     user_info = verify_telegram_data(init_data)
@@ -88,18 +90,21 @@ async def get_profile(init_data: str):
     char_image = user.get("web_avatar") or get_character_image(user.get("character_name"))
     banner_image = user.get("web_banner") or get_character_image(user.get("character_name"))
 
-    # Переводим дату из first_seen
     joined_date = format_timestamp(user.get("first_seen"))
 
     return {
         "status": "ok", "name": user.get("character_name"), "image": char_image, "banner": banner_image,
         "balance": user.get("balance", 0), "reputation": rep, "rep_title": get_reputation_title(rep, reg_name),
         "rep_level": rep_level,
+        "messages_count": user.get("messages_count", 0), # <--- ДОБАВЛЕНО
+        "warns": user.get("warns", 0), # <--- ДОБАВЛЕНО
         "joined_date": joined_date,
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
         "chat_id": user.get("chat_id"), "app_status": app_status
     }
+
+# ... (остальной код без изменений) ...
 
 
 @app.get("/api/get_invite")

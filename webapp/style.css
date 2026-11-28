@@ -93,7 +93,8 @@ body {
 .profile-info h2 { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
 .profile-info p { color: var(--accent); font-size: 13px; font-weight: 700; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px;}
 
-.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+/* Обновленный блок статистики (3 колонки) */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
 .stat-box { background: rgba(0,0,0,0.3); padding: 16px 8px; border-radius: 14px; text-align: center; border: 1px solid rgba(45, 212, 191, 0.1); }
 .stat-label { display: block; font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; font-weight: 700;}
 .stat-value { display: block; font-size: 16px; font-weight: 800; color: var(--text-main); }
@@ -101,6 +102,20 @@ body {
 .profile-details { background: rgba(0,0,0,0.2); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .detail-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-muted); font-weight: 600;}
 .detail-row b { color: var(--text-main); }
+
+/* Плашка варнов */
+#profile-warn {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+    padding: 12px;
+    border-radius: 12px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 16px;
+    letter-spacing: 0.5px;
+}
 
 /* МАГАЗИН */
 .shop-item { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px 20px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; backdrop-filter: blur(10px); }
@@ -172,7 +187,7 @@ body {
 .modal-actions { display: flex; gap: 10px; }
 .modal-actions button { flex: 1; justify-content: center; }
 
-/* --- ЭЛИТНЫЕ КАРТОЧКИ АДМИНИСТРАЦИИ (СПИСОК) --- */
+/* --- ЭЛИТНЫЕ КАРТОЧКИ АДМИНИСТРАЦИИ (СПИСОК СТОЛБИКОМ) --- */
 .admin-list {
     display: flex;
     flex-direction: column;
@@ -183,22 +198,24 @@ body {
 .admin-row-card {
     display: flex;
     align-items: center;
-    padding: 12px;
+    padding: 14px;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 14px;
     gap: 15px;
     position: relative;
     overflow: hidden;
+    transition: 0.2s;
 }
 
 .admin-row-img {
-    width: 60px;
-    height: 60px;
-    border-radius: 10px;
+    width: 65px;
+    height: 65px;
+    border-radius: 12px;
     object-fit: cover;
     flex-shrink: 0;
     border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
 }
 
 .admin-row-info {
@@ -209,7 +226,7 @@ body {
 }
 
 .admin-row-name {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 800;
     color: #fff;
     margin-bottom: 4px;
@@ -221,9 +238,13 @@ body {
 .admin-row-details {
     font-size: 11px;
     color: var(--text-muted);
-    line-height: 1.4;
+    line-height: 1.5;
     display: flex;
     flex-direction: column;
+    margin-top: 4px;
+    background: rgba(0,0,0,0.2);
+    padding: 8px;
+    border-radius: 8px;
 }
 .admin-row-details b { color: #e2e8f0; font-weight: 600; }
 
@@ -231,26 +252,26 @@ body {
 .owner-card-glow {
     border: 1px solid #fbbf24;
     box-shadow: 0 0 15px rgba(251, 191, 36, 0.2);
-    background: linear-gradient(90deg, rgba(60, 45, 10, 0.7), rgba(13, 38, 35, 0.6));
+    background: linear-gradient(90deg, rgba(60, 45, 10, 0.8), rgba(13, 38, 35, 0.8));
 }
 .owner-card-glow .admin-row-name { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.5); }
 
 .coowner-card-glow {
     border: 1px solid #a855f7;
     box-shadow: 0 0 10px rgba(168, 85, 247, 0.2);
-    background: linear-gradient(90deg, rgba(35, 15, 60, 0.7), rgba(13, 38, 35, 0.6));
+    background: linear-gradient(90deg, rgba(35, 15, 60, 0.8), rgba(13, 38, 35, 0.8));
 }
 .coowner-card-glow .admin-row-name { color: #d8b4fe; }
 
 .headadmin-card-glow {
     border: 1px solid #ef4444;
     box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);
-    background: linear-gradient(90deg, rgba(60, 15, 15, 0.7), rgba(13, 38, 35, 0.6));
+    background: linear-gradient(90deg, rgba(60, 15, 15, 0.8), rgba(13, 38, 35, 0.8));
 }
 .headadmin-card-glow .admin-row-name { color: #fca5a5; }
 
 .admin-card-glow {
     border: 1px solid var(--accent);
-    background: linear-gradient(90deg, rgba(10, 40, 35, 0.7), rgba(13, 38, 35, 0.6));
+    background: linear-gradient(90deg, rgba(10, 40, 35, 0.8), rgba(13, 38, 35, 0.8));
 }
 .admin-card-glow .admin-row-name { color: var(--accent); }

@@ -38,7 +38,7 @@ async function loadProfile() {
         if (data.app_status === 'pending') {
             document.getElementById('reg-block').style.display = 'none';
             document.getElementById('pending-block').style.display = 'block';
-        } else if (data.app_status === 'none') {
+        } else if (data.app_status === 'none' || data.app_status === 'rejected') {
             document.getElementById('reg-block').style.display = 'block';
             document.getElementById('pending-block').style.display = 'none';
         }
@@ -51,12 +51,29 @@ async function loadProfile() {
 
         userData = data;
         document.getElementById('profile-name').innerText = data.name;
-        document.getElementById('profile-status').innerText = data.is_admin ? "Администратор" : "Игрок";
+
+        // Вывод звания и статуса
+        let statusText = data.is_admin ? "Администратор" : "Игрок";
+        let repTitle = data.rep_title ? `★ ${data.rep_title}` : "";
+        document.getElementById('profile-status').innerText = `${statusText} ${repTitle}`;
+
         document.getElementById('profile-balance').innerText = data.balance.toLocaleString();
         document.getElementById('profile-rep').innerText = `${data.rep_level} ур.`;
 
-        document.getElementById('profile-joined').innerText = data.joined_date; // Вывод точной даты
+        // Активность (сообщения)
+        document.getElementById('profile-msgs').innerText = data.messages_count.toLocaleString();
+
+        document.getElementById('profile-joined').innerText = data.joined_date;
         document.getElementById('profile-partner').innerText = data.partner;
+
+        // Обработка варнов
+        const warnBlock = document.getElementById('profile-warn');
+        if (data.warns > 0) {
+            warnBlock.innerText = `⚠️ Предупреждения: ${data.warns}`;
+            warnBlock.style.display = 'block';
+        } else {
+            warnBlock.style.display = 'none';
+        }
 
         document.getElementById('profile-avatar').src = data.image;
         document.getElementById('profile-banner').style.backgroundImage = `url('${data.banner}')`;
@@ -166,23 +183,39 @@ function renderCharacters(regions, admins, containerId, isForReg) {
         admins.forEach(a => {
             let cardClass = "admin-card-glow";
             let icon = "🛡";
-            let title = "Администратор";
 
-            if (a.rank === "owner") { cardClass = "owner-card-glow"; icon = "👑"; title = "Владелец"; }
-            else if (a.rank === "coowner") { cardClass = "coowner-card-glow"; icon = "⭐️"; title = "Первый советник"; }
-            else if (a.rank === "headadmin") { cardClass = "headadmin-card-glow"; icon = "⭐️"; title = "Верховный страж"; }
+            // Настраиваем Должность и Титул
+            let position = "Администратор";
+            let title = "";
+
+            if (a.rank === "owner") {
+                cardClass = "owner-card-glow"; icon = "👑";
+                position = "Владелец"; title = "Основатель проекта";
+            }
+            else if (a.rank === "coowner") {
+                cardClass = "coowner-card-glow"; icon = "⭐️";
+                position = "Совладелец"; title = "Первый советник";
+            }
+            else if (a.rank === "headadmin") {
+                cardClass = "headadmin-card-glow"; icon = "⚜️";
+                position = "Главный администратор"; title = "Верховный страж";
+            }
 
             let statusHtml = a.is_online
                 ? `<span style="color: #22c55e;">🟢 В сети</span>`
                 : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
+
+            // Если титул есть, выводим его, если нет - скрываем
+            let titleHtml = title ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px;">${title}</div>` : "";
 
             html += `
                 <div class="admin-row-card ${cardClass}">
                     <img src="${a.image}" class="admin-row-img" alt="${a.name}" loading="lazy">
                     <div class="admin-row-info">
                         <div class="admin-row-name">${icon} ${a.name}</div>
+                        ${titleHtml}
                         <div class="admin-row-details">
-                            <div><b>Должность:</b> ${title}</div>
+                            <div><b>Должность:</b> ${position}</div>
                             <div><b>На посту с:</b> ${a.admin_since}</div>
                             <div>${statusHtml}</div>
                         </div>
