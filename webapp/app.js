@@ -16,9 +16,14 @@ async function loadProfile() {
         const res = await fetch(`/api/profile?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
-        const groupLink = data.group_link || "https://t.me/your_group_link_here";
-        document.getElementById('btn-join-group').onclick = () => openLink(groupLink);
-        document.getElementById('btn-join-group-profile').onclick = () => openLink(groupLink);
+        // Проверяем статус анкеты
+        if (data.app_status === 'pending') {
+            document.getElementById('reg-block').style.display = 'none';
+            document.getElementById('pending-block').style.display = 'block';
+        } else if (data.app_status === 'none') {
+            document.getElementById('reg-block').style.display = 'block';
+            document.getElementById('pending-block').style.display = 'none';
+        }
 
         if (data.status === "no_char") {
             document.getElementById('profile-name').innerText = data.name;
@@ -41,6 +46,27 @@ async function loadProfile() {
 
     } catch (e) { console.error("Ошибка профиля", e); }
 }
+
+// --- ГЕНЕРАЦИЯ ОДНОРАЗОВОЙ ССЫЛКИ ---
+async function joinGroup() {
+    if (!tg) return;
+    tg.showAlert("Генерация ссылки...");
+    try {
+        const res = await fetch(`/api/get_invite?init_data=${encodeURIComponent(tg.initData)}`);
+        const data = await res.json();
+
+        if (data.status === "ok") {
+            tg.openTelegramLink(data.link);
+        } else {
+            tg.showAlert(data.message || "Ошибка получения ссылки.");
+        }
+    } catch(e) {
+        tg.showAlert("Ошибка сети.");
+    }
+}
+
+document.getElementById('btn-join-group').onclick = joinGroup;
+document.getElementById('btn-join-group-profile').onclick = joinGroup;
 
 // --- МАГАЗИН ---
 async function loadShop() {
@@ -153,9 +179,15 @@ function openUploadSheet(type) {
     const title = type === 'web_avatar' ? 'Загрузка аватарки' : 'Загрузка баннера';
     document.getElementById('upload-title').innerText = title;
     document.getElementById('upload-preview').style.display = 'none';
+    document.getElementById('upload-preview').src = '';
     document.getElementById('upload-placeholder').style.display = 'block';
-    document.getElementById('btn-save-image').style.display = 'none';
     document.getElementById('file-input').value = '';
+
+    const btn = document.getElementById('btn-save-image');
+    btn.style.display = 'none';
+    btn.innerText = 'Сохранить';
+    btn.disabled = false;
+
     openSheet('upload-image-sheet');
 }
 
@@ -163,8 +195,9 @@ document.getElementById('file-input').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
         const url = URL.createObjectURL(file);
-        document.getElementById('upload-preview').src = url;
-        document.getElementById('upload-preview').style.display = 'block';
+        const preview = document.getElementById('upload-preview');
+        preview.src = url;
+        preview.style.display = 'block';
         document.getElementById('upload-placeholder').style.display = 'none';
         document.getElementById('btn-save-image').style.display = 'flex';
     }
@@ -174,29 +207,38 @@ async function saveImage() {
     const fileInput = document.getElementById('file-input');
     if (!fileInput.files.length) return;
 
+    const btn = document.getElementById('btn-save-image');
+    const originalText = btn.innerText;
+
+    btn.innerText = "Загрузка...";
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+
     const formData = new FormData();
     formData.append('init_data', tg.initData);
     formData.append('image_type', currentUploadType);
     formData.append('file', fileInput.files[0]);
-
-    tg.showAlert("Загрузка...");
-    document.getElementById('btn-save-image').innerText = "Загрузка...";
 
     try {
         const res = await fetch('/api/upload_image', { method: 'POST', body: formData });
         const result = await res.json();
 
         if (result.status === "ok") {
-            tg.showAlert("Успешно сохранено!");
+            tg.HapticFeedback.notificationOccurred('success');
+            tg.showAlert("✅ Изображение успешно обновлено!");
             closeSheets();
             loadProfile();
         } else {
+            tg.HapticFeedback.notificationOccurred('error');
             tg.showAlert(result.message);
         }
     } catch(e) {
+        tg.HapticFeedback.notificationOccurred('error');
         tg.showAlert("Ошибка сети при загрузке.");
     } finally {
-        document.getElementById('btn-save-image').innerText = "Сохранить";
+        btn.innerText = originalText;
+        btn.disabled = false;
+        btn.style.opacity = '1';
     }
 }
 
@@ -262,6 +304,7 @@ async function submitApplication() {
 
         if (result.status === "ok") {
             closeSheets();
+            loadProfile(); // Перезагружаем профиль, чтобы включилась плашка "На рассмотрении"
         }
     } catch(e) { tg.showAlert("Ошибка сети."); }
 }

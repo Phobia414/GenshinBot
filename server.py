@@ -2,6 +2,7 @@ import uvicorn
 import hashlib
 import hmac
 import os
+import asyncio
 from urllib.parse import unquote
 from fastapi import FastAPI, HTTPException, File, UploadFile, Form
 from fastapi.staticfiles import StaticFiles
@@ -25,9 +26,8 @@ app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
-# ВАЖНО: Замени на ссылку твоей группы
-GROUP_LINK = "https://t.me/your_group_link_here"
-
+# ⚠️ ВАЖНО: Вставь сюда ID твоего чата с игрой (начинается с -100...)
+FLUD_CHAT_ID = -1001234567890
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
 
@@ -63,10 +63,15 @@ async def get_profile(init_data: str):
     if not user_info: raise HTTPException(status_code=403)
 
     user_id = user_info['id']
+
+    # Проверяем статус анкеты в БД
+    app_data = await fetch_all("SELECT status FROM applications WHERE user_id = ? AND chat_id = 0", (user_id,))
+    app_status = app_data[0]['status'] if app_data else "none"
+
     user = await get_active_user_profile(user_id)
 
     if not user or not user.get("character_name"):
-        return {"status": "no_char", "name": user_info.get('first_name', 'Игрок'), "group_link": GROUP_LINK}
+        return {"status": "no_char", "name": user_info.get('first_name', 'Игрок'), "app_status": app_status}
 
     g = await get_guild(user["guild_id"]) if user.get("guild_id") else None
     rep = user.get("reputation", 0) or 0
@@ -91,9 +96,29 @@ async def get_profile(init_data: str):
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
         "chat_id": user.get("chat_id"),
-        "group_link": GROUP_LINK
+        "app_status": app_status
     }
 
+
+@app.get("/api/get_invite")
+async def get_invite(init_data: str):
+    user_info = verify_telegram_data(init_data)
+    if not user_info: raise HTTPException(status_code=403)
+
+    try:
+        # Генерируем одноразовую ссылку
+        link = await bot.create_chat_invite_link(
+            chat_id=FLUD_CHAT_ID,
+            member_limit=1,
+            name=f"MiniApp {user_info.get('first_name')}"
+        )
+        return {"status": "ok", "link": link.invite_link}
+    except Exception as e:
+        print(f"Ошибка создания ссылки: {e}")
+        return {"status": "error", "message": "Не удалось создать ссылку. Убедитесь, что бот - админ в группе."}
+
+
+# ... (эндпоинты /api/shop, /api/buy, /api/characters остаются такими же) ...
 
 @app.get("/api/shop")
 async def get_shop(init_data: str):
@@ -116,7 +141,7 @@ async def get_shop(init_data: str):
             {"id": "rest", "name": "Рест", "desc": "Защита от авто-чистки", "price": calc_price(PRICE_REST)},
             {"id": "clean", "name": "Чистка", "desc": "Освобождение от чистки", "price": calc_price(PRICE_CLEAN)},
             {"id": "elixir", "name": "Эликсир Любви", "desc": "Опыт для отношений", "price": calc_price(PRICE_ELIXIR)},
-            {"id": "web_avatar", "name": "Кастомная аватарка", "desc": "Уникальная иконка в Mini App",
+            {"id": "web_avatar", "name": "Кастомная аватарка", "desc": "Уникальная иконка",
              "price": calc_price(PRICE_AVATAR)},
             {"id": "web_banner", "name": "Кастомный баннер", "desc": "Уникальный фон профиля",
              "price": calc_price(PRICE_BANNER)}
@@ -162,7 +187,7 @@ async def buy_item(data: BuyData):
 
     if data.item == "role":
         await update_user(user["user_id"], chat_id, balance=user["balance"] - price, char_change_paid=1)
-        msg = "Смена персонажа куплена. Выберите её в боте через /start."
+        msg = "Смена персонажа куплена. Выберите её в боте."
     elif data.item == "rest":
         await update_user(user["user_id"], chat_id, balance=user["balance"] - price, rest_active=1)
         msg = "Рест активирован."
@@ -176,7 +201,7 @@ async def buy_item(data: BuyData):
             new_xp = (user.get("rel_xp", 0) + 50)
             await update_user(user["user_id"], chat_id, balance=user["balance"] - price, rel_xp=new_xp)
             await update_user(partner["user_id"], chat_id, rel_xp=partner.get("rel_xp", 0) + 50)
-            msg = "Эликсир выпит. +50 XP к отношениям."
+            msg = "Эликсир выпит. +50 XP."
     elif data.item in ["web_avatar", "web_banner"]:
         await update_user(user["user_id"], chat_id, balance=user["balance"] - price)
         return {"status": "upload_ready", "message": "Оплата прошла! Выберите фото.", "type": data.item}
@@ -193,19 +218,26 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
     content = await file.read()
 
     try:
-        msg = await bot.send_photo(user_id, BufferedInputFile(content, filename="image.jpg"), caption="Загрузка...")
+        msg = await bot.send_photo(
+            user_id,
+            BufferedInputFile(content, filename="image.jpg"),
+            caption="✅ Изображение успешно сохранено! Оно уже применилось в Mini App."
+        )
         file_id = msg.photo[-1].file_id
-        await msg.delete()
 
         field = "web_avatar" if image_type == "web_avatar" else "web_banner"
         user = await get_active_user_profile(user_id)
         chat_id = user.get("chat_id", 0) if user else 0
 
         await update_user(user_id, chat_id, **{field: file_id})
+
+        await asyncio.sleep(3)  # Ждем 3 сек перед удалением
+        await msg.delete()
+
         return {"status": "ok", "message": "Успешно сохранено!"}
     except Exception as e:
         print(f"Upload error: {e}")
-        return {"status": "error", "message": "Ошибка загрузки. Напишите боту в ЛС."}
+        return {"status": "error", "message": "Ошибка загрузки. Напишите боту в ЛС (/start)."}
 
 
 @app.get("/api/characters")
@@ -243,15 +275,14 @@ async def apply_form(data: ApplicationData):
     user_id = user_info['id']
     chat_id = 0
 
-    # Проверка на дубликат
     existing_app = await fetch_all("SELECT status FROM applications WHERE user_id = ? AND chat_id = ?",
                                    (user_id, chat_id))
     if existing_app:
         status = existing_app[0]['status']
         if status == 'pending':
-            return {"status": "error", "message": "Вы уже подали анкету. Ожидайте рассмотрения."}
+            return {"status": "error", "message": "Вы уже подали анкету. Ожидайте."}
         elif status == 'accepted':
-            return {"status": "error", "message": "Ваша анкета уже принята. Добро пожаловать!"}
+            return {"status": "error", "message": "Ваша анкета уже принята!"}
 
     if data.character_name:
         await update_user(user_id, chat_id, character_name=data.character_name)
@@ -260,10 +291,9 @@ async def apply_form(data: ApplicationData):
                            "Нет", "", data.activity, data.source)
     await update_user(user_id, chat_id, first_seen=1)
 
-    # Сбор админов: доверенные + OWNER_ID (если хочешь, чтобы приходило всем)
     admins = await get_trusted_admins()
-    if OWNER_ID not in admins:
-        admins.append(OWNER_ID)
+    if not admins:
+        admins = [OWNER_ID]
 
     text = (
         f"📥 <b>НОВАЯ АНКЕТА (Mini App)</b>\n\n"
