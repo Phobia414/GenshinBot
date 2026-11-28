@@ -1,5 +1,4 @@
 :root {
-    /* Глубокий зеленый/бирюзовый стиль Анемо */
     --bg-main: #040d0c;
     --bg-surface: #0a1f1c;
     --bg-glass: rgba(10, 35, 32, 0.5);
@@ -163,18 +162,46 @@ body {
 .detail-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-muted); font-weight: 500;}
 .detail-row b { color: var(--text-main); }
 
-/* МАГАЗИН */
-.shop-item { background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; backdrop-filter: blur(10px); }
-.shop-info h3 { font-size: 16px; margin-bottom: 6px; font-weight: 700;}
-.shop-info p { font-size: 13px; color: var(--text-muted); }
-.buy-btn { background: linear-gradient(135deg, #2dd4bf, #0f766e); color: #022c22; border: none; padding: 12px 20px; border-radius: var(--radius-pill); font-weight: 800; font-size: 14px; cursor: pointer; transition: transform 0.1s; box-shadow: 0 5px 15px rgba(45, 212, 191, 0.2);}
+/* МАГАЗИН (Новый дизайн) */
+.shop-item {
+    background: var(--bg-glass);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    backdrop-filter: blur(10px);
+}
+.shop-icon-box {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: rgba(45, 212, 191, 0.1); border: 1px solid var(--border-glass);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.shop-info { flex: 1; }
+.shop-info h3 { font-size: 15px; margin-bottom: 4px; font-weight: 700; color: var(--text-main);}
+.shop-info p { font-size: 12px; color: var(--text-muted); }
+.buy-btn { background: linear-gradient(135deg, #2dd4bf, #0f766e); color: #022c22; border: none; padding: 10px 16px; border-radius: var(--radius-pill); font-weight: 800; font-size: 13px; cursor: pointer; transition: transform 0.1s; box-shadow: 0 5px 15px rgba(45, 212, 191, 0.2); white-space: nowrap;}
 .buy-btn:active { transform: scale(0.95); }
 
 /* ПЕРСОНАЖИ И ПОИСК */
 .search-container { margin-bottom: 24px; position: relative; }
 .search-icon { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); }
-.search-input { width: 100%; background: var(--bg-glass); border: 1px solid var(--border-glass); padding: 16px 20px 16px 48px; border-radius: var(--radius-pill); color: white; font-size: 15px; outline: none; backdrop-filter: blur(10px); transition: 0.3s; }
-.search-input:focus { border-color: var(--accent); box-shadow: 0 0 15px rgba(45, 212, 191, 0.15); }
+.search-input {
+    width: 100%;
+    background: rgba(45, 212, 191, 0.1); /* Яркий фон для поиска */
+    border: 1px solid var(--accent);
+    padding: 16px 20px 16px 48px;
+    border-radius: var(--radius-pill);
+    color: white;
+    font-size: 15px;
+    outline: none;
+    backdrop-filter: blur(10px);
+    transition: 0.3s;
+}
+.search-input::placeholder { color: rgba(255, 255, 255, 0.6); }
+.search-input:focus { background: rgba(45, 212, 191, 0.2); box-shadow: 0 0 20px rgba(45, 212, 191, 0.3); }
 
 .chars-region-title { font-size: 13px; color: var(--text-muted); margin: 30px 0 16px 0; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 10px;}
 .chars-region-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-glass), transparent); }

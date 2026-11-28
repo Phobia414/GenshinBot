@@ -2,6 +2,7 @@ import uvicorn
 import hashlib
 import hmac
 import os
+import logging
 from urllib.parse import unquote
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -10,11 +11,15 @@ from pydantic import BaseModel
 
 from bot_instance import bot
 from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
-from db import get_user, update_user, fetch_all, get_rep_progress, get_guild, get_taken_characters
+from db import (
+    get_user, update_user, fetch_all, fetch_one, get_rep_progress, get_taken_characters,
+    update_resin, save_application, get_trusted_admins
+)
 from helpers import get_reputation_bonuses, get_reputation_title, find_region_by_character
-from characters import REGIONS, get_characters_by_region, CHARACTERS, get_character_image
+from characters import REGIONS, get_characters_by_region, CHARACTERS
 
 app = FastAPI()
+logger = logging.getLogger("uvicorn.error")
 
 app.add_middleware(
     CORSMiddleware,
@@ -50,6 +55,21 @@ async def get_active_user_profile(user_id):
     return await get_user(user_id, 0)
 
 
+async def get_custom_image(char_name):
+    # Сначала ищем в кастомных фото
+    row = await fetch_one("SELECT image_url FROM char_photos WHERE name = ?", (char_name,))
+    if row and row["image_url"]:
+        return row["image_url"]
+    # Потом в кастомных персонажах
+    row = await fetch_one("SELECT image_url FROM custom_chars WHERE name = ?", (char_name,))
+    if row and row["image_url"]:
+        return row["image_url"]
+    # Если нет, берем стандартную
+    data = CHARACTERS.get(char_name)
+    if data: return data["image"]
+    return "https://genshin.jmp.blue/characters/aether/portrait"
+
+
 @app.get("/api/profile")
 async def get_profile(init_data: str):
     user_info = verify_telegram_data(init_data)
@@ -61,8 +81,10 @@ async def get_profile(init_data: str):
     if not user or not user.get("character_name"):
         return {"status": "no_char", "name": user_info.get('first_name', 'Игрок')}
 
-    g = await get_guild(user["guild_id"]) if user.get("guild_id") else None
-    guild_name = g["name"] if g else "Нет"
+    chat_id = user.get("chat_id", 0)
+
+    # Пересчитываем смолу
+    actual_resin = await update_resin(user_id, chat_id)
 
     rep = user.get("reputation", 0) or 0
     rep_level, _, _ = get_rep_progress(rep)
@@ -71,7 +93,7 @@ async def get_profile(init_data: str):
     rep_title = get_reputation_title(rep, reg_name)
 
     char_name = user.get("character_name")
-    char_image = get_character_image(char_name)
+    char_image = await get_custom_image(char_name)
 
     return {
         "status": "ok",
@@ -81,11 +103,10 @@ async def get_profile(init_data: str):
         "reputation": rep,
         "rep_title": rep_title,
         "rep_level": rep_level,
-        "resin": user.get("resin", 160),
-        "guild": guild_name,
+        "resin": actual_resin,
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
-        "chat_id": user.get("chat_id")
+        "chat_id": chat_id
     }
 
 
@@ -148,7 +169,7 @@ async def buy_item(data: BuyData):
 
     if data.item == "role":
         await update_user(user["user_id"], chat_id, balance=user["balance"] - price, char_change_paid=1)
-        msg = "Смена персонажа куплена. Выберите её в боте через /start."
+        msg = "Смена персонажа куплена. Выберите её в боте."
     elif data.item == "rest":
         await update_user(user["user_id"], chat_id, balance=user["balance"] - price, rest_active=1)
         msg = "Рест активирован."
@@ -183,7 +204,7 @@ async def get_characters(init_data: str):
             chars.append({
                 "name": name,
                 "taken": name in taken,
-                "image": get_character_image(name)
+                "image": await get_custom_image(name)
             })
         if chars:
             result.append({"region": reg_name, "chars": chars})
@@ -206,14 +227,35 @@ async def apply_form(data: ApplicationData):
     user_info = verify_telegram_data(data.initData)
     if not user_info: raise HTTPException(status_code=403)
 
-    from db import save_application
-    await save_application(
-        user_info['id'], 0, "Не выбран", data.age, data.experience, data.about,
-        data.timezone, "Нет", "", data.activity, data.source
-    )
-    await update_user(user_info['id'], 0, first_seen=1)
+    user_id = user_info['id']
+    try:
+        await save_application(
+            user_id, 0, "Не выбран", data.age, data.experience, data.about,
+            data.timezone, "Нет", "", data.activity, data.source
+        )
+        await update_user(user_id, 0, first_seen=1)
 
-    return {"status": "ok", "message": "Анкета отправлена!"}
+        admins = await get_trusted_admins()
+        if OWNER_ID not in admins: admins.append(OWNER_ID)
+
+        text = (
+            f"<b>НОВАЯ АНКЕТА (Mini App)</b>\n"
+            f"User ID: <code>{user_id}</code>\n"
+            f"Возраст: {data.age}\n"
+            f"Опыт: {data.experience[:200]}\n"
+            f"О себе: {data.about[:200]}\n"
+            f"Источник: {data.source}"
+        )
+        for admin in admins:
+            try:
+                await bot.send_message(admin, text, parse_mode="HTML")
+            except Exception as e:
+                logger.error(f"Ошибка отправки анкеты админу {admin}: {e}")
+
+        return {"status": "ok", "message": "Анкета отправлена!"}
+    except Exception as e:
+        logger.error(f"Ошибка сохранения анкеты: {e}")
+        return {"status": "error", "message": "Ошибка сервера при отправке."}
 
 
 app.mount("/", StaticFiles(directory="webapp", html=True), name="webapp")

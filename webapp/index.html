@@ -25,6 +25,18 @@
                 <p class="hero-subtitle">Портал в мир Анемо</p>
             </div>
 
+            <!-- Карточка "Ваш персонаж" (если есть) -->
+            <div class="glass-card" id="home-char-card" style="display: none;">
+                <div class="card-label">ВАШ ПЕРСОНАЖ</div>
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <img id="home-char-img" src="" style="width: 64px; height: 64px; border-radius: 12px; object-fit: cover; border: 2px solid var(--accent);">
+                    <div>
+                        <h2 id="home-char-name" style="margin: 0; font-size: 20px;">...</h2>
+                        <p style="margin: 0; font-size: 13px;" id="home-char-status">...</p>
+                    </div>
+                </div>
+            </div>
+
             <div class="glass-card">
                 <div class="card-label">ПУТЬ ГЕРОЯ / НАЧАЛО</div>
                 <h2>Впервые в Обители?</h2>
@@ -33,6 +45,13 @@
                     <span class="btn-text">Заполнить анкету</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </button>
+            </div>
+
+            <!-- Новости проекта -->
+            <div class="glass-card">
+                <div class="card-label">НОВОСТИ / ОБНОВЛЕНИЯ</div>
+                <h2 style="font-size: 18px;">Добро пожаловать в Mini App</h2>
+                <p style="margin-bottom: 0; font-size: 14px;">Теперь вы можете просматривать профиль, список персонажей и совершать покупки прямо в Telegram.</p>
             </div>
 
             <button class="secondary-btn" onclick="openSheet('rules-sheet')">
@@ -79,10 +98,6 @@
                         <span>Пара</span>
                         <b id="profile-partner">Нет</b>
                     </div>
-                    <div class="detail-row">
-                        <span>Гильдия</span>
-                        <b id="profile-guild">Нет</b>
-                    </div>
                 </div>
             </div>
         </main>
@@ -92,9 +107,7 @@
             <h1 class="page-title">Лавка</h1>
             <p class="page-subtitle" id="shop-discount">Загрузка...</p>
 
-            <div class="shop-list" id="shop-list">
-                <!-- Заполнится через JS -->
-            </div>
+            <div class="shop-list" id="shop-list"></div>
         </main>
 
         <!-- ПЕРСОНАЖИ -->
