@@ -2,32 +2,31 @@ import uvicorn
 import hashlib
 import hmac
 import os
-import logging
 from urllib.parse import unquote
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from typing import Optional
 
 from bot_instance import bot
 from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
 from db import (
-    get_user, update_user, fetch_all, fetch_one, get_rep_progress, get_taken_characters,
-    update_resin, save_application, get_trusted_admins
+    get_user, update_user, fetch_all, get_rep_progress, get_guild,
+    get_taken_characters, save_application, get_trusted_admins
 )
 from helpers import get_reputation_bonuses, get_reputation_title, find_region_by_character
-from characters import REGIONS, get_characters_by_region, CHARACTERS
+from characters import REGIONS, get_characters_by_region, get_character_image
+from callbacks import AdminAppCB
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 app = FastAPI()
-logger = logging.getLogger("uvicorn.error")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
+                   allow_headers=["*"])
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Цены на кастомизацию
+PRICE_AVATAR = 5000
+PRICE_BANNER = 10000
 
 
 def verify_telegram_data(init_data: str) -> dict:
@@ -55,21 +54,6 @@ async def get_active_user_profile(user_id):
     return await get_user(user_id, 0)
 
 
-async def get_custom_image(char_name):
-    # Сначала ищем в кастомных фото
-    row = await fetch_one("SELECT image_url FROM char_photos WHERE name = ?", (char_name,))
-    if row and row["image_url"]:
-        return row["image_url"]
-    # Потом в кастомных персонажах
-    row = await fetch_one("SELECT image_url FROM custom_chars WHERE name = ?", (char_name,))
-    if row and row["image_url"]:
-        return row["image_url"]
-    # Если нет, берем стандартную
-    data = CHARACTERS.get(char_name)
-    if data: return data["image"]
-    return "https://genshin.jmp.blue/characters/aether/portrait"
-
-
 @app.get("/api/profile")
 async def get_profile(init_data: str):
     user_info = verify_telegram_data(init_data)
@@ -81,32 +65,30 @@ async def get_profile(init_data: str):
     if not user or not user.get("character_name"):
         return {"status": "no_char", "name": user_info.get('first_name', 'Игрок')}
 
-    chat_id = user.get("chat_id", 0)
-
-    # Пересчитываем смолу
-    actual_resin = await update_resin(user_id, chat_id)
-
+    g = await get_guild(user["guild_id"]) if user.get("guild_id") else None
     rep = user.get("reputation", 0) or 0
     rep_level, _, _ = get_rep_progress(rep)
     reg_info = find_region_by_character(user.get("character_name"))
     reg_name = reg_info[1].split(" ", 1)[1] if reg_info else "Тейват"
-    rep_title = get_reputation_title(rep, reg_name)
 
-    char_name = user.get("character_name")
-    char_image = await get_custom_image(char_name)
+    # Кастомные аватарки (если есть в базе, иначе стандартная)
+    char_image = user.get("web_avatar") or get_character_image(user.get("character_name"))
+    banner_image = user.get("web_banner") or get_character_image(user.get("character_name"))
 
     return {
         "status": "ok",
-        "name": char_name,
+        "name": user.get("character_name"),
         "image": char_image,
+        "banner": banner_image,
         "balance": user.get("balance", 0),
         "reputation": rep,
-        "rep_title": rep_title,
+        "rep_title": get_reputation_title(rep, reg_name),
         "rep_level": rep_level,
-        "resin": actual_resin,
+        "resin": user.get("resin", 160),
+        "guild": g["name"] if g else "Нет",
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
-        "chat_id": chat_id
+        "chat_id": user.get("chat_id")
     }
 
 
@@ -130,7 +112,11 @@ async def get_shop(init_data: str):
              "price": calc_price(PRICE_ROLE_CHANGE)},
             {"id": "rest", "name": "Рест", "desc": "Защита от авто-чистки", "price": calc_price(PRICE_REST)},
             {"id": "clean", "name": "Чистка", "desc": "Освобождение от чистки", "price": calc_price(PRICE_CLEAN)},
-            {"id": "elixir", "name": "Эликсир Любви", "desc": "Опыт для отношений", "price": calc_price(PRICE_ELIXIR)}
+            {"id": "elixir", "name": "Эликсир Любви", "desc": "Опыт для отношений", "price": calc_price(PRICE_ELIXIR)},
+            {"id": "web_avatar", "name": "Кастомная аватарка", "desc": "Уникальная иконка в Mini App",
+             "price": calc_price(PRICE_AVATAR)},
+            {"id": "web_banner", "name": "Кастомный баннер", "desc": "Уникальный фон профиля",
+             "price": calc_price(PRICE_BANNER)}
         ]
     }
 
@@ -161,6 +147,10 @@ async def buy_item(data: BuyData):
         price = PRICE_CLEAN
     elif data.item == "elixir":
         price = PRICE_ELIXIR
+    elif data.item == "web_avatar":
+        price = PRICE_AVATAR
+    elif data.item == "web_banner":
+        price = PRICE_BANNER
 
     if discount: price = int(price * (100 - discount) / 100)
 
@@ -169,7 +159,7 @@ async def buy_item(data: BuyData):
 
     if data.item == "role":
         await update_user(user["user_id"], chat_id, balance=user["balance"] - price, char_change_paid=1)
-        msg = "Смена персонажа куплена. Выберите её в боте."
+        msg = "Смена персонажа куплена. Выберите её в боте через /start."
     elif data.item == "rest":
         await update_user(user["user_id"], chat_id, balance=user["balance"] - price, rest_active=1)
         msg = "Рест активирован."
@@ -184,6 +174,10 @@ async def buy_item(data: BuyData):
             await update_user(user["user_id"], chat_id, balance=user["balance"] - price, rel_xp=new_xp)
             await update_user(partner["user_id"], chat_id, rel_xp=partner.get("rel_xp", 0) + 50)
             msg = "Эликсир выпит. +50 XP к отношениям."
+    elif data.item in ["web_avatar", "web_banner"]:
+        await update_user(user["user_id"], chat_id, balance=user["balance"] - price)
+        what = "аватарку" if data.item == "web_avatar" else "баннер"
+        msg = f"Оплата прошла! Чтобы установить {what}, отправьте фото боту в ЛС с командой /set_{data.item.replace('web_', '')}"
 
     return {"status": "ok", "message": msg}
 
@@ -201,19 +195,14 @@ async def get_characters(init_data: str):
     for reg_key, reg_name in REGIONS.items():
         chars = []
         for name in get_characters_by_region(reg_key):
-            chars.append({
-                "name": name,
-                "taken": name in taken,
-                "image": await get_custom_image(name)
-            })
-        if chars:
-            result.append({"region": reg_name, "chars": chars})
-
+            chars.append({"name": name, "taken": name in taken, "image": get_character_image(name)})
+        if chars: result.append({"region": reg_name, "chars": chars})
     return {"regions": result}
 
 
 class ApplicationData(BaseModel):
     initData: str
+    character_name: str  # Добавлено
     age: str
     experience: str
     about: str
@@ -228,34 +217,48 @@ async def apply_form(data: ApplicationData):
     if not user_info: raise HTTPException(status_code=403)
 
     user_id = user_info['id']
-    try:
-        await save_application(
-            user_id, 0, "Не выбран", data.age, data.experience, data.about,
-            data.timezone, "Нет", "", data.activity, data.source
-        )
-        await update_user(user_id, 0, first_seen=1)
+    chat_id = 0
 
-        admins = await get_trusted_admins()
-        if OWNER_ID not in admins: admins.append(OWNER_ID)
+    # Если выбрал персонажа, сохраняем его
+    if data.character_name:
+        await update_user(user_id, chat_id, character_name=data.character_name)
 
-        text = (
-            f"<b>НОВАЯ АНКЕТА (Mini App)</b>\n"
-            f"User ID: <code>{user_id}</code>\n"
-            f"Возраст: {data.age}\n"
-            f"Опыт: {data.experience[:200]}\n"
-            f"О себе: {data.about[:200]}\n"
-            f"Источник: {data.source}"
-        )
-        for admin in admins:
-            try:
-                await bot.send_message(admin, text, parse_mode="HTML")
-            except Exception as e:
-                logger.error(f"Ошибка отправки анкеты админу {admin}: {e}")
+    await save_application(
+        user_id, chat_id, data.character_name, data.age, data.experience, data.about,
+        data.timezone, "Нет", "", data.activity, data.source
+    )
+    await update_user(user_id, chat_id, first_seen=1)
 
-        return {"status": "ok", "message": "Анкета отправлена!"}
-    except Exception as e:
-        logger.error(f"Ошибка сохранения анкеты: {e}")
-        return {"status": "error", "message": "Ошибка сервера при отправке."}
+    admins = await get_trusted_admins()
+    if OWNER_ID not in admins: admins.append(OWNER_ID)
+
+    # Красивое сообщение как в боте
+    text = (
+        f"📥 <b>НОВАЯ АНКЕТА (Mini App)</b>\n"
+        f"👤 <b>Пользователь:</b> <a href='tg://user?id={user_id}'>{user_info.get('first_name')}</a>\n"
+        f"🎭 <b>Роль:</b> {data.character_name}\n\n"
+        f"🎂 <b>Возраст:</b> {data.age}\n"
+        f"📖 <b>Опыт:</b> {data.experience}\n"
+        f"🌟 <b>О себе:</b> {data.about}\n"
+        f"⏰ <b>Часовой пояс:</b> {data.timezone}\n"
+        f"⚡ <b>Активность:</b> {data.activity}\n"
+        f"📢 <b>Источник:</b> {data.source}"
+    )
+
+    # Кнопки принять/отклонить
+    b = InlineKeyboardBuilder()
+    b.button(text="✅ Принять", callback_data=AdminAppCB(action="accept", user_id=user_id).pack())
+    b.button(text="❌ Отклонить", callback_data=AdminAppCB(action="reject", user_id=user_id).pack())
+    b.button(text="✍️ Недочеты", callback_data=AdminAppCB(action="flaws", user_id=user_id).pack())
+    b.adjust(2, 1)
+
+    for admin in admins:
+        try:
+            await bot.send_message(admin, text, parse_mode="HTML", reply_markup=b.as_markup())
+        except:
+            pass
+
+    return {"status": "ok", "message": "Анкета отправлена!"}
 
 
 app.mount("/", StaticFiles(directory="webapp", html=True), name="webapp")

@@ -1,192 +1,242 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Обитель Ветра</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-</head>
-<body>
-    <div class="app-container">
+import uvicorn
+import hashlib
+import hmac
+import os
+from urllib.parse import unquote
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from typing import Optional
 
-        <!-- ГЛАВНАЯ -->
-        <main id="screen-home" class="screen active">
-            <header class="top-header">
-                <div class="brand">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-                    ОБИТЕЛЬ ВЕТРА
-                </div>
-                <div class="top-avatar" id="top-avatar"></div>
-            </header>
+from bot_instance import bot
+from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
+from db import (
+    get_user, update_user, fetch_all, get_rep_progress, get_guild, 
+    get_taken_characters, save_application, get_trusted_admins
+)
+from helpers import get_reputation_bonuses, get_reputation_title, find_region_by_character
+from characters import REGIONS, get_characters_by_region, get_character_image
+from callbacks import AdminAppCB
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-            <div class="hero-section">
-                <h1 class="hero-title">Начните здесь</h1>
-                <p class="hero-subtitle">Портал в мир Анемо</p>
-            </div>
+app = FastAPI()
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
-            <!-- Карточка "Ваш персонаж" (если есть) -->
-            <div class="glass-card" id="home-char-card" style="display: none;">
-                <div class="card-label">ВАШ ПЕРСОНАЖ</div>
-                <div style="display: flex; align-items: center; gap: 16px;">
-                    <img id="home-char-img" src="" style="width: 64px; height: 64px; border-radius: 12px; object-fit: cover; border: 2px solid var(--accent);">
-                    <div>
-                        <h2 id="home-char-name" style="margin: 0; font-size: 20px;">...</h2>
-                        <p style="margin: 0; font-size: 13px;" id="home-char-status">...</p>
-                    </div>
-                </div>
-            </div>
+# Цены на кастомизацию
+PRICE_AVATAR = 5000
+PRICE_BANNER = 10000
 
-            <div class="glass-card">
-                <div class="card-label">ПУТЬ ГЕРОЯ / НАЧАЛО</div>
-                <h2>Впервые в Обители?</h2>
-                <p>Здесь, среди шелеста листвы и порывов анемо, начинается ваша история. Выберите свой облик и напишите свою легенду.</p>
-                <button class="primary-btn" id="btn-open-sheet">
-                    <span class="btn-text">Заполнить анкету</span>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </button>
-            </div>
+def verify_telegram_data(init_data: str) -> dict:
+    try:
+        parsed_data = dict(unquote(x).split('=') for x in init_data.split('&'))
+        if "hash" not in parsed_data: return None
+        hash_val = parsed_data.pop("hash")
+        data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed_data.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+        if calculated_hash == hash_val:
+            import json
+            return json.loads(parsed_data["user"])
+    except Exception:
+        pass
+    return None
 
-            <!-- Новости проекта -->
-            <div class="glass-card">
-                <div class="card-label">НОВОСТИ / ОБНОВЛЕНИЯ</div>
-                <h2 style="font-size: 18px;">Добро пожаловать в Mini App</h2>
-                <p style="margin-bottom: 0; font-size: 14px;">Теперь вы можете просматривать профиль, список персонажей и совершать покупки прямо в Telegram.</p>
-            </div>
+async def get_active_user_profile(user_id):
+    user = await fetch_all(
+        "SELECT * FROM users WHERE user_id = ? AND character_name IS NOT NULL AND character_name != '' ORDER BY last_msg_time DESC LIMIT 1", 
+        (user_id,)
+    )
+    if user: return user[0]
+    return await get_user(user_id, 0)
 
-            <button class="secondary-btn" onclick="openSheet('rules-sheet')">
-                <div class="icon-box">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                </div>
-                <div class="text-content">
-                    <h3>Свод правил</h3>
-                    <p>Ознакомиться с законами Обители</p>
-                </div>
-            </button>
-        </main>
+@app.get("/api/profile")
+async def get_profile(init_data: str):
+    user_info = verify_telegram_data(init_data)
+    if not user_info: raise HTTPException(status_code=403)
 
-        <!-- ПРОФИЛЬ -->
-        <main id="screen-profile" class="screen">
-            <h1 class="page-title">Профиль</h1>
+    user_id = user_info['id']
+    user = await get_active_user_profile(user_id)
+    
+    if not user or not user.get("character_name"):
+        return {"status": "no_char", "name": user_info.get('first_name', 'Игрок')}
 
-            <div class="profile-banner" id="profile-banner"></div>
-            <div class="profile-card glass-card">
-                <img src="" id="profile-avatar" class="profile-avatar-img" alt="Персонаж">
+    g = await get_guild(user["guild_id"]) if user.get("guild_id") else None
+    rep = user.get("reputation", 0) or 0
+    rep_level, _, _ = get_rep_progress(rep)
+    reg_info = find_region_by_character(user.get("character_name"))
+    reg_name = reg_info[1].split(" ", 1)[1] if reg_info else "Тейват"
 
-                <div class="profile-info">
-                    <h2 id="profile-name">Загрузка...</h2>
-                    <p id="profile-status">Ранг: Игрок</p>
-                </div>
+    # Кастомные аватарки (если есть в базе, иначе стандартная)
+    char_image = user.get("web_avatar") or get_character_image(user.get("character_name"))
+    banner_image = user.get("web_banner") or get_character_image(user.get("character_name"))
 
-                <div class="stats-grid">
-                    <div class="stat-box">
-                        <span class="stat-label">Баланс</span>
-                        <span class="stat-value" id="profile-balance">0</span>
-                    </div>
-                    <div class="stat-box">
-                        <span class="stat-label">Репутация</span>
-                        <span class="stat-value" id="profile-rep">0</span>
-                    </div>
-                    <div class="stat-box">
-                        <span class="stat-label">Смола</span>
-                        <span class="stat-value" id="profile-resin">0</span>
-                    </div>
-                </div>
+    return {
+        "status": "ok",
+        "name": user.get("character_name"),
+        "image": char_image,
+        "banner": banner_image,
+        "balance": user.get("balance", 0),
+        "reputation": rep,
+        "rep_title": get_reputation_title(rep, reg_name),
+        "rep_level": rep_level,
+        "resin": user.get("resin", 160),
+        "guild": g["name"] if g else "Нет",
+        "partner": user.get("partner_name") or "Нет",
+        "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
+        "chat_id": user.get("chat_id")
+    }
 
-                <div class="profile-details">
-                    <div class="detail-row">
-                        <span>Пара</span>
-                        <b id="profile-partner">Нет</b>
-                    </div>
-                </div>
-            </div>
-        </main>
+@app.get("/api/shop")
+async def get_shop(init_data: str):
+    user_info = verify_telegram_data(init_data)
+    if not user_info: raise HTTPException(status_code=403)
 
-        <!-- МАГАЗИН -->
-        <main id="screen-shop" class="screen">
-            <h1 class="page-title">Лавка</h1>
-            <p class="page-subtitle" id="shop-discount">Загрузка...</p>
+    user = await get_active_user_profile(user_info['id'])
+    rep = user.get("reputation", 0) if user else 0
+    _, _, discount = get_reputation_bonuses(rep)
 
-            <div class="shop-list" id="shop-list"></div>
-        </main>
+    def calc_price(price):
+        return int(price * (100 - discount) / 100) if discount else price
 
-        <!-- ПЕРСОНАЖИ -->
-        <main id="screen-chars" class="screen">
-            <h1 class="page-title">Герои</h1>
+    return {
+        "balance": user.get("balance", 0) if user else 0,
+        "discount": discount,
+        "items": [
+            {"id": "role", "name": "Смена персонажа", "desc": "Выбор новой роли", "price": calc_price(PRICE_ROLE_CHANGE)},
+            {"id": "rest", "name": "Рест", "desc": "Защита от авто-чистки", "price": calc_price(PRICE_REST)},
+            {"id": "clean", "name": "Чистка", "desc": "Освобождение от чистки", "price": calc_price(PRICE_CLEAN)},
+            {"id": "elixir", "name": "Эликсир Любви", "desc": "Опыт для отношений", "price": calc_price(PRICE_ELIXIR)},
+            {"id": "web_avatar", "name": "Кастомная аватарка", "desc": "Уникальная иконка в Mini App", "price": calc_price(PRICE_AVATAR)},
+            {"id": "web_banner", "name": "Кастомный баннер", "desc": "Уникальный фон профиля", "price": calc_price(PRICE_BANNER)}
+        ]
+    }
 
-            <div class="search-container">
-                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="char-search" class="search-input" placeholder="Поиск персонажа...">
-            </div>
+class BuyData(BaseModel):
+    initData: str
+    item: str
 
-            <div id="chars-container">
-                <p class="loading-text">Загрузка...</p>
-            </div>
-        </main>
+@app.post("/api/buy")
+async def buy_item(data: BuyData):
+    user_info = verify_telegram_data(data.initData)
+    if not user_info: raise HTTPException(status_code=403)
 
-        <!-- ПАРЯЩАЯ НАВИГАЦИЯ -->
-        <nav class="floating-nav">
-            <button class="nav-item active" data-target="screen-home">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                <span>Главная</span>
-            </button>
-            <button class="nav-item" data-target="screen-profile">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                <span>Профиль</span>
-            </button>
-            <button class="nav-item" data-target="screen-chars">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                <span>Герои</span>
-            </button>
-            <button class="nav-item" data-target="screen-shop">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                <span>Лавка</span>
-            </button>
-        </nav>
-    </div>
+    user = await get_active_user_profile(user_info['id'])
+    if not user: return {"status": "error", "message": "Профиль не найден."}
+    
+    chat_id = user.get("chat_id", 0)
+    rep = user.get("reputation", 0)
+    _, _, discount = get_reputation_bonuses(rep)
 
-    <!-- ШТОРКА: АНКЕТА -->
-    <div class="sheet-overlay" id="sheet-overlay" onclick="closeSheets()"></div>
-    <div class="bottom-sheet" id="reg-sheet">
-        <div class="sheet-handle"></div>
-        <h2 class="sheet-title">Анкета</h2>
-        <p class="sheet-desc">Ответьте на все вопросы честно.</p>
-        <div class="form-group">
-            <input type="number" id="form-age" placeholder="Ваш возраст">
-            <input type="text" id="form-exp" placeholder="Опыт в ролевых/флудах">
-            <textarea id="form-about" placeholder="Расскажите о себе..."></textarea>
-            <input type="text" id="form-tz" placeholder="Часовой пояс">
-            <input type="text" id="form-source" placeholder="Откуда узнали о нас?">
-            <input type="text" id="form-activity" placeholder="Ожидаемая активность">
-        </div>
-        <button class="primary-btn" onclick="submitApplication()">Отправить</button>
-    </div>
+    price = 0
+    if data.item == "role": price = PRICE_ROLE_CHANGE
+    elif data.item == "rest": price = PRICE_REST
+    elif data.item == "clean": price = PRICE_CLEAN
+    elif data.item == "elixir": price = PRICE_ELIXIR
+    elif data.item == "web_avatar": price = PRICE_AVATAR
+    elif data.item == "web_banner": price = PRICE_BANNER
 
-    <!-- ШТОРКА: ПРАВИЛА -->
-    <div class="bottom-sheet" id="rules-sheet">
-        <div class="sheet-handle"></div>
-        <h2 class="sheet-title">Свод правил</h2>
-        <div class="rules-content">
-            <div class="rule-item">
-                <b>01 / Уважение</b>
-                <p>Запрещено оскорблять, унижать и провоцировать участников. Конфликты решаются через администрацию.</p>
-            </div>
-            <div class="rule-item">
-                <b>02 / Флуд</b>
-                <p>Не спамьте и не засоряйте чат бессмысленными сообщениями. Соблюдайте тематику.</p>
-            </div>
-            <div class="rule-item">
-                <b>03 / Ролевой процесс</b>
-                <p>Соблюдайте рамки ролевой игры, не используйте метагейминг и не ломайте атмосферу.</p>
-            </div>
-            <div class="rule-item">
-                <b>04 / Администрация</b>
-                <p>Решения администрации обязательны к исполнению. Незнание правил не освобождает от ответственности.</p>
-            </div>
-        </div>
-        <button class="primary-btn" style="margin-top: 24px;" onclick="closeSheets()">Понятно</button>
-    </div>
+    if discount: price = int(price * (100 - discount) / 100)
 
-    <script src="app.js"></script>
-</body>
-</html>
+    if user["balance"] < price:
+        return {"status": "error", "message": "Недостаточно монет!"}
+
+    if data.item == "role":
+        await update_user(user["user_id"], chat_id, balance=user["balance"] - price, char_change_paid=1)
+        msg = "Смена персонажа куплена. Выберите её в боте через /start."
+    elif data.item == "rest":
+        await update_user(user["user_id"], chat_id, balance=user["balance"] - price, rest_active=1)
+        msg = "Рест активирован."
+    elif data.item == "clean":
+        await update_user(user["user_id"], chat_id, balance=user["balance"] - price, clean_exempt=1)
+        msg = "Защита от чистки активирована."
+    elif data.item == "elixir":
+        if not user.get("partner_id"): return {"status": "error", "message": "У вас нет партнера."}
+        partner = await get_user(user["partner_id"], chat_id)
+        if partner:
+            new_xp = (user.get("rel_xp", 0) + 50)
+            await update_user(user["user_id"], chat_id, balance=user["balance"] - price, rel_xp=new_xp)
+            await update_user(partner["user_id"], chat_id, rel_xp=partner.get("rel_xp", 0) + 50)
+            msg = "Эликсир выпит. +50 XP к отношениям."
+    elif data.item in ["web_avatar", "web_banner"]:
+        await update_user(user["user_id"], chat_id, balance=user["balance"] - price)
+        what = "аватарку" if data.item == "web_avatar" else "баннер"
+        msg = f"Оплата прошла! Чтобы установить {what}, отправьте фото боту в ЛС с командой /set_{data.item.replace('web_', '')}"
+
+    return {"status": "ok", "message": msg}
+
+@app.get("/api/characters")
+async def get_characters(init_data: str):
+    user_info = verify_telegram_data(init_data)
+    if not user_info: raise HTTPException(status_code=403)
+    
+    user = await get_active_user_profile(user_info['id'])
+    chat_id = user.get("chat_id", 0) if user else 0
+    taken = await get_taken_characters(chat_id)
+    
+    result = []
+    for reg_key, reg_name in REGIONS.items():
+        chars = []
+        for name in get_characters_by_region(reg_key):
+            chars.append({"name": name, "taken": name in taken, "image": get_character_image(name)})
+        if chars: result.append({"region": reg_name, "chars": chars})
+    return {"regions": result}
+
+class ApplicationData(BaseModel):
+    initData: str
+    character_name: str  # Добавлено
+    age: str
+    experience: str
+    about: str
+    timezone: str
+    source: str
+    activity: str
+
+@app.post("/api/apply")
+async def apply_form(data: ApplicationData):
+    user_info = verify_telegram_data(data.initData)
+    if not user_info: raise HTTPException(status_code=403)
+
+    user_id = user_info['id']
+    chat_id = 0
+    
+    # Если выбрал персонажа, сохраняем его
+    if data.character_name:
+        await update_user(user_id, chat_id, character_name=data.character_name)
+
+    await save_application(
+        user_id, chat_id, data.character_name, data.age, data.experience, data.about,
+        data.timezone, "Нет", "", data.activity, data.source
+    )
+    await update_user(user_id, chat_id, first_seen=1)
+
+    admins = await get_trusted_admins()
+    if OWNER_ID not in admins: admins.append(OWNER_ID)
+
+    # Красивое сообщение как в боте
+    text = (
+        f"📥 <b>НОВАЯ АНКЕТА (Mini App)</b>\n"
+        f"👤 <b>Пользователь:</b> <a href='tg://user?id={user_id}'>{user_info.get('first_name')}</a>\n"
+        f"🎭 <b>Роль:</b> {data.character_name}\n\n"
+        f"🎂 <b>Возраст:</b> {data.age}\n"
+        f"📖 <b>Опыт:</b> {data.experience}\n"
+        f"🌟 <b>О себе:</b> {data.about}\n"
+        f"⏰ <b>Часовой пояс:</b> {data.timezone}\n"
+        f"⚡ <b>Активность:</b> {data.activity}\n"
+        f"📢 <b>Источник:</b> {data.source}"
+    )
+    
+    # Кнопки принять/отклонить
+    b = InlineKeyboardBuilder()
+    b.button(text="✅ Принять", callback_data=AdminAppCB(action="accept", user_id=user_id).pack())
+    b.button(text="❌ Отклонить", callback_data=AdminAppCB(action="reject", user_id=user_id).pack())
+    b.button(text="✍️ Недочеты", callback_data=AdminAppCB(action="flaws", user_id=user_id).pack())
+    b.adjust(2, 1)
+
+    for admin in admins:
+        try: await bot.send_message(admin, text, parse_mode="HTML", reply_markup=b.as_markup())
+        except: pass
+
+    return {"status": "ok", "message": "Анкета отправлена!"}
+
+app.mount("/", StaticFiles(directory="webapp", html=True), name="webapp")
