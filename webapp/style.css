@@ -42,12 +42,8 @@ body {
 /* КАРТОЧКИ */
 .glass-card {
     background: linear-gradient(145deg, rgba(15, 40, 35, 0.7), rgba(5, 15, 12, 0.8));
-    border: 1px solid var(--border-color);
-    border-radius: 20px;
-    padding: 24px;
-    margin-bottom: 16px;
-    backdrop-filter: blur(15px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+    border: 1px solid var(--border-color); border-radius: 20px; padding: 24px; margin-bottom: 16px;
+    backdrop-filter: blur(15px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.05);
 }
 .card-label { font-size: 11px; color: var(--accent); letter-spacing: 1px; margin-bottom: 12px; font-weight: 800; text-transform: uppercase;}
 .glass-card h2 { font-size: 22px; margin-bottom: 12px; font-weight: 800; }
@@ -56,40 +52,23 @@ body {
 /* Плашка "На рассмотрении" */
 .pending-card { text-align: center; border-color: #eab308; background: linear-gradient(145deg, rgba(60, 50, 10, 0.7), rgba(20, 15, 5, 0.8)); }
 .pending-card h2 { color: #facc15; margin-top: 10px; }
-.pending-card p { color: #ca8a04; }
+.pending-card p { color: #ca8a04; margin-bottom: 0; }
 .pulse-icon { font-size: 40px; animation: pulse 2s infinite; display: inline-block; }
 @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.1); opacity: 0.7; } 100% { transform: scale(1); opacity: 1; } }
 
 /* КНОПКИ */
 .primary-btn {
-    width: 100%;
-    background: linear-gradient(135deg, #2dd4bf, #0f766e);
-    color: #022c22;
-    border: none;
-    padding: 18px 24px;
-    border-radius: 14px;
-    font-size: 16px;
-    font-weight: 800;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    transition: transform 0.2s, box-shadow 0.2s;
-    box-shadow: 0 5px 15px rgba(45, 212, 191, 0.2);
+    width: 100%; background: linear-gradient(135deg, #2dd4bf, #0f766e); color: #022c22; border: none;
+    padding: 18px 24px; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; transition: 0.2s; box-shadow: 0 5px 15px rgba(45, 212, 191, 0.2);
 }
 .primary-btn:active { transform: scale(0.97); }
 .primary-btn:disabled { background: #1c8f81; opacity: 0.7; cursor: not-allowed; transform: none; }
 
 .links-grid { display: flex; flex-direction: column; gap: 12px; }
 .secondary-btn {
-    width: 100%;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    padding: 16px;
-    border-radius: 14px;
-    display: flex; align-items: center; gap: 16px; color: var(--text-main); cursor: pointer;
-    backdrop-filter: blur(10px);
-    transition: background 0.2s, transform 0.1s;
+    width: 100%; background: var(--bg-card); border: 1px solid var(--border-color); padding: 16px; border-radius: 14px;
+    display: flex; align-items: center; gap: 16px; color: var(--text-main); cursor: pointer; backdrop-filter: blur(10px); transition: 0.2s;
 }
 .secondary-btn:active { background: rgba(20, 60, 55, 0.8); transform: scale(0.98); }
 .secondary-btn .icon-box { width: 44px; height: 44px; background: rgba(45, 212, 191, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--accent); }
@@ -99,10 +78,8 @@ body {
 /* НАВИГАЦИЯ */
 .bottom-nav {
     position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-    width: 100%; max-width: 480px; background: rgba(4, 11, 10, 0.85);
-    backdrop-filter: blur(20px);
-    display: flex; justify-content: space-around; padding: 14px 0 24px 0;
-    border-top: 1px solid var(--border-color); z-index: 100;
+    width: 100%; max-width: 480px; background: rgba(4, 11, 10, 0.85); backdrop-filter: blur(20px);
+    display: flex; justify-content: space-around; padding: 14px 0 24px 0; border-top: 1px solid var(--border-color); z-index: 100;
 }
 .nav-item { background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: 0.3s;}
 .nav-item svg { width: 22px; height: 22px; }
@@ -169,3 +146,28 @@ body {
 .upload-preview-container { position: relative; width: 100%; height: 200px; background: rgba(0,0,0,0.4); border: 2px dashed var(--border-color); border-radius: 16px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 10px; }
 #upload-preview { width: 100%; height: 100%; object-fit: cover; }
 #upload-placeholder { color: var(--text-muted); font-size: 14px; font-weight: 600; }
+
+/* КАСТОМНЫЕ МОДАЛКИ */
+.custom-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(5px);
+    z-index: 2000; display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: 0.3s;
+}
+.custom-modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+.custom-modal {
+    background: linear-gradient(145deg, rgba(15, 40, 35, 0.95), rgba(5, 15, 12, 0.95));
+    border: 1px solid var(--border-color);
+    border-radius: 20px; padding: 24px; width: 90%; max-width: 340px;
+    text-align: center; transform: translateY(20px); transition: 0.3s;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+}
+.custom-modal-overlay.active .custom-modal { transform: translateY(0); }
+
+.modal-icon { font-size: 40px; margin-bottom: 12px; }
+.modal-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; color: var(--text-main); }
+.modal-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.5; }
+
+.modal-actions { display: flex; gap: 10px; }
+.modal-actions button { flex: 1; justify-content: center; }

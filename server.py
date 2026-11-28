@@ -26,7 +26,7 @@ app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
-# ⚠️ ВАЖНО: Вставь сюда ID твоего чата с игрой (начинается с -100...)
+# ⚠️ ВАЖНО: Вставь сюда ID твоего чата (флуда)
 FLUD_CHAT_ID = -1001234567890
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
@@ -63,8 +63,6 @@ async def get_profile(init_data: str):
     if not user_info: raise HTTPException(status_code=403)
 
     user_id = user_info['id']
-
-    # Проверяем статус анкеты в БД
     app_data = await fetch_all("SELECT status FROM applications WHERE user_id = ? AND chat_id = 0", (user_id,))
     app_status = app_data[0]['status'] if app_data else "none"
 
@@ -83,20 +81,12 @@ async def get_profile(init_data: str):
     banner_image = user.get("web_banner") or get_character_image(user.get("character_name"))
 
     return {
-        "status": "ok",
-        "name": user.get("character_name"),
-        "image": char_image,
-        "banner": banner_image,
-        "balance": user.get("balance", 0),
-        "reputation": rep,
-        "rep_title": get_reputation_title(rep, reg_name),
-        "rep_level": rep_level,
-        "resin": user.get("resin", 160),
-        "guild": g["name"] if g else "Нет",
+        "status": "ok", "name": user.get("character_name"), "image": char_image, "banner": banner_image,
+        "balance": user.get("balance", 0), "reputation": rep, "rep_title": get_reputation_title(rep, reg_name),
+        "rep_level": rep_level, "resin": user.get("resin", 160), "guild": g["name"] if g else "Нет",
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
-        "chat_id": user.get("chat_id"),
-        "app_status": app_status
+        "chat_id": user.get("chat_id"), "app_status": app_status
     }
 
 
@@ -104,37 +94,26 @@ async def get_profile(init_data: str):
 async def get_invite(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
-
     try:
-        # Генерируем одноразовую ссылку
-        link = await bot.create_chat_invite_link(
-            chat_id=FLUD_CHAT_ID,
-            member_limit=1,
-            name=f"MiniApp {user_info.get('first_name')}"
-        )
+        link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, member_limit=1)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
         print(f"Ошибка создания ссылки: {e}")
-        return {"status": "error", "message": "Не удалось создать ссылку. Убедитесь, что бот - админ в группе."}
+        return {"status": "error", "message": "Не удалось создать ссылку. Бот не админ в группе."}
 
-
-# ... (эндпоинты /api/shop, /api/buy, /api/characters остаются такими же) ...
 
 @app.get("/api/shop")
 async def get_shop(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
-
     user = await get_active_user_profile(user_info['id'])
     rep = user.get("reputation", 0) if user else 0
     _, _, discount = get_reputation_bonuses(rep)
 
-    def calc_price(price):
-        return int(price * (100 - discount) / 100) if discount else price
+    def calc_price(price): return int(price * (100 - discount) / 100) if discount else price
 
     return {
-        "balance": user.get("balance", 0) if user else 0,
-        "discount": discount,
+        "balance": user.get("balance", 0) if user else 0, "discount": discount,
         "items": [
             {"id": "role", "name": "Смена персонажа", "desc": "Выбор новой роли",
              "price": calc_price(PRICE_ROLE_CHANGE)},
@@ -158,7 +137,6 @@ class BuyData(BaseModel):
 async def buy_item(data: BuyData):
     user_info = verify_telegram_data(data.initData)
     if not user_info: raise HTTPException(status_code=403)
-
     user = await get_active_user_profile(user_info['id'])
     if not user: return {"status": "error", "message": "Профиль не найден."}
 
@@ -179,11 +157,8 @@ async def buy_item(data: BuyData):
         price = PRICE_AVATAR
     elif data.item == "web_banner":
         price = PRICE_BANNER
-
     if discount: price = int(price * (100 - discount) / 100)
-
-    if user["balance"] < price:
-        return {"status": "error", "message": "Недостаточно монет!"}
+    if user["balance"] < price: return {"status": "error", "message": "Недостаточно монет!"}
 
     if data.item == "role":
         await update_user(user["user_id"], chat_id, balance=user["balance"] - price, char_change_paid=1)
@@ -203,8 +178,8 @@ async def buy_item(data: BuyData):
             await update_user(partner["user_id"], chat_id, rel_xp=partner.get("rel_xp", 0) + 50)
             msg = "Эликсир выпит. +50 XP."
     elif data.item in ["web_avatar", "web_banner"]:
-        await update_user(user["user_id"], chat_id, balance=user["balance"] - price)
-        return {"status": "upload_ready", "message": "Оплата прошла! Выберите фото.", "type": data.item}
+        # ВАЖНО: Деньги НЕ снимаем здесь. Отправляем клиенту команду открыть загрузку.
+        return {"status": "upload_ready", "message": "Выберите фото.", "type": data.item}
 
     return {"status": "ok", "message": msg}
 
@@ -216,8 +191,21 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
 
     user_id = user_info['id']
     content = await file.read()
+    user = await get_active_user_profile(user_id)
+    if not user: return {"status": "error", "message": "Профиль не найден."}
+
+    chat_id = user.get("chat_id", 0)
+    rep = user.get("reputation", 0)
+    _, _, discount = get_reputation_bonuses(rep)
+
+    price = PRICE_AVATAR if image_type == "web_avatar" else PRICE_BANNER
+    if discount: price = int(price * (100 - discount) / 100)
+
+    if user["balance"] < price:
+        return {"status": "error", "message": "Недостаточно монет!"}
 
     try:
+        # Пытаемся отправить фото в ЛС бота, чтобы получить file_id
         msg = await bot.send_photo(
             user_id,
             BufferedInputFile(content, filename="image.jpg"),
@@ -225,19 +213,19 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
         )
         file_id = msg.photo[-1].file_id
 
+        # ТОЛЬКО ЕСЛИ ОТПРАВКА УСПЕШНА, СНИМАЕМ ДЕНЬГИ И СОХРАНЯЕМ
         field = "web_avatar" if image_type == "web_avatar" else "web_banner"
-        user = await get_active_user_profile(user_id)
-        chat_id = user.get("chat_id", 0) if user else 0
+        await update_user(user_id, chat_id, balance=user["balance"] - price, **{field: file_id})
 
-        await update_user(user_id, chat_id, **{field: file_id})
-
-        await asyncio.sleep(3)  # Ждем 3 сек перед удалением
+        await asyncio.sleep(3)  # Ждем 3 сек перед удалением сообщения
         await msg.delete()
 
         return {"status": "ok", "message": "Успешно сохранено!"}
     except Exception as e:
         print(f"Upload error: {e}")
-        return {"status": "error", "message": "Ошибка загрузки. Напишите боту в ЛС (/start)."}
+        # Если юзер не нажал /start, вылетает ошибка, но ДЕНЬГИ НЕ СНИМАЮТСЯ
+        return {"status": "error",
+                "message": "Ошибка! Перейдите в ЛС бота, нажмите /start и попробуйте снова. Деньги не списаны."}
 
 
 @app.get("/api/characters")
@@ -292,8 +280,7 @@ async def apply_form(data: ApplicationData):
     await update_user(user_id, chat_id, first_seen=1)
 
     admins = await get_trusted_admins()
-    if not admins:
-        admins = [OWNER_ID]
+    if not admins: admins = [OWNER_ID]
 
     text = (
         f"📥 <b>НОВАЯ АНКЕТА (Mini App)</b>\n\n"

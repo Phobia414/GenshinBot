@@ -9,6 +9,33 @@ if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#040b0a'); tg.setBackgroun
 
 function openLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url, '_blank'); }
 
+// --- КАСТОМНЫЕ МОДАЛКИ ---
+function showAlert(desc, icon = 'ℹ️', title = 'Уведомление') {
+    document.getElementById('modal-alert-icon').innerText = icon;
+    document.getElementById('modal-alert-title').innerText = title;
+    document.getElementById('modal-alert-desc').innerText = desc;
+    document.getElementById('modal-alert').classList.add('active');
+    if (tg) tg.HapticFeedback.notificationOccurred(icon === '✅' ? 'success' : 'warning');
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+}
+
+function showConfirm(desc, onYes) {
+    document.getElementById('modal-confirm-desc').innerText = desc;
+    const btn = document.getElementById('btn-confirm-yes');
+    const newBtn = btn.cloneNode(true);
+    btn.parentNode.replaceChild(newBtn, btn);
+
+    newBtn.onclick = () => {
+        closeModal('modal-confirm');
+        onYes();
+    };
+    document.getElementById('modal-confirm').classList.add('active');
+    if (tg) tg.HapticFeedback.impactOccurred('medium');
+}
+
 // --- ПРОФИЛЬ ---
 async function loadProfile() {
     if (!isTelegram) return;
@@ -16,7 +43,6 @@ async function loadProfile() {
         const res = await fetch(`/api/profile?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
-        // Проверяем статус анкеты
         if (data.app_status === 'pending') {
             document.getElementById('reg-block').style.display = 'none';
             document.getElementById('pending-block').style.display = 'block';
@@ -47,21 +73,24 @@ async function loadProfile() {
     } catch (e) { console.error("Ошибка профиля", e); }
 }
 
-// --- ГЕНЕРАЦИЯ ОДНОРАЗОВОЙ ССЫЛКИ ---
+// --- ГЕНЕРАЦИЯ ССЫЛКИ ---
 async function joinGroup() {
     if (!tg) return;
-    tg.showAlert("Генерация ссылки...");
+    showAlert("Генерация ссылки...", "⏳", "Подождите");
     try {
         const res = await fetch(`/api/get_invite?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
         if (data.status === "ok") {
-            tg.openTelegramLink(data.link);
+            closeModal('modal-alert');
+            setTimeout(() => tg.openTelegramLink(data.link), 300);
         } else {
-            tg.showAlert(data.message || "Ошибка получения ссылки.");
+            closeModal('modal-alert');
+            showAlert(data.message || "Ошибка получения ссылки.", "❌", "Ошибка");
         }
     } catch(e) {
-        tg.showAlert("Ошибка сети.");
+        closeModal('modal-alert');
+        showAlert("Ошибка сети.", "❌", "Ошибка");
     }
 }
 
@@ -92,10 +121,10 @@ async function loadShop() {
 
 function confirmBuy(itemId, itemName, price) {
     if (!userData) return;
-    if (userData.balance < price) return tg.showAlert("Недостаточно монет!");
+    if (userData.balance < price) return showAlert("Недостаточно монет!", "❌", "Ошибка");
 
-    tg.showConfirm(`Вы уверены, что хотите купить "${itemName}" за ${price.toLocaleString()} монет?`, (ok) => {
-        if (ok) processBuy(itemId);
+    showConfirm(`Вы уверены, что хотите купить "${itemName}" за ${price.toLocaleString()} монет?`, () => {
+        processBuy(itemId);
     });
 }
 
@@ -108,18 +137,15 @@ async function processBuy(itemId) {
         const result = await res.json();
 
         if (result.status === "ok") {
-            tg.showAlert(result.message);
-            tg.HapticFeedback.notificationOccurred('success');
+            showAlert(result.message, "✅", "Успешно");
             loadProfile(); loadShop();
         } else if (result.status === "upload_ready") {
-            tg.HapticFeedback.notificationOccurred('success');
             loadProfile(); loadShop();
             openUploadSheet(result.type);
         } else {
-            tg.showAlert(result.message);
-            tg.HapticFeedback.notificationOccurred('error');
+            showAlert(result.message, "❌", "Ошибка");
         }
-    } catch(e) { tg.showAlert("Ошибка сети."); }
+    } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
 }
 
 // --- ПЕРСОНАЖИ ---
@@ -224,17 +250,14 @@ async function saveImage() {
         const result = await res.json();
 
         if (result.status === "ok") {
-            tg.HapticFeedback.notificationOccurred('success');
-            tg.showAlert("✅ Изображение успешно обновлено!");
+            showAlert("✅ Изображение успешно обновлено!", "✅", "Успешно");
             closeSheets();
             loadProfile();
         } else {
-            tg.HapticFeedback.notificationOccurred('error');
-            tg.showAlert(result.message);
+            showAlert(result.message, "❌", "Ошибка загрузки");
         }
     } catch(e) {
-        tg.HapticFeedback.notificationOccurred('error');
-        tg.showAlert("Ошибка сети при загрузке.");
+        showAlert("Ошибка сети при загрузке.", "❌", "Ошибка");
     } finally {
         btn.innerText = originalText;
         btn.disabled = false;
@@ -281,7 +304,7 @@ document.getElementById('btn-start-reg').addEventListener('click', () => {
 
 async function submitApplication() {
     if (!tg) return;
-    if (!selectedCharForReg) return tg.showAlert("Сначала выберите персонажа!");
+    if (!selectedCharForReg) return showAlert("Сначала выберите персонажа!", "⚠️", "Внимание");
 
     const payload = {
         initData: tg.initData,
@@ -300,13 +323,13 @@ async function submitApplication() {
         });
         const result = await res.json();
 
-        tg.showAlert(result.message);
+        showAlert(result.message, result.status === "ok" ? "✅" : "❌", "Регистрация");
 
         if (result.status === "ok") {
             closeSheets();
-            loadProfile(); // Перезагружаем профиль, чтобы включилась плашка "На рассмотрении"
+            loadProfile();
         }
-    } catch(e) { tg.showAlert("Ошибка сети."); }
+    } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
 }
 
 if (isTelegram) loadProfile();
