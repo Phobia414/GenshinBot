@@ -30,7 +30,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, 
                    allow_headers=["*"])
 
 # ⚠️ ВАЖНО: ID твоего чата (флуда)
-FLUD_CHAT_ID = -1001234567890  # <--- ЗАМЕНИТЕ НА ВАШ ID
+FLUD_CHAT_ID = -1003987325220  # <--- ЗАМЕНИТЕ НА ВАШ ID
 
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
@@ -254,7 +254,13 @@ async def get_characters(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
     user = await get_active_user_profile(user_info['id'])
+
+    # ФИКС: Если пользователь еще не писал в чат, его chat_id = 0.
+    # В этом случае берем ID основного чата, чтобы подтянуть админов.
     chat_id = user.get("chat_id", 0) if user else 0
+    if chat_id == 0:
+        chat_id = FLUD_CHAT_ID
+
     taken = await get_taken_characters(chat_id)
 
     admins_db = await fetch_all(

@@ -46,8 +46,21 @@ async function loadProfile() {
         if (data.status === "no_char") {
             document.getElementById('profile-name').innerText = data.name;
             document.getElementById('profile-status').innerText = "Вы еще не выбрали героя";
+
+            // Красивая SVG-заглушка вместо сломанной картинки
+            const defaultSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+            document.getElementById('profile-avatar').src = defaultSvg;
+            document.getElementById('profile-banner').style.backgroundImage = "linear-gradient(145deg, #0f2823, #050f0c)";
+
+            // Скрываем пустую статистику
+            document.querySelector('.stats-grid').style.display = 'none';
+            document.querySelector('.profile-details').style.display = 'none';
             return;
         }
+
+        // Возвращаем видимость для тех, у кого есть персонаж
+        document.querySelector('.stats-grid').style.display = 'grid';
+        document.querySelector('.profile-details').style.display = 'flex';
 
         userData = data;
         document.getElementById('profile-name').innerText = data.name;
@@ -88,7 +101,6 @@ async function joinGroup() {
 
         if (data.status === "ok") {
             closeModal('modal-alert');
-            // Фикс для iOS
             if (tg.openLink) tg.openLink(data.link);
             else setTimeout(() => tg.openTelegramLink(data.link), 300);
         } else {
