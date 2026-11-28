@@ -3,7 +3,7 @@ import hashlib
 import hmac
 import os
 from urllib.parse import unquote
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, File, UploadFile, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -19,12 +19,12 @@ from helpers import get_reputation_bonuses, get_reputation_title, find_region_by
 from characters import REGIONS, get_characters_by_region, get_character_image
 from callbacks import AdminAppCB
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.types import BufferedInputFile
 
 app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
-# Цены на кастомизацию
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
 
@@ -71,7 +71,6 @@ async def get_profile(init_data: str):
     reg_info = find_region_by_character(user.get("character_name"))
     reg_name = reg_info[1].split(" ", 1)[1] if reg_info else "Тейват"
 
-    # Кастомные аватарки (если есть в базе, иначе стандартная)
     char_image = user.get("web_avatar") or get_character_image(user.get("character_name"))
     banner_image = user.get("web_banner") or get_character_image(user.get("character_name"))
 
@@ -176,21 +175,46 @@ async def buy_item(data: BuyData):
             msg = "Эликсир выпит. +50 XP к отношениям."
     elif data.item in ["web_avatar", "web_banner"]:
         await update_user(user["user_id"], chat_id, balance=user["balance"] - price)
-        what = "аватарку" if data.item == "web_avatar" else "баннер"
-        msg = f"Оплата прошла! Чтобы установить {what}, отправьте фото боту в ЛС с командой /set_{data.item.replace('web_', '')}"
+        return {"status": "upload_ready", "message": "Оплата прошла! Выберите фото.", "type": data.item}
 
     return {"status": "ok", "message": msg}
 
+
+@app.post("/api/upload_image")
+async def upload_image(init_data: str = Form(...), image_type: str = Form(...), file: UploadFile = File(...)):
+    user_info = verify_telegram_data(init_data)
+    if not user_info: raise HTTPException(status_code=403)
+
+    user_id = user_info['id']
+    content = await file.read()
+
+    try:
+        # Отправляем картинку в ЛС пользователю, чтобы получить file_id
+        msg = await bot.send_photo(user_id, BufferedInputFile(content, filename="image.jpg"), caption="Загрузка...")
+        file_id = msg.photo[-1].file_id
+        await msg.delete()
+
+        # Сохраняем в БД
+        field = "web_avatar" if image_type == "web_avatar" else "web_banner"
+        user = await get_active_user_profile(user_id)
+        chat_id = user.get("chat_id", 0) if user else 0
+
+        await update_user(user_id, chat_id, **{field: file_id})
+        return {"status": "ok", "message": "Успешно сохранено!"}
+    except Exception as e:
+        print(f"Upload error: {e}")
+        return {"status": "error", "message": "Ошибка загрузки. Напишите боту в ЛС."}
+
+
+# ... (эндпоинты /api/characters и /api/apply из прошлого кода) ...
 
 @app.get("/api/characters")
 async def get_characters(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
-
     user = await get_active_user_profile(user_info['id'])
     chat_id = user.get("chat_id", 0) if user else 0
     taken = await get_taken_characters(chat_id)
-
     result = []
     for reg_key, reg_name in REGIONS.items():
         chars = []
@@ -202,7 +226,7 @@ async def get_characters(init_data: str):
 
 class ApplicationData(BaseModel):
     initData: str
-    character_name: str  # Добавлено
+    character_name: str
     age: str
     experience: str
     about: str
@@ -218,21 +242,16 @@ async def apply_form(data: ApplicationData):
 
     user_id = user_info['id']
     chat_id = 0
-
-    # Если выбрал персонажа, сохраняем его
     if data.character_name:
         await update_user(user_id, chat_id, character_name=data.character_name)
 
-    await save_application(
-        user_id, chat_id, data.character_name, data.age, data.experience, data.about,
-        data.timezone, "Нет", "", data.activity, data.source
-    )
+    await save_application(user_id, chat_id, data.character_name, data.age, data.experience, data.about, data.timezone,
+                           "Нет", "", data.activity, data.source)
     await update_user(user_id, chat_id, first_seen=1)
 
     admins = await get_trusted_admins()
     if OWNER_ID not in admins: admins.append(OWNER_ID)
 
-    # Красивое сообщение как в боте
     text = (
         f"📥 <b>НОВАЯ АНКЕТА (Mini App)</b>\n"
         f"👤 <b>Пользователь:</b> <a href='tg://user?id={user_id}'>{user_info.get('first_name')}</a>\n"
@@ -245,7 +264,6 @@ async def apply_form(data: ApplicationData):
         f"📢 <b>Источник:</b> {data.source}"
     )
 
-    # Кнопки принять/отклонить
     b = InlineKeyboardBuilder()
     b.button(text="✅ Принять", callback_data=AdminAppCB(action="accept", user_id=user_id).pack())
     b.button(text="❌ Отклонить", callback_data=AdminAppCB(action="reject", user_id=user_id).pack())

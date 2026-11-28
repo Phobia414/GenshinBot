@@ -2,11 +2,11 @@ const tg = window.Telegram?.WebApp;
 let userData = null;
 let allRegionsData = [];
 let selectedCharForReg = "";
+let currentUploadType = "";
 const isTelegram = tg && tg.initData && tg.initData.length > 0;
 
-if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#030a09'); tg.setBackgroundColor('#030a09'); }
+if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#040b0a'); tg.setBackgroundColor('#040b0a'); }
 
-// Открытие ссылок
 function openLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url, '_blank'); }
 
 // --- ПРОФИЛЬ ---
@@ -54,25 +54,55 @@ async function loadShop() {
                     <h3>${item.name}</h3>
                     <p>${item.desc}</p>
                 </div>
-                <button class="buy-btn" onclick="buyItem('${item.id}', ${item.price})">${item.price.toLocaleString()}</button>
+                <button class="buy-btn" onclick="confirmBuy('${item.id}', '${item.name}', ${item.price})">${item.price.toLocaleString()}</button>
             </div>
         `).join('');
     } catch (e) { console.error("Ошибка магазина", e); }
 }
 
-// --- ПЕРСОНАЖИ (Общий список и для регистрации) ---
+// Подтверждение покупки
+function confirmBuy(itemId, itemName, price) {
+    if (!userData) return;
+    if (userData.balance < price) return tg.showAlert("Недостаточно монет!");
+
+    tg.showConfirm(`Вы уверены, что хотите купить "${itemName}" за ${price.toLocaleString()} монет?`, (ok) => {
+        if (ok) processBuy(itemId);
+    });
+}
+
+async function processBuy(itemId) {
+    try {
+        const res = await fetch('/api/buy', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg.initData, item: itemId})
+        });
+        const result = await res.json();
+
+        if (result.status === "ok") {
+            tg.showAlert(result.message);
+            tg.HapticFeedback.notificationOccurred('success');
+            loadProfile(); loadShop();
+        } else if (result.status === "upload_ready") {
+            // Если купили аватарку/баннер
+            tg.HapticFeedback.notificationOccurred('success');
+            loadProfile(); loadShop();
+            openUploadSheet(result.type);
+        } else {
+            tg.showAlert(result.message);
+            tg.HapticFeedback.notificationOccurred('error');
+        }
+    } catch(e) { tg.showAlert("Ошибка сети."); }
+}
+
+// --- ПЕРСОНАЖИ ---
 async function loadCharacters() {
     if (!isTelegram) return;
     try {
         const res = await fetch(`/api/characters?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
         allRegionsData = data.regions;
-
-        // Рендерим в общий список
         renderCharacters(allRegionsData, 'chars-container', false);
-        // Рендерим в список для регистрации
         renderCharacters(allRegionsData, 'reg-chars-container', true);
-
     } catch (e) { console.error("Ошибка персонажей", e); }
 }
 
@@ -93,13 +123,12 @@ function renderCharacters(regions, containerId, isForReg) {
     `).join('');
 }
 
-// Выбор персонажа для анкеты
 function selectChar(charName) {
     if (tg) tg.HapticFeedback.notificationOccurred('success');
     selectedCharForReg = charName;
     document.getElementById('form-char-name').value = charName;
     closeSheets();
-    setTimeout(() => openSheet('reg-sheet'), 300); // Открываем анкету
+    setTimeout(() => openSheet('reg-sheet'), 300);
 }
 
 // Поиск
@@ -117,20 +146,57 @@ const handleSearch = (inputId, containerId, isForReg) => {
 handleSearch('char-search', 'chars-container', false);
 handleSearch('reg-char-search', 'reg-chars-container', true);
 
-// --- ПОКУПКА ---
-async function buyItem(item, price) {
-    if (!isTelegram) return;
-    if (userData && userData.balance < price) return tg.showAlert("Недостаточно монет!");
+// --- ЗАГРУЗКА ФОТО ---
+function openUploadSheet(type) {
+    currentUploadType = type;
+    const title = type === 'web_avatar' ? 'Загрузка аватарки' : 'Загрузка баннера';
+    document.getElementById('upload-title').innerText = title;
+    document.getElementById('upload-preview').style.display = 'none';
+    document.getElementById('upload-placeholder').style.display = 'block';
+    document.getElementById('btn-save-image').style.display = 'none';
+    document.getElementById('file-input').value = '';
+    openSheet('upload-image-sheet');
+}
+
+document.getElementById('file-input').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        const url = URL.createObjectURL(file);
+        document.getElementById('upload-preview').src = url;
+        document.getElementById('upload-preview').style.display = 'block';
+        document.getElementById('upload-placeholder').style.display = 'none';
+        document.getElementById('btn-save-image').style.display = 'flex';
+    }
+});
+
+async function saveImage() {
+    const fileInput = document.getElementById('file-input');
+    if (!fileInput.files.length) return;
+
+    const formData = new FormData();
+    formData.append('init_data', tg.initData);
+    formData.append('image_type', currentUploadType);
+    formData.append('file', fileInput.files[0]);
+
+    tg.showAlert("Загрузка...");
+    document.getElementById('btn-save-image').innerText = "Загрузка...";
 
     try {
-        const res = await fetch('/api/buy', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({initData: tg.initData, item: item})
-        });
+        const res = await fetch('/api/upload_image', { method: 'POST', body: formData });
         const result = await res.json();
-        tg.showAlert(result.message);
-        if (result.status === "ok") { tg.HapticFeedback.notificationOccurred('success'); loadProfile(); loadShop(); }
-    } catch(e) { tg.showAlert("Ошибка сети."); }
+
+        if (result.status === "ok") {
+            tg.showAlert("Успешно сохранено!");
+            closeSheets();
+            loadProfile();
+        } else {
+            tg.showAlert(result.message);
+        }
+    } catch(e) {
+        tg.showAlert("Ошибка сети при загрузке.");
+    } finally {
+        document.getElementById('btn-save-image').innerText = "Сохранить";
+    }
 }
 
 // --- НАВИГАЦИЯ ---
@@ -159,21 +225,17 @@ function closeSheets() {
     document.getElementById('sheet-overlay').classList.remove('active');
 }
 
-// Кнопка "Начать регистрацию" (сначала проверяем есть ли персонаж)
 document.getElementById('btn-start-reg').addEventListener('click', () => {
     if (userData && userData.name) {
-        // Если персонаж уже есть, пропускаем выбор
         selectedCharForReg = userData.name;
         document.getElementById('form-char-name').value = selectedCharForReg;
         openSheet('reg-sheet');
     } else {
-        // Если нет, грузим список и просим выбрать
         if (allRegionsData.length === 0) loadCharacters();
         openSheet('select-char-sheet');
     }
 });
 
-// --- ОТПРАВКА АНКЕТЫ ---
 async function submitApplication() {
     if (!tg) return;
     if (!selectedCharForReg) return tg.showAlert("Сначала выберите персонажа!");
