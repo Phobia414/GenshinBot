@@ -25,6 +25,9 @@ app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
+# ВАЖНО: Замени на ссылку твоей группы
+GROUP_LINK = "https://t.me/your_group_link_here"
+
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
 
@@ -63,7 +66,7 @@ async def get_profile(init_data: str):
     user = await get_active_user_profile(user_id)
 
     if not user or not user.get("character_name"):
-        return {"status": "no_char", "name": user_info.get('first_name', 'Игрок')}
+        return {"status": "no_char", "name": user_info.get('first_name', 'Игрок'), "group_link": GROUP_LINK}
 
     g = await get_guild(user["guild_id"]) if user.get("guild_id") else None
     rep = user.get("reputation", 0) or 0
@@ -87,7 +90,8 @@ async def get_profile(init_data: str):
         "guild": g["name"] if g else "Нет",
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
-        "chat_id": user.get("chat_id")
+        "chat_id": user.get("chat_id"),
+        "group_link": GROUP_LINK
     }
 
 
@@ -189,12 +193,10 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
     content = await file.read()
 
     try:
-        # Отправляем картинку в ЛС пользователю, чтобы получить file_id
         msg = await bot.send_photo(user_id, BufferedInputFile(content, filename="image.jpg"), caption="Загрузка...")
         file_id = msg.photo[-1].file_id
         await msg.delete()
 
-        # Сохраняем в БД
         field = "web_avatar" if image_type == "web_avatar" else "web_banner"
         user = await get_active_user_profile(user_id)
         chat_id = user.get("chat_id", 0) if user else 0
@@ -205,8 +207,6 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
         print(f"Upload error: {e}")
         return {"status": "error", "message": "Ошибка загрузки. Напишите боту в ЛС."}
 
-
-# ... (эндпоинты /api/characters и /api/apply из прошлого кода) ...
 
 @app.get("/api/characters")
 async def get_characters(init_data: str):
@@ -242,6 +242,17 @@ async def apply_form(data: ApplicationData):
 
     user_id = user_info['id']
     chat_id = 0
+
+    # Проверка на дубликат
+    existing_app = await fetch_all("SELECT status FROM applications WHERE user_id = ? AND chat_id = ?",
+                                   (user_id, chat_id))
+    if existing_app:
+        status = existing_app[0]['status']
+        if status == 'pending':
+            return {"status": "error", "message": "Вы уже подали анкету. Ожидайте рассмотрения."}
+        elif status == 'accepted':
+            return {"status": "error", "message": "Ваша анкета уже принята. Добро пожаловать!"}
+
     if data.character_name:
         await update_user(user_id, chat_id, character_name=data.character_name)
 
@@ -249,13 +260,15 @@ async def apply_form(data: ApplicationData):
                            "Нет", "", data.activity, data.source)
     await update_user(user_id, chat_id, first_seen=1)
 
+    # Сбор админов: доверенные + OWNER_ID (если хочешь, чтобы приходило всем)
     admins = await get_trusted_admins()
-    if OWNER_ID not in admins: admins.append(OWNER_ID)
+    if OWNER_ID not in admins:
+        admins.append(OWNER_ID)
 
     text = (
-        f"📥 <b>НОВАЯ АНКЕТА (Mini App)</b>\n"
+        f"📥 <b>НОВАЯ АНКЕТА (Mini App)</b>\n\n"
         f"👤 <b>Пользователь:</b> <a href='tg://user?id={user_id}'>{user_info.get('first_name')}</a>\n"
-        f"🎭 <b>Роль:</b> {data.character_name}\n\n"
+        f"🎭 <b>Роль:</b> {data.character_name}\n"
         f"🎂 <b>Возраст:</b> {data.age}\n"
         f"📖 <b>Опыт:</b> {data.experience}\n"
         f"🌟 <b>О себе:</b> {data.about}\n"

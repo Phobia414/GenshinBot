@@ -16,6 +16,10 @@ async function loadProfile() {
         const res = await fetch(`/api/profile?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
+        const groupLink = data.group_link || "https://t.me/your_group_link_here";
+        document.getElementById('btn-join-group').onclick = () => openLink(groupLink);
+        document.getElementById('btn-join-group-profile').onclick = () => openLink(groupLink);
+
         if (data.status === "no_char") {
             document.getElementById('profile-name').innerText = data.name;
             document.getElementById('profile-status').innerText = "Вы еще не выбрали героя";
@@ -60,7 +64,6 @@ async function loadShop() {
     } catch (e) { console.error("Ошибка магазина", e); }
 }
 
-// Подтверждение покупки
 function confirmBuy(itemId, itemName, price) {
     if (!userData) return;
     if (userData.balance < price) return tg.showAlert("Недостаточно монет!");
@@ -83,7 +86,6 @@ async function processBuy(itemId) {
             tg.HapticFeedback.notificationOccurred('success');
             loadProfile(); loadShop();
         } else if (result.status === "upload_ready") {
-            // Если купили аватарку/баннер
             tg.HapticFeedback.notificationOccurred('success');
             loadProfile(); loadShop();
             openUploadSheet(result.type);
@@ -131,7 +133,6 @@ function selectChar(charName) {
     setTimeout(() => openSheet('reg-sheet'), 300);
 }
 
-// Поиск
 const handleSearch = (inputId, containerId, isForReg) => {
     document.getElementById(inputId).addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
@@ -256,8 +257,12 @@ async function submitApplication() {
             method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
         });
         const result = await res.json();
-        tg.showAlert(result.message || "Анкета отправлена!");
-        closeSheets();
+
+        tg.showAlert(result.message);
+
+        if (result.status === "ok") {
+            closeSheets();
+        }
     } catch(e) { tg.showAlert("Ошибка сети."); }
 }
 
