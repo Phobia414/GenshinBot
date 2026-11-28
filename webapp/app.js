@@ -9,7 +9,7 @@ if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#040b0a'); tg.setBackgroun
 
 function openLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url, '_blank'); }
 
-// --- КАСТОМНЫЕ МОДАЛКИ ---
+// --- МОДАЛКИ ---
 function showAlert(desc, icon = 'ℹ️', title = 'Уведомление') {
     document.getElementById('modal-alert-icon').innerText = icon;
     document.getElementById('modal-alert-title').innerText = title;
@@ -17,21 +17,13 @@ function showAlert(desc, icon = 'ℹ️', title = 'Уведомление') {
     document.getElementById('modal-alert').classList.add('active');
     if (tg) tg.HapticFeedback.notificationOccurred(icon === '✅' ? 'success' : 'warning');
 }
-
-function closeModal(id) {
-    document.getElementById(id).classList.remove('active');
-}
-
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function showConfirm(desc, onYes) {
     document.getElementById('modal-confirm-desc').innerText = desc;
     const btn = document.getElementById('btn-confirm-yes');
     const newBtn = btn.cloneNode(true);
     btn.parentNode.replaceChild(newBtn, btn);
-
-    newBtn.onclick = () => {
-        closeModal('modal-confirm');
-        onYes();
-    };
+    newBtn.onclick = () => { closeModal('modal-confirm'); onYes(); };
     document.getElementById('modal-confirm').classList.add('active');
     if (tg) tg.HapticFeedback.impactOccurred('medium');
 }
@@ -86,7 +78,7 @@ async function joinGroup() {
             setTimeout(() => tg.openTelegramLink(data.link), 300);
         } else {
             closeModal('modal-alert');
-            showAlert(data.message || "Ошибка получения ссылки.", "❌", "Ошибка");
+            showAlert(data.message, "❌", "Ошибка доступа");
         }
     } catch(e) {
         closeModal('modal-alert');
@@ -122,7 +114,6 @@ async function loadShop() {
 function confirmBuy(itemId, itemName, price) {
     if (!userData) return;
     if (userData.balance < price) return showAlert("Недостаточно монет!", "❌", "Ошибка");
-
     showConfirm(`Вы уверены, что хотите купить "${itemName}" за ${price.toLocaleString()} монет?`, () => {
         processBuy(itemId);
     });
@@ -155,16 +146,42 @@ async function loadCharacters() {
         const res = await fetch(`/api/characters?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
         allRegionsData = data.regions;
-        renderCharacters(allRegionsData, 'chars-container', false);
-        renderCharacters(allRegionsData, 'reg-chars-container', true);
+        renderCharacters(data.regions, data.admins, 'chars-container', false);
+        renderCharacters(data.regions, data.admins, 'reg-chars-container', true);
     } catch (e) { console.error("Ошибка персонажей", e); }
 }
 
-function renderCharacters(regions, containerId, isForReg) {
+function renderCharacters(regions, admins, containerId, isForReg) {
     const container = document.getElementById(containerId);
-    if (regions.length === 0) { container.innerHTML = "<p>Никого не найдено.</p>"; return; }
+    let html = "";
 
-    container.innerHTML = regions.map(reg => `
+    // РЕНДЕР АДМИНИСТРАЦИИ (ТОЛЬКО В ОБЩЕМ СПИСКЕ)
+    if (!isForReg && admins && admins.length > 0) {
+        html += `<div class="chars-region-title" style="color:#fbbf24; border-color: #fbbf24;">★ Администрация</div>`;
+        html += `<div class="chars-grid">`;
+        admins.forEach(a => {
+            let cardClass = "admin-card-glow";
+            let icon = "🛡";
+            if (a.rank === "owner") { cardClass = "owner-card-glow"; icon = "👑"; }
+            else if (a.rank === "coowner") { cardClass = "coowner-card-glow"; icon = "💎"; }
+            else if (a.rank === "headadmin") { cardClass = "headadmin-card-glow"; icon = "⚜️"; }
+
+            html += `
+                <div class="char-card ${cardClass}">
+                    <img src="${a.image}" class="char-img" alt="${a.name}" loading="lazy">
+                    <div class="char-name" style="color: #fff;">${icon} ${a.name}</div>
+                </div>
+            `;
+        });
+        html += `</div>`;
+    }
+
+    // РЕНДЕР ОБЫЧНЫХ ПЕРСОНАЖЕЙ
+    if (regions.length === 0 && (!admins || admins.length === 0)) {
+        container.innerHTML = "<p>Никого не найдено.</p>"; return;
+    }
+
+    html += regions.map(reg => `
         <div class="chars-region-title">${reg.region}</div>
         <div class="chars-grid">
             ${reg.chars.map(c => `
@@ -175,6 +192,8 @@ function renderCharacters(regions, containerId, isForReg) {
             `).join('')}
         </div>
     `).join('');
+
+    container.innerHTML = html;
 }
 
 function selectChar(charName) {
@@ -188,12 +207,14 @@ function selectChar(charName) {
 const handleSearch = (inputId, containerId, isForReg) => {
     document.getElementById(inputId).addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
-        if (!query) { renderCharacters(allRegionsData, containerId, isForReg); return; }
+        if (!query) { loadCharacters(); return; } // Проще перезагрузить, чтобы вернуть админов
+
+        // Если ищем, админов скрываем, ищем только по регионам
         const filtered = allRegionsData.map(reg => {
             const matched = reg.chars.filter(c => c.name.toLowerCase().includes(query));
             return { ...reg, chars: matched };
         }).filter(reg => reg.chars.length > 0);
-        renderCharacters(filtered, containerId, isForReg);
+        renderCharacters(filtered, [], containerId, isForReg);
     });
 };
 handleSearch('char-search', 'chars-container', false);
@@ -254,10 +275,10 @@ async function saveImage() {
             closeSheets();
             loadProfile();
         } else {
-            showAlert(result.message, "❌", "Ошибка загрузки");
+            showAlert(result.message, "❌", "Ошибка");
         }
     } catch(e) {
-        showAlert("Ошибка сети при загрузке.", "❌", "Ошибка");
+        showAlert("Ошибка сети.", "❌", "Ошибка");
     } finally {
         btn.innerText = originalText;
         btn.disabled = false;
@@ -307,8 +328,7 @@ async function submitApplication() {
     if (!selectedCharForReg) return showAlert("Сначала выберите персонажа!", "⚠️", "Внимание");
 
     const payload = {
-        initData: tg.initData,
-        character_name: selectedCharForReg,
+        initData: tg.initData, character_name: selectedCharForReg,
         age: document.getElementById('form-age').value,
         experience: document.getElementById('form-exp').value || "Не указан",
         about: document.getElementById('form-about').value || "Не указано",
@@ -324,11 +344,7 @@ async function submitApplication() {
         const result = await res.json();
 
         showAlert(result.message, result.status === "ok" ? "✅" : "❌", "Регистрация");
-
-        if (result.status === "ok") {
-            closeSheets();
-            loadProfile();
-        }
+        if (result.status === "ok") { closeSheets(); loadProfile(); }
     } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
 }
 

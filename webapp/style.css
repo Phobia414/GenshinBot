@@ -171,3 +171,49 @@ body {
 
 .modal-actions { display: flex; gap: 10px; }
 .modal-actions button { flex: 1; justify-content: center; }
+/* --- ЭЛИТНЫЕ КАРТОЧКИ АДМИНИСТРАЦИИ --- */
+
+/* Владелец (Золотая) */
+.owner-card-glow {
+    border: 2px solid #fbbf24 !important;
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.5) !important;
+    background: linear-gradient(145deg, rgba(60, 45, 10, 0.9), rgba(30, 20, 5, 0.9)) !important;
+    position: relative;
+    overflow: hidden;
+    transform: scale(1.02);
+    z-index: 10;
+}
+.owner-card-glow::before {
+    content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+    background: linear-gradient(to right, transparent, rgba(255,255,255,0.3), transparent);
+    transform: skewX(-25deg); animation: shine 3s infinite;
+}
+@keyframes shine { 100% { left: 200%; } }
+.owner-card-glow .char-name {
+    font-weight: 900 !important; letter-spacing: 1px;
+    text-shadow: 0 0 10px #fbbf24;
+}
+
+/* Совладелец (Фиолетовый) */
+.coowner-card-glow {
+    border: 2px solid #a855f7 !important;
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.4) !important;
+    background: linear-gradient(145deg, rgba(35, 15, 60, 0.9), rgba(15, 5, 25, 0.9)) !important;
+}
+.coowner-card-glow .char-name { color: #d8b4fe !important; font-weight: 800; text-shadow: 0 0 8px #a855f7; }
+
+/* Гл. Админ (Красный/Багровый) */
+.headadmin-card-glow {
+    border: 2px solid #ef4444 !important;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.4) !important;
+    background: linear-gradient(145deg, rgba(60, 15, 15, 0.9), rgba(25, 5, 5, 0.9)) !important;
+}
+.headadmin-card-glow .char-name { color: #fca5a5 !important; font-weight: 800; text-shadow: 0 0 8px #ef4444; }
+
+/* Обычный Админ (Бирюзовый) */
+.admin-card-glow {
+    border: 1px solid var(--accent) !important;
+    box-shadow: 0 0 10px rgba(45, 212, 191, 0.3) !important;
+    background: linear-gradient(145deg, rgba(10, 40, 35, 0.9), rgba(5, 15, 12, 0.9)) !important;
+}
+.admin-card-glow .char-name { color: var(--accent) !important; font-weight: 700; text-shadow: 0 0 5px var(--accent); }

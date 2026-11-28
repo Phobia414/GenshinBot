@@ -21,12 +21,13 @@ from characters import REGIONS, get_characters_by_region, get_character_image
 from callbacks import AdminAppCB
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types import BufferedInputFile
+from aiogram.exceptions import TelegramBadRequest
 
 app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
-# ⚠️ ВАЖНО: Вставь сюда ID твоего чата (флуда)
+# ⚠️ ВАЖНО: Вставь сюда ID твоего чата (флуда), начинается с -100...
 FLUD_CHAT_ID = -1001234567890
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
@@ -95,11 +96,17 @@ async def get_invite(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
     try:
+        # Проверяем права бота перед созданием ссылки
+        bot_member = await bot.get_chat_member(FLUD_CHAT_ID, bot.id)
+        if bot_member.status not in ['administrator', 'creator'] or not bot_member.can_invite_users:
+            return {"status": "error",
+                    "message": "Боту не хватает прав. Дайте боту право 'Приглашать по ссылке' в настройках группы."}
+
         link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, member_limit=1)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
         print(f"Ошибка создания ссылки: {e}")
-        return {"status": "error", "message": "Не удалось создать ссылку. Бот не админ в группе."}
+        return {"status": "error", "message": "Ошибка Телеграма. Проверьте ID группы и права бота."}
 
 
 @app.get("/api/shop")
@@ -178,7 +185,6 @@ async def buy_item(data: BuyData):
             await update_user(partner["user_id"], chat_id, rel_xp=partner.get("rel_xp", 0) + 50)
             msg = "Эликсир выпит. +50 XP."
     elif data.item in ["web_avatar", "web_banner"]:
-        # ВАЖНО: Деньги НЕ снимаем здесь. Отправляем клиенту команду открыть загрузку.
         return {"status": "upload_ready", "message": "Выберите фото.", "type": data.item}
 
     return {"status": "ok", "message": msg}
@@ -197,35 +203,21 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
     chat_id = user.get("chat_id", 0)
     rep = user.get("reputation", 0)
     _, _, discount = get_reputation_bonuses(rep)
-
     price = PRICE_AVATAR if image_type == "web_avatar" else PRICE_BANNER
     if discount: price = int(price * (100 - discount) / 100)
-
-    if user["balance"] < price:
-        return {"status": "error", "message": "Недостаточно монет!"}
+    if user["balance"] < price: return {"status": "error", "message": "Недостаточно монет!"}
 
     try:
-        # Пытаемся отправить фото в ЛС бота, чтобы получить file_id
-        msg = await bot.send_photo(
-            user_id,
-            BufferedInputFile(content, filename="image.jpg"),
-            caption="✅ Изображение успешно сохранено! Оно уже применилось в Mini App."
-        )
+        msg = await bot.send_photo(user_id, BufferedInputFile(content, filename="image.jpg"),
+                                   caption="✅ Изображение сохранено!")
         file_id = msg.photo[-1].file_id
-
-        # ТОЛЬКО ЕСЛИ ОТПРАВКА УСПЕШНА, СНИМАЕМ ДЕНЬГИ И СОХРАНЯЕМ
         field = "web_avatar" if image_type == "web_avatar" else "web_banner"
         await update_user(user_id, chat_id, balance=user["balance"] - price, **{field: file_id})
-
-        await asyncio.sleep(3)  # Ждем 3 сек перед удалением сообщения
+        await asyncio.sleep(3)
         await msg.delete()
-
         return {"status": "ok", "message": "Успешно сохранено!"}
     except Exception as e:
-        print(f"Upload error: {e}")
-        # Если юзер не нажал /start, вылетает ошибка, но ДЕНЬГИ НЕ СНИМАЮТСЯ
-        return {"status": "error",
-                "message": "Ошибка! Перейдите в ЛС бота, нажмите /start и попробуйте снова. Деньги не списаны."}
+        return {"status": "error", "message": "Ошибка! Перейдите в ЛС бота и нажмите /start. Деньги не списаны."}
 
 
 @app.get("/api/characters")
@@ -235,13 +227,43 @@ async def get_characters(init_data: str):
     user = await get_active_user_profile(user_info['id'])
     chat_id = user.get("chat_id", 0) if user else 0
     taken = await get_taken_characters(chat_id)
+
+    # Получаем админов
+    admins_db = await fetch_all(
+        "SELECT user_id, character_name, admin_rank FROM users WHERE chat_id = ? AND admin_rank IN ('owner', 'coowner', 'headadmin', 'admin')",
+        (chat_id,)
+    )
+    admins_list = []
+    for a in admins_db:
+        if a["character_name"]:
+            admins_list.append({
+                "name": a["character_name"],
+                "user_id": a["user_id"],
+                "rank": a["admin_rank"],
+                "image": get_character_image(a["character_name"])
+            })
+
+    # Добавляем владельца (если он вдруг не в списке)
+    owner_in_list = any(a['user_id'] == OWNER_ID for a in admins_list)
+    if not owner_in_list:
+        owner_data = await fetch_all("SELECT character_name FROM users WHERE user_id = ? AND chat_id = ?",
+                                     (OWNER_ID, chat_id))
+        if owner_data and owner_data[0]["character_name"]:
+            admins_list.append({
+                "name": owner_data[0]["character_name"],
+                "user_id": OWNER_ID,
+                "rank": "owner",
+                "image": get_character_image(owner_data[0]["character_name"])
+            })
+
     result = []
     for reg_key, reg_name in REGIONS.items():
         chars = []
         for name in get_characters_by_region(reg_key):
             chars.append({"name": name, "taken": name in taken, "image": get_character_image(name)})
         if chars: result.append({"region": reg_name, "chars": chars})
-    return {"regions": result}
+
+    return {"regions": result, "admins": admins_list}
 
 
 class ApplicationData(BaseModel):
@@ -268,7 +290,7 @@ async def apply_form(data: ApplicationData):
     if existing_app:
         status = existing_app[0]['status']
         if status == 'pending':
-            return {"status": "error", "message": "Вы уже подали анкету. Ожидайте."}
+            return {"status": "error", "message": "Вы уже подали анкету."}
         elif status == 'accepted':
             return {"status": "error", "message": "Ваша анкета уже принята!"}
 
