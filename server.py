@@ -11,11 +11,17 @@ from typing import Optional, Dict, Any
 
 from bot_instance import bot
 from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
-from db import get_user, update_user, create_user, get_trusted_admins, fetch_all
-from helpers import get_reputation_bonuses, get_rep_level, get_rep_progress, get_reputation_title, \
+
+# ИСПРАВЛЕНИЕ: Перенесли get_rep_progress и get_rep_level в импорт из db
+from db import (
+    get_user, update_user, create_user, get_trusted_admins,
+    fetch_all, get_rep_progress, get_rep_level, get_guild, get_taken_characters
+)
+from helpers import (
+    get_reputation_bonuses, get_reputation_title,
     find_region_by_character, user_display_name
+)
 from characters import REGIONS, get_characters_by_region, CHARACTERS
-from db import get_taken_characters, get_guild
 
 app = FastAPI()
 
@@ -165,7 +171,6 @@ async def buy_item(data: BuyData):
     elif data.item == "elixir":
         if not user.get("partner_id"):
             return {"status": "error", "message": "У вас нет партнера!"}
-        # ... логика эликсира как в shop.py ...
         partner = await get_user(user["partner_id"], chat_id)
         if partner:
             new_xp = (user.get("rel_xp", 0) + 50)
@@ -181,7 +186,6 @@ async def get_characters(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
 
-    # В Mini App используем глобальный chat_id=0
     taken = await get_taken_characters(0)
 
     result = []
@@ -197,6 +201,64 @@ async def get_characters(init_data: str):
             result.append({"region": reg_name, "chars": chars})
 
     return {"regions": result}
+
+
+# --- АНКЕТЫ И АДМИНКА ---
+class ApplicationData(BaseModel):
+    initData: str
+    age: str
+    experience: str
+    about: str
+    timezone: str
+    source: str
+    activity: str
+
+
+@app.post("/api/apply")
+async def apply_form(data: ApplicationData):
+    user_info = verify_telegram_data(data.initData)
+    if not user_info: raise HTTPException(status_code=403, detail="Invalid auth")
+
+    user_id = user_info['id']
+    chat_id = 0
+
+    from db import save_application
+    await save_application(
+        user_id, chat_id, "Не выбран", data.age, data.experience, data.about,
+        data.timezone, "Нет", "", data.activity, data.source
+    )
+    await update_user(user_id, chat_id, first_seen=1)
+
+    admins = await get_trusted_admins()
+    if OWNER_ID not in admins: admins.append(OWNER_ID)
+
+    text = (
+        f"📩 <b>НОВАЯ АНКЕТА (Mini App)</b>\n"
+        f"👤 <b>User ID:</b> <code>{user_id}</code>\n"
+        f"🎂 Возраст: {data.age}\n"
+        f"📖 Опыт: {data.experience[:200]}\n"
+        f"🌟 О себе: {data.about[:200]}\n"
+        f"📢 Источник: {data.source}"
+    )
+    for admin in admins:
+        try:
+            await bot.send_message(admin, text, parse_mode="HTML")
+        except:
+            pass
+
+    return {"status": "ok", "message": "Анкета отправлена!"}
+
+
+@app.get("/api/admin/apps")
+async def get_admin_apps(init_data: str):
+    user_info = verify_telegram_data(init_data)
+    if not user_info: raise HTTPException(status_code=403)
+
+    user_id = user_info['id']
+    if user_id != OWNER_ID: return {"apps": []}
+
+    apps = await fetch_all("SELECT user_id, age, experience, source FROM applications WHERE status = 'pending'")
+    return {"apps": apps}
 
 
 # Статика
