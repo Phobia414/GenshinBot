@@ -41,27 +41,25 @@ async function loadProfile() {
 
         // Логика отображения главных блоков
         if (data.status === "ok") {
-            // Пользователь уже зарегистрирован
             regBlock.style.display = 'none';
             pendingBlock.style.display = 'none';
             welcomeBlock.style.display = 'block';
         } else if (data.app_status === 'pending') {
-            // На рассмотрении
             regBlock.style.display = 'none';
             pendingBlock.style.display = 'block';
             welcomeBlock.style.display = 'none';
         } else {
-            // Нужно зарегистрироваться (none или rejected)
             regBlock.style.display = 'block';
             pendingBlock.style.display = 'none';
             welcomeBlock.style.display = 'none';
         }
 
+        const defaultSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+
         if (data.status === "no_char") {
-            document.getElementById('profile-name').innerText = data.name;
+            document.getElementById('profile-name').innerText = data.name || "Игрок";
             document.getElementById('profile-status').innerText = "Вы еще не выбрали героя";
 
-            const defaultSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
             document.getElementById('profile-avatar').src = defaultSvg;
             document.getElementById('profile-banner').style.backgroundImage = "linear-gradient(145deg, #0f2823, #050f0c)";
 
@@ -74,18 +72,19 @@ async function loadProfile() {
         document.querySelector('.profile-details').style.display = 'flex';
 
         userData = data;
-        document.getElementById('profile-name').innerText = data.name;
+        document.getElementById('profile-name').innerText = data.name || "Неизвестный";
 
         let statusText = data.is_admin ? "Администратор" : "Игрок";
         let repTitle = data.rep_title ? `★ ${data.rep_title}` : "";
         document.getElementById('profile-status').innerText = `${statusText} ${repTitle}`;
 
-        document.getElementById('profile-balance').innerText = data.balance.toLocaleString();
-        document.getElementById('profile-rep').innerText = `${data.rep_level} ур.`;
-        document.getElementById('profile-msgs').innerText = data.messages_count.toLocaleString();
+        // Защита от null (выводим 0, если данных нет)
+        document.getElementById('profile-balance').innerText = (data.balance || 0).toLocaleString();
+        document.getElementById('profile-rep').innerText = `${data.rep_level || 0} ур.`;
+        document.getElementById('profile-msgs').innerText = (data.messages_count || 0).toLocaleString();
 
-        document.getElementById('profile-joined').innerText = data.joined_date;
-        document.getElementById('profile-partner').innerText = data.partner;
+        document.getElementById('profile-joined').innerText = data.joined_date || "Неизвестно";
+        document.getElementById('profile-partner').innerText = data.partner || "Нет";
 
         const warnBlock = document.getElementById('profile-warn');
         if (data.warns > 0) {
@@ -95,9 +94,19 @@ async function loadProfile() {
             warnBlock.style.display = 'none';
         }
 
-        document.getElementById('profile-avatar').src = data.image;
-        document.getElementById('profile-banner').style.backgroundImage = `url('${data.banner}')`;
-        document.getElementById('top-avatar').innerText = data.name.charAt(0).toUpperCase();
+        // Если картинка сломана или пустая - ставим заглушку
+        const avatarImg = document.getElementById('profile-avatar');
+        avatarImg.src = data.image ? data.image : defaultSvg;
+        avatarImg.onerror = function() { this.src = defaultSvg; }; // Если ссылка битая, браузер выдаст ошибку и подставит SVG
+
+        const bannerImg = document.getElementById('profile-banner');
+        if (data.banner) {
+            bannerImg.style.backgroundImage = `url('${data.banner}')`;
+        } else {
+            bannerImg.style.backgroundImage = "linear-gradient(145deg, #0f2823, #050f0c)";
+        }
+
+        document.getElementById('top-avatar').innerText = data.name ? data.name.charAt(0).toUpperCase() : "?";
 
     } catch (e) { console.error("Ошибка профиля", e); }
 }
