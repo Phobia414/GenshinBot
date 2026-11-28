@@ -2,7 +2,6 @@ const tg = window.Telegram?.WebApp;
 let userData = null;
 const isTelegram = tg && tg.initData && tg.initData.length > 0;
 
-// Инициализация
 if (tg) {
     tg.ready();
     tg.expand();
@@ -24,21 +23,22 @@ async function loadProfile() {
 
         if (data.status === "no_char") {
             document.getElementById('profile-name').innerText = data.name;
-            document.getElementById('profile-status').innerText = "Вы не выбрали персонажа";
+            document.getElementById('profile-status').innerText = "Персонаж не выбран";
             return;
         }
 
         userData = data;
         document.getElementById('profile-name').innerText = data.name;
-        document.getElementById('profile-balance').innerText = data.balance.toLocaleString() + " 💰";
+        document.getElementById('profile-balance').innerText = data.balance.toLocaleString();
         document.getElementById('profile-rep').innerText = `${data.rep_level} ур. (${data.rep_title})`;
-        document.getElementById('profile-resin').innerText = data.resin + " 💧";
-        document.getElementById('profile-primo').innerText = data.primogems + " 💎";
+        document.getElementById('profile-resin').innerText = data.resin;
+        document.getElementById('profile-primo').innerText = data.primogems;
         document.getElementById('profile-partner').innerText = data.partner;
         document.getElementById('profile-guild').innerText = data.guild;
 
-        document.getElementById('profile-avatar').innerText = data.name.charAt(0).toUpperCase();
-        document.getElementById('top-avatar').innerText = data.name.charAt(0).toUpperCase();
+        let initial = data.name ? data.name.charAt(0).toUpperCase() : "?";
+        document.getElementById('profile-avatar').innerText = initial;
+        document.getElementById('top-avatar').innerText = initial;
         document.getElementById('profile-status').innerText = data.is_admin ? "Ранг: Администратор" : "Ранг: Игрок";
 
     } catch (e) {
@@ -57,7 +57,7 @@ async function loadShop() {
         const discText = document.getElementById('shop-discount');
 
         if (data.discount > 0) {
-            discText.innerHTML = `🎖️ Ваша скидка от репутации: <b>-${data.discount}%</b>`;
+            discText.innerHTML = `Ваша скидка от репутации: <b>-${data.discount}%</b>`;
         } else {
             discText.innerText = "Ассортимент лавки";
         }
@@ -69,7 +69,7 @@ async function loadShop() {
                     <p>${item.desc}</p>
                 </div>
                 <button class="buy-btn" onclick="buyItem('${item.id}', ${item.price})">
-                    ${item.price.toLocaleString()} 💰
+                    ${item.price.toLocaleString()}
                 </button>
             </div>
         `).join('');
@@ -91,11 +91,8 @@ async function loadCharacters() {
             <div class="chars-grid">
                 ${reg.chars.map(c => `
                     <div class="char-card ${c.taken ? 'taken' : ''}">
-                        <img src="${c.image}" class="char-img" alt="${c.name}">
+                        <img src="${c.image}" class="char-img" alt="${c.name}" loading="lazy">
                         <div>${c.name}</div>
-                        <div style="font-size:10px; color:${c.taken ? '#ef4444' : '#22c55e'}">
-                            ${c.taken ? 'Занят' : 'Свободен'}
-                        </div>
                     </div>
                 `).join('')}
             </div>
@@ -125,8 +122,8 @@ async function buyItem(item, price) {
 
         if (result.status === "ok") {
             tg.HapticFeedback.notificationOccurred('success');
-            loadProfile(); // Обновляем баланс
-            loadShop();    // Обновляем магазин (вдруг баланс изменился)
+            loadProfile();
+            loadShop();
         } else {
             tg.HapticFeedback.notificationOccurred('error');
         }
@@ -148,7 +145,6 @@ navItems.forEach(item => {
         item.classList.add('active');
         document.getElementById(item.getAttribute('data-target')).classList.add('active');
 
-        // Ленивая загрузка
         const target = item.getAttribute('data-target');
         if (target === 'screen-shop') loadShop();
         if (target === 'screen-chars') loadCharacters();
@@ -168,12 +164,8 @@ function closeSheet() {
 
 document.getElementById('btn-open-sheet').addEventListener('click', () => openSheet('reg-sheet'));
 
-document.getElementById('btn-join-group').addEventListener('click', () => {
-    if (tg) tg.openTelegramLink("https://t.me/+7cLFwSbNJJ1hZTA6"); // Замени на ссылку группы!
-});
-
 document.getElementById('btn-rules').addEventListener('click', () => {
-    if (tg) tg.showAlert("📜 ПРАВИЛА ОБИТЕЛИ ВЕТРА:\n\n1. Уважайте друг друга.\n2. Не спамьте.\n3. Слушайтесь администрации.\n\n(Здесь ты можешь вставить полный текст)");
+    if (tg) tg.showAlert("ПРАВИЛА ОБИТЕЛИ ВЕТРА:\n\n1. Уважайте друг друга.\n2. Не спамьте.\n3. Слушайтесь администрации.\n\n(Здесь будет полный текст)");
 });
 
 // --- ОТПРАВКА АНКЕТЫ ---
@@ -204,7 +196,7 @@ async function submitApplication() {
     }
 }
 
-// Инициализация при загрузке
+// Инициализация
 if (isTelegram) {
     loadProfile();
 }

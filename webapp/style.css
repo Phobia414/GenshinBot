@@ -1,26 +1,26 @@
 :root {
     --bg-main: #060e0d;
-    --bg-card: rgba(10, 35, 32, 0.6);
-    --border-color: rgba(45, 212, 191, 0.2);
+    --bg-card: rgba(10, 35, 32, 0.4);
+    --border-color: rgba(45, 212, 191, 0.15);
     --accent: #2dd4bf;
     --accent-dark: #0f766e;
-    --accent-glow: rgba(45, 212, 191, 0.4);
+    --accent-glow: rgba(45, 212, 191, 0.2);
     --text-main: #f0fdfa;
-    --text-muted: #94a3b8;
+    --text-muted: #8294a5;
 }
 
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-tap-highlight-color: transparent;
 }
 
 body {
     background-color: var(--bg-main);
     color: var(--text-main);
-    background-image: radial-gradient(circle at 50% 0%, rgba(45, 212, 191, 0.15), transparent 50%), linear-gradient(180deg, #060e0d 0%, #0a1f1c 100%);
+    background-image: radial-gradient(circle at 50% 0%, rgba(45, 212, 191, 0.08), transparent 60%), linear-gradient(180deg, #060e0d 0%, #0a1f1c 100%);
     min-height: 100vh;
     display: flex;
     justify-content: center;
@@ -38,7 +38,7 @@ body {
 .screen {
     display: none;
     padding: 24px;
-    animation: fadeIn 0.4s ease;
+    animation: fadeIn 0.3s ease;
 }
 
 .screen.active {
@@ -46,7 +46,7 @@ body {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
+    from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -55,53 +55,56 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 30px;
+    margin-bottom: 36px;
 }
 
 .logo {
-    font-size: 13px;
-    letter-spacing: 2px;
+    font-size: 12px;
+    letter-spacing: 3px;
     color: var(--accent);
     font-weight: 700;
+    text-transform: uppercase;
 }
 
 .logo span { color: var(--text-main); }
 
 .user-avatar {
-    width: 44px;
-    height: 44px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
 }
 
 .user-avatar.large {
     width: 72px;
     height: 72px;
-    font-size: 32px;
-    border: 2px solid var(--accent);
-    box-shadow: 0 0 15px var(--accent-glow);
+    font-size: 28px;
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 20px var(--accent-glow);
 }
 
 .page-title {
-    font-size: 34px;
-    font-weight: 800;
+    font-size: 28px;
+    font-weight: 600;
     margin-bottom: 24px;
-    text-shadow: 0 0 20px var(--accent-glow);
+    letter-spacing: -0.5px;
 }
 
 /* ГЛАВНАЯ КАРТОЧКА */
 .main-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 24px;
-    padding: 28px;
-    margin-bottom: 20px;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    backdrop-filter: blur(10px);
 }
 
 .card-subtitle {
@@ -110,11 +113,13 @@ body {
     letter-spacing: 1.5px;
     margin-bottom: 12px;
     font-weight: 600;
+    text-transform: uppercase;
 }
 
 .main-card h2 {
-    font-size: 24px;
+    font-size: 20px;
     margin-bottom: 12px;
+    font-weight: 600;
 }
 
 .main-card p {
@@ -127,52 +132,58 @@ body {
 /* КНОПКИ */
 .primary-btn {
     width: 100%;
-    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    background: var(--accent);
     color: #022c22;
     border: none;
     padding: 16px 20px;
-    border-radius: 16px;
-    font-size: 16px;
-    font-weight: 800;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
     display: flex;
     justify-content: space-between;
     align-items: center;
     cursor: pointer;
-    box-shadow: 0 0 20px var(--accent-glow);
-    transition: transform 0.1s;
+    transition: opacity 0.2s, transform 0.1s;
 }
 
-.primary-btn:active { transform: scale(0.98); }
-.btn-icon { font-size: 18px; }
+.primary-btn:active {
+    transform: scale(0.98);
+    opacity: 0.9;
+}
 
 .glass-btn {
     width: 100%;
-    background: rgba(10, 35, 32, 0.4);
+    background: var(--bg-card);
     border: 1px solid var(--border-color);
     padding: 16px;
-    border-radius: 16px;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     color: var(--text-main);
     cursor: pointer;
     text-align: left;
+    transition: background 0.2s;
 }
 
-.glass-btn .icon { font-size: 24px; margin-right: 16px; }
-.glass-btn h3 { font-size: 16px; margin-bottom: 4px; }
+.glass-btn:active {
+    background: rgba(10, 35, 32, 0.8);
+}
+
+.glass-btn .icon { font-size: 20px; margin-right: 16px; opacity: 0.8; }
+.glass-btn h3 { font-size: 15px; margin-bottom: 4px; font-weight: 600; }
 .glass-btn p { font-size: 12px; color: var(--text-muted); }
 
-/* НАВИГАЦИЯ */
+/* НАВИГАЦИЯ (Минимализм без иконок) */
 .bottom-nav {
     position: fixed;
     bottom: 0;
     width: 100%;
     max-width: 480px;
     background: rgba(6, 14, 13, 0.95);
-    backdrop-filter: blur(15px);
+    backdrop-filter: blur(20px);
     display: flex;
     justify-content: space-around;
-    padding: 10px 0 20px 0;
+    padding: 16px 0 24px 0;
     border-top: 1px solid var(--border-color);
     z-index: 100;
 }
@@ -185,20 +196,25 @@ body {
     flex-direction: column;
     align-items: center;
     cursor: pointer;
-    transition: 0.3s;
+    transition: color 0.3s;
+    padding: 4px 10px;
 }
 
-.nav-icon { font-size: 20px; margin-bottom: 4px; filter: grayscale(100%) opacity(0.5); transition: 0.3s; }
-.nav-text { font-size: 11px; font-weight: 600; }
+.nav-text {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
 
-.nav-item.active { color: var(--accent); }
-.nav-item.active .nav-icon { filter: grayscale(0%) opacity(1); text-shadow: 0 0 10px var(--accent-glow); }
+.nav-item.active {
+    color: var(--accent);
+}
 
 /* ПРОФИЛЬ */
 .profile-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 24px;
+    border-radius: 20px;
     padding: 24px;
 }
 
@@ -209,66 +225,131 @@ body {
     margin-bottom: 24px;
 }
 
-.profile-info h2 { font-size: 24px; margin-bottom: 4px; }
-.profile-info p { color: var(--accent); font-size: 14px; font-weight: bold; }
+.profile-info h2 {
+    font-size: 22px;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+.profile-info p {
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+}
 
 .profile-stats {
     display: flex;
-    gap: 16px;
+    gap: 12px;
 }
 
 .stat-box {
     flex: 1;
-    background: rgba(0,0,0,0.3);
+    background: rgba(0, 0, 0, 0.2);
     padding: 16px;
-    border-radius: 16px;
+    border-radius: 14px;
     text-align: center;
-    border: 1px solid rgba(45, 212, 191, 0.1);
+    border: 1px solid var(--border-color);
 }
 
-.stat-label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
-.stat-value { display: block; font-size: 20px; font-weight: 800; }
+.stat-label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.stat-value {
+    display: block;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+}
 
-/* МАГАЗИН И АДМИНКА */
-.shop-item, .admin-card {
+/* МАГАЗИН */
+.shop-item {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 16px;
-    padding: 16px;
+    padding: 16px 20px;
     margin-bottom: 12px;
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
 
-.shop-info h3 { font-size: 16px; margin-bottom: 4px; }
+.shop-info h3 { font-size: 15px; margin-bottom: 4px; font-weight: 600;}
 .shop-info p { font-size: 12px; color: var(--text-muted); }
 
 .buy-btn {
     background: var(--accent-dark);
-    color: white;
-    border: none;
+    color: var(--text-main);
+    border: 1px solid var(--accent);
     padding: 10px 16px;
-    border-radius: 12px;
-    font-weight: bold;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
     cursor: pointer;
+    transition: background 0.2s;
     white-space: nowrap;
 }
 
-.buy-btn:active { background: var(--accent); color: #000; }
-
-.admin-card {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+.buy-btn:active {
+    background: var(--accent);
+    color: #022c22;
 }
 
-.admin-card p { font-size: 14px; color: var(--text-muted); }
+/* ПЕРСОНАЖИ (Сетка) */
+.chars-region-title {
+    font-size: 14px;
+    color: var(--accent);
+    margin: 24px 0 12px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-color);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.chars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+    gap: 12px;
+}
+
+.char-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 11px;
+    transition: border-color 0.2s;
+}
+
+.char-card.taken {
+    opacity: 0.4;
+    border-color: transparent;
+}
+
+.char-card.taken .char-img {
+    filter: grayscale(100%);
+    border-color: #444;
+}
+
+.char-img {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-bottom: 8px;
+    border: 2px solid var(--accent);
+    background: #000;
+}
 
 /* ШТОРКА */
 .sheet-overlay {
     position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0,0,0,0.7);
+    background: rgba(0, 0, 0, 0.8);
     backdrop-filter: blur(4px);
     z-index: 900;
     opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
@@ -280,8 +361,8 @@ body {
     transform: translate(-50%, 100%);
     width: 100%; max-width: 480px;
     background: #081a18;
-    border-top-left-radius: 30px; border-top-right-radius: 30px;
-    padding: 20px 24px 30px 24px;
+    border-top-left-radius: 24px; border-top-right-radius: 24px;
+    padding: 24px;
     z-index: 1000;
     box-shadow: 0 -10px 40px rgba(0,0,0,0.8);
     transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1);
@@ -291,59 +372,19 @@ body {
 .bottom-sheet.active { transform: translate(-50%, 0); }
 
 .sheet-handle {
-    width: 40px; height: 4px; background: rgba(255,255,255,0.2);
+    width: 36px; height: 4px; background: rgba(255,255,255,0.15);
     border-radius: 2px; margin: 0 auto 20px auto;
 }
-.sheet-title { font-size: 24px; margin-bottom: 8px; }
-.sheet-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; }
+.sheet-title { font-size: 20px; margin-bottom: 8px; font-weight: 600;}
+.sheet-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
 
 .form-group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
 .form-group input, .form-group textarea {
     background: rgba(0,0,0,0.3);
     border: 1px solid var(--border-color);
     padding: 14px 16px; border-radius: 12px;
-    color: white; font-family: inherit; font-size: 14px; outline: none;
+    color: var(--text-main); font-family: inherit; font-size: 14px; outline: none;
+    transition: border-color 0.2s;
 }
 .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
-.form-group textarea { resize: none; height: 90px; }
-/* ... (Оставь все предыдущие стили из своего файла) ... */
-
-/* Добавь в конец файла: */
-.chars-region-title {
-    font-size: 16px;
-    color: var(--accent);
-    margin: 20px 0 10px 0;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 5px;
-}
-
-.chars-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 10px;
-}
-
-.char-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 8px;
-    text-align: center;
-    font-size: 12px;
-    transition: 0.2s;
-}
-
-.char-card.taken {
-    opacity: 0.5;
-    filter: grayscale(100%);
-    border-color: #444;
-}
-
-.char-img {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    object-fit: cover;
-    margin-bottom: 5px;
-    border: 2px solid var(--accent);
-}
+.form-group textarea { resize: none; height: 100px; }

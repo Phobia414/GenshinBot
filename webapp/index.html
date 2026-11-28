@@ -14,7 +14,7 @@
         <main id="screen-home" class="screen active">
             <div class="header">
                 <div class="logo"><span>◇</span> ОБИТЕЛЬ ВЕТРА</div>
-                <div class="user-avatar" id="top-avatar">👤</div>
+                <div class="user-avatar" id="top-avatar"></div>
             </div>
             <h1 class="page-title">Начните здесь</h1>
             <div class="main-card">
@@ -26,10 +26,7 @@
                     <span class="btn-icon">→</span>
                 </button>
             </div>
-            <button class="glass-btn" id="btn-join-group">
-                <span class="icon">💬</span>
-                <div class="text-content"><h3>Вход в группу</h3><p>Перейти в основной чат</p></div>
-            </button>
+
             <button class="glass-btn" id="btn-rules" style="margin-top: 10px;">
                 <span class="icon">📜</span>
                 <div class="text-content"><h3>Свод правил</h3><p>Ознакомиться с законами</p></div>
@@ -41,7 +38,7 @@
             <h1 class="page-title">Профиль</h1>
             <div class="profile-card">
                 <div class="profile-header">
-                    <div class="user-avatar large" id="profile-avatar">👤</div>
+                    <div class="user-avatar large" id="profile-avatar"></div>
                     <div class="profile-info">
                         <h2 id="profile-name">Загрузка...</h2>
                         <p id="profile-status">Ранг: Игрок</p>
@@ -49,17 +46,17 @@
                 </div>
 
                 <div class="profile-stats">
-                    <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="profile-balance">0 💰</span></div>
-                    <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="profile-rep">0 🎖️</span></div>
+                    <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="profile-balance">0</span></div>
+                    <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="profile-rep">0</span></div>
                 </div>
                 <div class="profile-stats" style="margin-top: 10px;">
-                    <div class="stat-box"><span class="stat-label">Смола</span><span class="stat-value" id="profile-resin">0 💧</span></div>
-                    <div class="stat-box"><span class="stat-label">Примогемы</span><span class="stat-value" id="profile-primo">0 💎</span></div>
+                    <div class="stat-box"><span class="stat-label">Смола</span><span class="stat-value" id="profile-resin">0</span></div>
+                    <div class="stat-box"><span class="stat-label">Примогемы</span><span class="stat-value" id="profile-primo">0</span></div>
                 </div>
 
-                <div style="margin-top: 20px; font-size: 14px; line-height: 1.8;">
-                    <p>❤️ Пара: <span id="profile-partner" style="color:var(--accent);">Нет</span></p>
-                    <p>🏰 Гильдия: <span id="profile-guild" style="color:var(--accent);">Нет</span></p>
+                <div style="margin-top: 20px; font-size: 14px; line-height: 1.8; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                    <p>Пара: <span id="profile-partner" style="color:var(--accent);">Нет</span></p>
+                    <p>Гильдия: <span id="profile-guild" style="color:var(--accent);">Нет</span></p>
                 </div>
             </div>
         </main>
@@ -67,26 +64,22 @@
         <!-- ЭКРАН 3: МАГАЗИН -->
         <main id="screen-shop" class="screen">
             <h1 class="page-title">Лавка</h1>
-            <p style="margin-bottom: 20px; color: var(--text-muted);" id="shop-discount">Загрузка товаров...</p>
-            <div class="shop-list" id="shop-list">
-                <!-- Заполнится через JS -->
-            </div>
+            <p style="margin-bottom: 20px; color: var(--text-muted);" id="shop-discount">Загрузка...</p>
+            <div class="shop-list" id="shop-list"></div>
         </main>
 
         <!-- ЭКРАН 4: ПЕРСОНАЖИ -->
         <main id="screen-chars" class="screen">
-            <h1 class="page-title">Герои</h1>
-            <div id="chars-container">
-                <p class="loading-text">Загрузка списка персонажей...</p>
-            </div>
+            <h1 class="page-title">Персонажи</h1>
+            <div id="chars-container"><p class="loading-text">Загрузка...</p></div>
         </main>
 
         <!-- НАВИГАЦИЯ -->
         <nav class="bottom-nav">
-            <button class="nav-item active" data-target="screen-home"><span class="nav-icon">🏠</span><span class="nav-text">Главная</span></button>
-            <button class="nav-item" data-target="screen-profile"><span class="nav-icon">👤</span><span class="nav-text">Профиль</span></button>
-            <button class="nav-item" data-target="screen-chars"><span class="nav-icon">🎭</span><span class="nav-text">Герои</span></button>
-            <button class="nav-item" data-target="screen-shop"><span class="nav-icon">🛒</span><span class="nav-text">Магазин</span></button>
+            <button class="nav-item active" data-target="screen-home"><span class="nav-text">Главная</span></button>
+            <button class="nav-item" data-target="screen-profile"><span class="nav-text">Профиль</span></button>
+            <button class="nav-item" data-target="screen-chars"><span class="nav-text">Герои</span></button>
+            <button class="nav-item" data-target="screen-shop"><span class="nav-text">Магазин</span></button>
         </nav>
     </div>
 
@@ -105,7 +98,7 @@
             <input type="text" id="form-activity" placeholder="Ожидаемая активность">
         </div>
         <button class="primary-btn" onclick="submitApplication()">
-            <span class="btn-text">Отправить анкету</span><span class="btn-icon">🚀</span>
+            <span class="btn-text">Отправить анкету</span><span class="btn-icon">→</span>
         </button>
     </div>
 
