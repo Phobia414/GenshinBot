@@ -306,3 +306,44 @@ body {
 }
 .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
 .form-group textarea { resize: none; height: 90px; }
+/* ... (Оставь все предыдущие стили из своего файла) ... */
+
+/* Добавь в конец файла: */
+.chars-region-title {
+    font-size: 16px;
+    color: var(--accent);
+    margin: 20px 0 10px 0;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 5px;
+}
+
+.chars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+}
+
+.char-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 8px;
+    text-align: center;
+    font-size: 12px;
+    transition: 0.2s;
+}
+
+.char-card.taken {
+    opacity: 0.5;
+    filter: grayscale(100%);
+    border-color: #444;
+}
+
+.char-img {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-bottom: 5px;
+    border: 2px solid var(--accent);
+}
