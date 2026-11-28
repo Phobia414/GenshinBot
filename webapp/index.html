@@ -9,97 +9,102 @@
 </head>
 <body>
     <div class="app-container">
-
-        <!-- ЭКРАН 1: ГЛАВНАЯ -->
+        <!-- ГЛАВНАЯ -->
         <main id="screen-home" class="screen active">
             <div class="header">
-                <div class="logo"><span>◇</span> ОБИТЕЛЬ ВЕТРА</div>
+                <div class="logo">ОБИТЕЛЬ ВЕТРА</div>
                 <div class="user-avatar" id="top-avatar"></div>
             </div>
-            <h1 class="page-title">Начните здесь</h1>
+
             <div class="main-card">
-                <div class="card-subtitle">ПУТЬ ГЕРОЯ / НАЧАЛО</div>
+                <div class="card-subtitle">ПУТЬ ГЕРОЯ</div>
                 <h2>Впервые в Обители?</h2>
                 <p>Здесь, среди шелеста листвы и порывов анемо, начинается ваша история.</p>
                 <button class="primary-btn" id="btn-open-sheet">
-                    <span class="btn-text">Создать героя</span>
+                    <span class="btn-text">Заполнить анкету</span>
                     <span class="btn-icon">→</span>
                 </button>
             </div>
 
-            <button class="glass-btn" id="btn-rules" style="margin-top: 10px;">
-                <span class="icon">📜</span>
+            <button class="glass-btn" onclick="openSheet('rules-sheet')">
                 <div class="text-content"><h3>Свод правил</h3><p>Ознакомиться с законами</p></div>
             </button>
         </main>
 
-        <!-- ЭКРАН 2: ПРОФИЛЬ -->
+        <!-- ПРОФИЛЬ -->
         <main id="screen-profile" class="screen">
-            <h1 class="page-title">Профиль</h1>
+            <div class="profile-banner" id="profile-banner"></div>
             <div class="profile-card">
-                <div class="profile-header">
-                    <div class="user-avatar large" id="profile-avatar"></div>
-                    <div class="profile-info">
-                        <h2 id="profile-name">Загрузка...</h2>
-                        <p id="profile-status">Ранг: Игрок</p>
-                    </div>
+                <img src="" id="profile-avatar" class="profile-avatar-img" alt="Персонаж">
+                <div class="profile-info">
+                    <h2 id="profile-name">Загрузка...</h2>
+                    <p id="profile-status">Ранг: Игрок</p>
                 </div>
 
-                <div class="profile-stats">
+                <div class="stats-grid">
                     <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="profile-balance">0</span></div>
                     <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="profile-rep">0</span></div>
-                </div>
-                <div class="profile-stats" style="margin-top: 10px;">
                     <div class="stat-box"><span class="stat-label">Смола</span><span class="stat-value" id="profile-resin">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Примогемы</span><span class="stat-value" id="profile-primo">0</span></div>
                 </div>
 
-                <div style="margin-top: 20px; font-size: 14px; line-height: 1.8; border-top: 1px solid var(--border-color); padding-top: 15px;">
-                    <p>Пара: <span id="profile-partner" style="color:var(--accent);">Нет</span></p>
-                    <p>Гильдия: <span id="profile-guild" style="color:var(--accent);">Нет</span></p>
+                <div class="profile-details">
+                    <div class="detail-row"><span>Пара</span> <b id="profile-partner">Нет</b></div>
+                    <div class="detail-row"><span>Гильдия</span> <b id="profile-guild">Нет</b></div>
                 </div>
             </div>
         </main>
 
-        <!-- ЭКРАН 3: МАГАЗИН -->
+        <!-- МАГАЗИН -->
         <main id="screen-shop" class="screen">
             <h1 class="page-title">Лавка</h1>
-            <p style="margin-bottom: 20px; color: var(--text-muted);" id="shop-discount">Загрузка...</p>
+            <p class="page-subtitle" id="shop-discount">Загрузка...</p>
             <div class="shop-list" id="shop-list"></div>
         </main>
 
-        <!-- ЭКРАН 4: ПЕРСОНАЖИ -->
+        <!-- ПЕРСОНАЖИ -->
         <main id="screen-chars" class="screen">
-            <h1 class="page-title">Персонажи</h1>
+            <h1 class="page-title">Герои</h1>
+            <input type="text" id="char-search" class="search-input" placeholder="Поиск по имени...">
             <div id="chars-container"><p class="loading-text">Загрузка...</p></div>
         </main>
 
         <!-- НАВИГАЦИЯ -->
         <nav class="bottom-nav">
-            <button class="nav-item active" data-target="screen-home"><span class="nav-text">Главная</span></button>
-            <button class="nav-item" data-target="screen-profile"><span class="nav-text">Профиль</span></button>
-            <button class="nav-item" data-target="screen-chars"><span class="nav-text">Герои</span></button>
-            <button class="nav-item" data-target="screen-shop"><span class="nav-text">Магазин</span></button>
+            <button class="nav-item active" data-target="screen-home">Главная</button>
+            <button class="nav-item" data-target="screen-profile">Профиль</button>
+            <button class="nav-item" data-target="screen-chars">Герои</button>
+            <button class="nav-item" data-target="screen-shop">Магазин</button>
         </nav>
     </div>
 
-    <!-- ШТОРКА ДЛЯ АНКЕТЫ -->
-    <div class="sheet-overlay" id="sheet-overlay" onclick="closeSheet()"></div>
+    <!-- ШТОРКА: АНКЕТА -->
+    <div class="sheet-overlay" id="sheet-overlay" onclick="closeSheets()"></div>
     <div class="bottom-sheet" id="reg-sheet">
         <div class="sheet-handle"></div>
         <h2 class="sheet-title">Заполнение анкеты</h2>
-        <p class="sheet-desc">Пожалуйста, ответьте на все вопросы честно.</p>
+        <p class="sheet-desc">Ответьте на все вопросы честно.</p>
         <div class="form-group">
             <input type="number" id="form-age" placeholder="Ваш возраст">
             <input type="text" id="form-exp" placeholder="Опыт в ролевых/флудах">
-            <textarea id="form-about" placeholder="Расскажите немного о себе..."></textarea>
+            <textarea id="form-about" placeholder="Расскажите о себе..."></textarea>
             <input type="text" id="form-tz" placeholder="Часовой пояс">
             <input type="text" id="form-source" placeholder="Откуда узнали о нас?">
             <input type="text" id="form-activity" placeholder="Ожидаемая активность">
         </div>
-        <button class="primary-btn" onclick="submitApplication()">
-            <span class="btn-text">Отправить анкету</span><span class="btn-icon">→</span>
-        </button>
+        <button class="primary-btn" onclick="submitApplication()">Отправить</button>
+    </div>
+
+    <!-- ШТОРКА: ПРАВИЛА -->
+    <div class="bottom-sheet" id="rules-sheet">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title">Свод правил</h2>
+        <div class="rules-content">
+            <p><b>1. Уважение</b><br>Запрещено оскорблять, унижать и провоцировать участников.</p>
+            <p><b>2. Флуд</b><br>Не спамьте и не засоряйте чат бессмысленными сообщениями.</p>
+            <p><b>3. Ролевой процесс</b><br>Соблюдайте рамки ролевой игры и не используйте метагейминг.</p>
+            <p><b>4. Администрация</b><br>Решения администрации обязательны к исполнению.</p>
+        </div>
+        <button class="primary-btn" style="margin-top: 20px;" onclick="closeSheets()">Понятно</button>
     </div>
 
     <script src="app.js"></script>

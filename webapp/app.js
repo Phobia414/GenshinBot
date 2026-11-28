@@ -1,5 +1,6 @@
 const tg = window.Telegram?.WebApp;
 let userData = null;
+let allRegionsData = []; // Храним для поиска
 const isTelegram = tg && tg.initData && tg.initData.length > 0;
 
 if (tg) {
@@ -9,60 +10,49 @@ if (tg) {
     tg.setBackgroundColor('#060e0d');
 }
 
-// --- ЗАГРУЗКА ПРОФИЛЯ ---
+// --- ПРОФИЛЬ ---
 async function loadProfile() {
-    if (!isTelegram) {
-        document.getElementById('profile-name').innerText = "Гость";
-        document.getElementById('profile-status').innerText = "Откройте через Telegram";
-        return;
-    }
-
+    if (!isTelegram) return;
     try {
         const res = await fetch(`/api/profile?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
         if (data.status === "no_char") {
             document.getElementById('profile-name').innerText = data.name;
-            document.getElementById('profile-status').innerText = "Персонаж не выбран";
+            document.getElementById('profile-status').innerText = "Вы еще не выбрали героя";
+            document.getElementById('profile-avatar').src = "https://genshin.jmp.blue/characters/aether/portrait";
             return;
         }
 
         userData = data;
         document.getElementById('profile-name').innerText = data.name;
+        document.getElementById('profile-status').innerText = data.is_admin ? "Администратор" : "Игрок";
         document.getElementById('profile-balance').innerText = data.balance.toLocaleString();
-        document.getElementById('profile-rep').innerText = `${data.rep_level} ур. (${data.rep_title})`;
+        document.getElementById('profile-rep').innerText = `${data.rep_level} ур.`;
         document.getElementById('profile-resin').innerText = data.resin;
-        document.getElementById('profile-primo').innerText = data.primogems;
         document.getElementById('profile-partner').innerText = data.partner;
         document.getElementById('profile-guild').innerText = data.guild;
 
-        let initial = data.name ? data.name.charAt(0).toUpperCase() : "?";
-        document.getElementById('profile-avatar').innerText = initial;
-        document.getElementById('top-avatar').innerText = initial;
-        document.getElementById('profile-status').innerText = data.is_admin ? "Ранг: Администратор" : "Ранг: Игрок";
+        // Ставим аватарку и баннер
+        document.getElementById('profile-avatar').src = data.image;
+        document.getElementById('profile-banner').style.backgroundImage = `url('${data.image}')`;
+        document.getElementById('top-avatar').innerText = data.name.charAt(0).toUpperCase();
 
-    } catch (e) {
-        console.error("Ошибка профиля", e);
-    }
+    } catch (e) { console.error("Ошибка профиля", e); }
 }
 
-// --- ЗАГРУЗКА МАГАЗИНА ---
+// --- МАГАЗИН ---
 async function loadShop() {
     if (!isTelegram) return;
     try {
         const res = await fetch(`/api/shop?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
-        const shopList = document.getElementById('shop-list');
-        const discText = document.getElementById('shop-discount');
+        document.getElementById('shop-discount').innerText = data.discount > 0
+            ? `Скидка от репутации: -${data.discount}%`
+            : "Ассортимент лавки";
 
-        if (data.discount > 0) {
-            discText.innerHTML = `Ваша скидка от репутации: <b>-${data.discount}%</b>`;
-        } else {
-            discText.innerText = "Ассортимент лавки";
-        }
-
-        shopList.innerHTML = data.items.map(item => `
+        document.getElementById('shop-list').innerHTML = data.items.map(item => `
             <div class="shop-item">
                 <div class="shop-info">
                     <h3>${item.name}</h3>
@@ -73,51 +63,68 @@ async function loadShop() {
                 </button>
             </div>
         `).join('');
-    } catch (e) {
-        console.error("Ошибка магазина", e);
-    }
+    } catch (e) { console.error("Ошибка магазина", e); }
 }
 
-// --- ЗАГРУЗКА ПЕРСОНАЖЕЙ ---
+// --- ПЕРСОНАЖИ С ПОИСКОМ ---
 async function loadCharacters() {
-    if (!isTelegram) return;
+    if (!isTelegram || allRegionsData.length > 0) return; // Кэшируем
     try {
         const res = await fetch(`/api/characters?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
-
-        const container = document.getElementById('chars-container');
-        container.innerHTML = data.regions.map(reg => `
-            <div class="chars-region-title">${reg.region}</div>
-            <div class="chars-grid">
-                ${reg.chars.map(c => `
-                    <div class="char-card ${c.taken ? 'taken' : ''}">
-                        <img src="${c.image}" class="char-img" alt="${c.name}" loading="lazy">
-                        <div>${c.name}</div>
-                    </div>
-                `).join('')}
-            </div>
-        `).join('');
-    } catch (e) {
-        console.error("Ошибка персонажей", e);
-    }
+        allRegionsData = data.regions;
+        renderCharacters(allRegionsData);
+    } catch (e) { console.error("Ошибка персонажей", e); }
 }
+
+function renderCharacters(regions) {
+    const container = document.getElementById('chars-container');
+    if (regions.length === 0) {
+        container.innerHTML = "<p class='loading-text'>Никого не найдено.</p>";
+        return;
+    }
+
+    container.innerHTML = regions.map(reg => `
+        <div class="chars-region-title">${reg.region}</div>
+        <div class="chars-grid">
+            ${reg.chars.map(c => `
+                <div class="char-card ${c.taken ? 'taken' : ''}">
+                    <img src="${c.image}" class="char-img" alt="${c.name}" loading="lazy">
+                    <div class="char-name">${c.name}</div>
+                </div>
+            `).join('')}
+        </div>
+    `).join('');
+}
+
+// Поиск по имени
+document.getElementById('char-search').addEventListener('input', (e) => {
+    const query = e.target.value.toLowerCase().trim();
+
+    if (!query) {
+        renderCharacters(allRegionsData);
+        return;
+    }
+
+    const filtered = allRegionsData.map(reg => {
+        const matchedChars = reg.chars.filter(c => c.name.toLowerCase().includes(query));
+        return { ...reg, chars: matchedChars };
+    }).filter(reg => reg.chars.length > 0);
+
+    renderCharacters(filtered);
+});
 
 // --- ПОКУПКА ---
 async function buyItem(item, price) {
-    if (!isTelegram) return alert("Доступно только в Telegram");
-
-    if (userData && userData.balance < price) {
-        return tg.showAlert("Недостаточно монет!");
-    }
+    if (!isTelegram) return;
+    if (userData && userData.balance < price) return tg.showAlert("Недостаточно монет!");
 
     try {
         const res = await fetch('/api/buy', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({initData: tg.initData, item: item})
         });
         const result = await res.json();
-
         tg.showAlert(result.message);
 
         if (result.status === "ok") {
@@ -127,20 +134,15 @@ async function buyItem(item, price) {
         } else {
             tg.HapticFeedback.notificationOccurred('error');
         }
-    } catch(e) {
-        tg.showAlert("Ошибка сети.");
-    }
+    } catch(e) { tg.showAlert("Ошибка сети."); }
 }
 
 // --- НАВИГАЦИЯ ---
-const navItems = document.querySelectorAll('.nav-item');
-const screens = document.querySelectorAll('.screen');
-
-navItems.forEach(item => {
+document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', () => {
         if (tg) tg.HapticFeedback.impactOccurred('light');
-        navItems.forEach(nav => nav.classList.remove('active'));
-        screens.forEach(screen => screen.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+        document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
 
         item.classList.add('active');
         document.getElementById(item.getAttribute('data-target')).classList.add('active');
@@ -151,32 +153,24 @@ navItems.forEach(item => {
     });
 });
 
-// --- ШТОРКА ---
+// --- ШТОРКИ ---
 function openSheet(id) {
     if (tg) tg.HapticFeedback.impactOccurred('medium');
     document.getElementById(id).classList.add('active');
     document.getElementById('sheet-overlay').classList.add('active');
 }
-function closeSheet() {
-    document.getElementById('reg-sheet').classList.remove('active');
+function closeSheets() {
+    document.querySelectorAll('.bottom-sheet').forEach(s => s.classList.remove('active'));
     document.getElementById('sheet-overlay').classList.remove('active');
 }
-
 document.getElementById('btn-open-sheet').addEventListener('click', () => openSheet('reg-sheet'));
 
-document.getElementById('btn-rules').addEventListener('click', () => {
-    if (tg) tg.showAlert("ПРАВИЛА ОБИТЕЛИ ВЕТРА:\n\n1. Уважайте друг друга.\n2. Не спамьте.\n3. Слушайтесь администрации.\n\n(Здесь будет полный текст)");
-});
-
-// --- ОТПРАВКА АНКЕТЫ ---
+// --- АНКЕТА ---
 async function submitApplication() {
-    if (!tg) return alert("Доступно только в Telegram");
-    const age = document.getElementById('form-age').value;
-    if (!age || isNaN(age)) return tg.showAlert("Введите корректный возраст.");
-
+    if (!tg) return;
     const payload = {
         initData: tg.initData,
-        age: age,
+        age: document.getElementById('form-age').value,
         experience: document.getElementById('form-exp').value || "Не указан",
         about: document.getElementById('form-about').value || "Не указано",
         timezone: document.getElementById('form-tz').value || "Не указан",
@@ -190,13 +184,8 @@ async function submitApplication() {
         });
         const result = await res.json();
         tg.showAlert(result.message || "Анкета отправлена!");
-        closeSheet();
-    } catch(e) {
-        tg.showAlert("Ошибка сети.");
-    }
+        closeSheets();
+    } catch(e) { tg.showAlert("Ошибка сети."); }
 }
 
-// Инициализация
-if (isTelegram) {
-    loadProfile();
-}
+if (isTelegram) loadProfile();
