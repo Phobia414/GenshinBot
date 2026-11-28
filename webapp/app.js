@@ -55,8 +55,7 @@ async function loadProfile() {
         document.getElementById('profile-balance').innerText = data.balance.toLocaleString();
         document.getElementById('profile-rep').innerText = `${data.rep_level} ур.`;
 
-        // Вместо Смолы и Гильдии выводим дату вступления
-        document.getElementById('profile-joined').innerText = data.joined_date || "Недавно";
+        document.getElementById('profile-joined').innerText = data.joined_date; // Вывод точной даты
         document.getElementById('profile-partner').innerText = data.partner;
 
         document.getElementById('profile-avatar').src = data.image;
@@ -156,14 +155,14 @@ function renderCharacters(regions, admins, containerId, isForReg) {
     const container = document.getElementById(containerId);
     let html = "";
 
-    // РЕНДЕР АДМИНИСТРАЦИИ (ТОЛЬКО В ОБЩЕМ СПИСКЕ)
+    // РЕНДЕР АДМИНИСТРАЦИИ (СПИСОК СТОЛБИКОМ)
     if (!isForReg && admins && admins.length > 0) {
-        // Сортировка по рангу: Владелец -> Советник -> Страж -> Админ
         const rankOrder = { owner: 1, coowner: 2, headadmin: 3, admin: 4 };
         admins.sort((a, b) => (rankOrder[a.rank] || 99) - (rankOrder[b.rank] || 99));
 
         html += `<div class="chars-region-title" style="color:#fbbf24; border-color: #fbbf24;">★ Высшая администрация</div>`;
-        html += `<div class="chars-grid">`;
+        html += `<div class="admin-list">`;
+
         admins.forEach(a => {
             let cardClass = "admin-card-glow";
             let icon = "🛡";
@@ -173,14 +172,20 @@ function renderCharacters(regions, admins, containerId, isForReg) {
             else if (a.rank === "coowner") { cardClass = "coowner-card-glow"; icon = "⭐️"; title = "Первый советник"; }
             else if (a.rank === "headadmin") { cardClass = "headadmin-card-glow"; icon = "⭐️"; title = "Верховный страж"; }
 
+            let statusHtml = a.is_online
+                ? `<span style="color: #22c55e;">🟢 В сети</span>`
+                : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
+
             html += `
-                <div class="char-card ${cardClass}" style="padding-bottom: 10px;">
-                    <img src="${a.image}" class="char-img" alt="${a.name}" loading="lazy">
-                    <div class="char-name" style="color: #fff; margin-bottom: 6px;">${icon} ${a.name}</div>
-                    <div style="font-size: 10px; color: var(--text-muted); padding: 0 6px; line-height: 1.5;">
-                        <div style="color: #fff; font-weight: bold; margin-bottom: 2px;">${title}</div>
-                        <div>На посту с: ${a.admin_since || 'Недавно'}</div>
-                        <div>Статус: <span style="color: #22c55e;">Активен</span></div>
+                <div class="admin-row-card ${cardClass}">
+                    <img src="${a.image}" class="admin-row-img" alt="${a.name}" loading="lazy">
+                    <div class="admin-row-info">
+                        <div class="admin-row-name">${icon} ${a.name}</div>
+                        <div class="admin-row-details">
+                            <div><b>Должность:</b> ${title}</div>
+                            <div><b>На посту с:</b> ${a.admin_since}</div>
+                            <div>${statusHtml}</div>
+                        </div>
                     </div>
                 </div>
             `;
@@ -219,9 +224,8 @@ function selectChar(charName) {
 const handleSearch = (inputId, containerId, isForReg) => {
     document.getElementById(inputId).addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
-        if (!query) { loadCharacters(); return; } // Проще перезагрузить, чтобы вернуть админов
+        if (!query) { loadCharacters(); return; }
 
-        // Если ищем, админов скрываем, ищем только по регионам
         const filtered = allRegionsData.map(reg => {
             const matched = reg.chars.filter(c => c.name.toLowerCase().includes(query));
             return { ...reg, chars: matched };

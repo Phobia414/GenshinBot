@@ -46,6 +46,7 @@ async def init_db():
                 first_seen INTEGER DEFAULT 0, rel_image TEXT DEFAULT '', search_rp_partner TEXT DEFAULT '',
                 msgs_week INTEGER DEFAULT 0, msgs_month INTEGER DEFAULT 0, gacha_banner TEXT DEFAULT 'event_char',
                 msgs_day INTEGER DEFAULT 0, admin_rank TEXT DEFAULT 'Игрок', sub_passed INTEGER DEFAULT 0,
+                admin_since INTEGER DEFAULT 0,
                 PRIMARY KEY (user_id, chat_id)
             )
         """)
@@ -91,7 +92,7 @@ async def init_db():
             CREATE TABLE IF NOT EXISTS applications (
                 user_id INTEGER, chat_id INTEGER, character_name TEXT,
                 age TEXT, experience TEXT, about TEXT, timezone TEXT, triggers TEXT, metagaming TEXT, activity TEXT,
-                source TEXT, -- <--- ДОБАВЛЕНО
+                source TEXT,
                 status TEXT DEFAULT 'pending', PRIMARY KEY (user_id, chat_id)
             )
         """)
@@ -187,7 +188,8 @@ async def init_db():
             "gacha_banner TEXT DEFAULT 'event_char'", "gacha_pity_4 INTEGER DEFAULT 0",
             "gacha_pity_5 INTEGER DEFAULT 0",
             "gacha_guaranteed_5 INTEGER DEFAULT 0", "gacha_lost_50_50 INTEGER DEFAULT 0",
-            "sub_passed INTEGER DEFAULT 0", "admin_rank TEXT DEFAULT 'Игрок'"
+            "sub_passed INTEGER DEFAULT 0", "admin_rank TEXT DEFAULT 'Игрок'",
+            "admin_since INTEGER DEFAULT 0" # <-- ДОБАВЛЕНО ДЛЯ ДАТЫ ПОСТА
         ]
         for col in missing_columns:
             try:
@@ -201,7 +203,7 @@ async def init_db():
             pass
 
         app_cols = ["character_name TEXT", "age TEXT", "experience TEXT", "about TEXT", "timezone TEXT",
-                    "triggers TEXT", "metagaming TEXT", "activity TEXT", "source TEXT", # <--- ДОБАВЛЕНО
+                    "triggers TEXT", "metagaming TEXT", "activity TEXT", "source TEXT",
                     "status TEXT DEFAULT 'pending'"]
         for col_def in app_cols:
             try:

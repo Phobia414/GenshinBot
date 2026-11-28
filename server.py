@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import os
 import asyncio
+import time
+from datetime import datetime
 from urllib.parse import unquote
 from fastapi import FastAPI, HTTPException, File, UploadFile, Form
 from fastapi.staticfiles import StaticFiles
@@ -27,9 +29,7 @@ app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
-# ⚠️ ВАЖНО: Вставь сюда ID твоего чата (флуда), начинается с -100...
-# Если ссылка не генерируется, проверь: 1) Бот в группе. 2) У бота есть право "Приглашать по ссылке".
-# 3) Пользователь хотя бы раз нажал /start в ЛС бота.
+# ⚠️ ВАЖНО: ID твоего чата (флуда)
 FLUD_CHAT_ID = -1001234567890  # <--- ЗАМЕНИТЕ НА ВАШ ID
 
 PRICE_AVATAR = 5000
@@ -61,6 +61,11 @@ async def get_active_user_profile(user_id):
     return await get_user(user_id, 0)
 
 
+def format_timestamp(ts):
+    if not ts or ts == 0: return "Неизвестно"
+    return datetime.fromtimestamp(ts).strftime('%d.%m.%Y')
+
+
 @app.get("/api/profile")
 async def get_profile(init_data: str):
     user_info = verify_telegram_data(init_data)
@@ -75,7 +80,6 @@ async def get_profile(init_data: str):
     if not user or not user.get("character_name"):
         return {"status": "no_char", "name": user_info.get('first_name', 'Игрок'), "app_status": app_status}
 
-    g = await get_guild(user["guild_id"]) if user.get("guild_id") else None
     rep = user.get("reputation", 0) or 0
     rep_level, _, _ = get_rep_progress(rep)
     reg_info = find_region_by_character(user.get("character_name"))
@@ -84,13 +88,14 @@ async def get_profile(init_data: str):
     char_image = user.get("web_avatar") or get_character_image(user.get("character_name"))
     banner_image = user.get("web_banner") or get_character_image(user.get("character_name"))
 
+    # Переводим дату из first_seen
+    joined_date = format_timestamp(user.get("first_seen"))
+
     return {
         "status": "ok", "name": user.get("character_name"), "image": char_image, "banner": banner_image,
         "balance": user.get("balance", 0), "reputation": rep, "rep_title": get_reputation_title(rep, reg_name),
         "rep_level": rep_level,
-        # "resin": user.get("resin", 160), # Убрали смолу
-        # "guild": g["name"] if g else "Нет", # Убрали гильдию
-        "joined_date": user.get("created_at", "Недавно"), # Замените "created_at" на ваше поле даты регистрации, если оно называется иначе
+        "joined_date": joined_date,
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
         "chat_id": user.get("chat_id"), "app_status": app_status
@@ -102,17 +107,15 @@ async def get_invite(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
     try:
-        # Проверяем права бота перед созданием ссылки
         bot_member = await bot.get_chat_member(FLUD_CHAT_ID, bot.id)
         if bot_member.status not in ['administrator', 'creator'] or not bot_member.can_invite_users:
             return {"status": "error",
                     "message": "Боту не хватает прав. Дайте боту право 'Приглашать по ссылке' в настройках группы."}
-
         link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, member_limit=1)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
         print(f"Ошибка создания ссылки: {e}")
-        return {"status": "error", "message": "Ошибка Телеграма. Проверьте ID группы и права бота. Возможно, пользователь не нажимал /start в боте."}
+        return {"status": "error", "message": "Ошибка Телеграма. Проверьте ID группы и права бота."}
 
 
 @app.get("/api/shop")
@@ -234,34 +237,48 @@ async def get_characters(init_data: str):
     chat_id = user.get("chat_id", 0) if user else 0
     taken = await get_taken_characters(chat_id)
 
-    # Получаем админов
+    # Берем админов, их first_seen и admin_since, а также last_msg_time
     admins_db = await fetch_all(
-        "SELECT user_id, character_name, admin_rank FROM users WHERE chat_id = ? AND admin_rank IN ('owner', 'coowner', 'headadmin', 'admin')",
+        "SELECT user_id, character_name, admin_rank, admin_since, first_seen, last_msg_time FROM users WHERE chat_id = ? AND admin_rank IN ('owner', 'coowner', 'headadmin', 'admin')",
         (chat_id,)
     )
     admins_list = []
+    current_time = time.time()
+
     for a in admins_db:
         if a["character_name"]:
+            # Онлайн, если писал в течение 15 минут (900 секунд)
+            is_online = (current_time - a.get("last_msg_time", 0)) < 900
+
+            # Если admin_since пустой, берем first_seen (дату регистрации)
+            admin_since_ts = a.get("admin_since") or a.get("first_seen") or 0
+            admin_since_str = format_timestamp(admin_since_ts)
+
             admins_list.append({
                 "name": a["character_name"],
                 "user_id": a["user_id"],
                 "rank": a["admin_rank"],
                 "image": get_character_image(a["character_name"]),
-                "admin_since": a.get("admin_since", "Недавно") # Если такого поля нет в БД, выведет "Недавно"
+                "admin_since": admin_since_str,
+                "is_online": is_online
             })
 
-    # Добавляем владельца (если он вдруг не в списке)
+    # Добавляем владельца
     owner_in_list = any(a['user_id'] == OWNER_ID for a in admins_list)
     if not owner_in_list:
-        owner_data = await fetch_all("SELECT character_name FROM users WHERE user_id = ? AND chat_id = ?",
-                                     (OWNER_ID, chat_id))
+        owner_data = await fetch_all(
+            "SELECT character_name, last_msg_time, first_seen FROM users WHERE user_id = ? AND chat_id = ?",
+            (OWNER_ID, chat_id))
         if owner_data and owner_data[0]["character_name"]:
+            is_online = (current_time - owner_data[0].get("last_msg_time", 0)) < 900
+            owner_date = format_timestamp(owner_data[0].get("first_seen"))
             admins_list.append({
                 "name": owner_data[0]["character_name"],
                 "user_id": OWNER_ID,
                 "rank": "owner",
                 "image": get_character_image(owner_data[0]["character_name"]),
-                "admin_since": "Основатель"
+                "admin_since": owner_date,
+                "is_online": is_online
             })
 
     result = []
