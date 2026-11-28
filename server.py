@@ -23,14 +23,14 @@ from characters import REGIONS, get_characters_by_region, get_character_image
 from callbacks import AdminAppCB
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types import BufferedInputFile
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
 app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
 # ⚠️ ВАЖНО: ID твоего чата (флуда)
-FLUD_CHAT_ID = -1003987325220  # <--- ЗАМЕНИТЕ НА ВАШ ID
+FLUD_CHAT_ID = -1001234567890  # <--- ЗАМЕНИТЕ НА ВАШ ID
 
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
@@ -66,8 +66,6 @@ def format_timestamp(ts):
     return datetime.fromtimestamp(ts).strftime('%d.%m.%Y')
 
 
-# ... (верхняя часть файла без изменений до @app.get("/api/profile")) ...
-
 @app.get("/api/profile")
 async def get_profile(init_data: str):
     user_info = verify_telegram_data(init_data)
@@ -96,15 +94,13 @@ async def get_profile(init_data: str):
         "status": "ok", "name": user.get("character_name"), "image": char_image, "banner": banner_image,
         "balance": user.get("balance", 0), "reputation": rep, "rep_title": get_reputation_title(rep, reg_name),
         "rep_level": rep_level,
-        "messages_count": user.get("messages_count", 0), # <--- ДОБАВЛЕНО
-        "warns": user.get("warns", 0), # <--- ДОБАВЛЕНО
+        "messages_count": user.get("messages_count", 0),
+        "warns": user.get("warns", 0),
         "joined_date": joined_date,
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
         "chat_id": user.get("chat_id"), "app_status": app_status
     }
-
-# ... (остальной код без изменений) ...
 
 
 @app.get("/api/get_invite")
@@ -113,14 +109,14 @@ async def get_invite(init_data: str):
     if not user_info: raise HTTPException(status_code=403)
     try:
         bot_member = await bot.get_chat_member(FLUD_CHAT_ID, bot.id)
-        if bot_member.status not in ['administrator', 'creator'] or not bot_member.can_invite_users:
+        if bot_member.status not in ['administrator', 'creator'] or not getattr(bot_member, 'can_invite_users', False):
             return {"status": "error",
                     "message": "Боту не хватает прав. Дайте боту право 'Приглашать по ссылке' в настройках группы."}
         link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, member_limit=1)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
         print(f"Ошибка создания ссылки: {e}")
-        return {"status": "error", "message": "Ошибка Телеграма. Проверьте ID группы и права бота."}
+        return {"status": "error", "message": f"Ошибка Telegram: {str(e)}"}
 
 
 @app.get("/api/shop")
@@ -221,17 +217,36 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
     if discount: price = int(price * (100 - discount) / 100)
     if user["balance"] < price: return {"status": "error", "message": "Недостаточно монет!"}
 
+    if len(content) > 5 * 1024 * 1024:
+        return {"status": "error", "message": "Файл слишком большой! Максимум 5 МБ."}
+
     try:
-        msg = await bot.send_photo(user_id, BufferedInputFile(content, filename="image.jpg"),
-                                   caption="✅ Изображение сохранено!")
+        msg = await bot.send_photo(
+            chat_id=user_id,
+            photo=BufferedInputFile(content, filename="image.jpg"),
+            caption="✅ Изображение сохранено!"
+        )
         file_id = msg.photo[-1].file_id
         field = "web_avatar" if image_type == "web_avatar" else "web_banner"
+
         await update_user(user_id, chat_id, balance=user["balance"] - price, **{field: file_id})
-        await asyncio.sleep(3)
-        await msg.delete()
+
+        try:
+            await asyncio.sleep(3)
+            await msg.delete()
+        except Exception as delete_err:
+            print(f"Не удалось удалить сообщение: {delete_err}")
+
         return {"status": "ok", "message": "Успешно сохранено!"}
+
+    except TelegramForbiddenError:
+        return {"status": "error", "message": "Бот заблокирован. Разблокируйте его и нажмите /start."}
+    except TelegramBadRequest as e:
+        print(f"Ошибка Telegram API: {e}")
+        return {"status": "error", "message": f"Ошибка Telegram: {e}"}
     except Exception as e:
-        return {"status": "error", "message": "Ошибка! Перейдите в ЛС бота и нажмите /start. Деньги не списаны."}
+        print(f"Системная ошибка: {e}")
+        return {"status": "error", "message": f"Системная ошибка: {str(e)}"}
 
 
 @app.get("/api/characters")
@@ -242,7 +257,6 @@ async def get_characters(init_data: str):
     chat_id = user.get("chat_id", 0) if user else 0
     taken = await get_taken_characters(chat_id)
 
-    # Берем админов, их first_seen и admin_since, а также last_msg_time
     admins_db = await fetch_all(
         "SELECT user_id, character_name, admin_rank, admin_since, first_seen, last_msg_time FROM users WHERE chat_id = ? AND admin_rank IN ('owner', 'coowner', 'headadmin', 'admin')",
         (chat_id,)
@@ -252,10 +266,7 @@ async def get_characters(init_data: str):
 
     for a in admins_db:
         if a["character_name"]:
-            # Онлайн, если писал в течение 15 минут (900 секунд)
             is_online = (current_time - a.get("last_msg_time", 0)) < 900
-
-            # Если admin_since пустой, берем first_seen (дату регистрации)
             admin_since_ts = a.get("admin_since") or a.get("first_seen") or 0
             admin_since_str = format_timestamp(admin_since_ts)
 
@@ -268,7 +279,6 @@ async def get_characters(init_data: str):
                 "is_online": is_online
             })
 
-    # Добавляем владельца
     owner_in_list = any(a['user_id'] == OWNER_ID for a in admins_list)
     if not owner_in_list:
         owner_data = await fetch_all(
@@ -329,7 +339,7 @@ async def apply_form(data: ApplicationData):
 
     await save_application(user_id, chat_id, data.character_name, data.age, data.experience, data.about, data.timezone,
                            "Нет", "", data.activity, data.source)
-    await update_user(user_id, chat_id, first_seen=1)
+    await update_user(user_id, chat_id, first_seen=int(time.time()))
 
     admins = await get_trusted_admins()
     if not admins: admins = [OWNER_ID]

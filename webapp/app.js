@@ -52,21 +52,17 @@ async function loadProfile() {
         userData = data;
         document.getElementById('profile-name').innerText = data.name;
 
-        // Вывод звания и статуса
         let statusText = data.is_admin ? "Администратор" : "Игрок";
         let repTitle = data.rep_title ? `★ ${data.rep_title}` : "";
         document.getElementById('profile-status').innerText = `${statusText} ${repTitle}`;
 
         document.getElementById('profile-balance').innerText = data.balance.toLocaleString();
         document.getElementById('profile-rep').innerText = `${data.rep_level} ур.`;
-
-        // Активность (сообщения)
         document.getElementById('profile-msgs').innerText = data.messages_count.toLocaleString();
 
         document.getElementById('profile-joined').innerText = data.joined_date;
         document.getElementById('profile-partner').innerText = data.partner;
 
-        // Обработка варнов
         const warnBlock = document.getElementById('profile-warn');
         if (data.warns > 0) {
             warnBlock.innerText = `⚠️ Предупреждения: ${data.warns}`;
@@ -92,7 +88,9 @@ async function joinGroup() {
 
         if (data.status === "ok") {
             closeModal('modal-alert');
-            setTimeout(() => tg.openTelegramLink(data.link), 300);
+            // Фикс для iOS
+            if (tg.openLink) tg.openLink(data.link);
+            else setTimeout(() => tg.openTelegramLink(data.link), 300);
         } else {
             closeModal('modal-alert');
             showAlert(data.message, "❌", "Ошибка доступа");
@@ -183,8 +181,6 @@ function renderCharacters(regions, admins, containerId, isForReg) {
         admins.forEach(a => {
             let cardClass = "admin-card-glow";
             let icon = "🛡";
-
-            // Настраиваем Должность и Титул
             let position = "Администратор";
             let title = "";
 
@@ -205,8 +201,7 @@ function renderCharacters(regions, admins, containerId, isForReg) {
                 ? `<span style="color: #22c55e;">🟢 В сети</span>`
                 : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
 
-            // Если титул есть, выводим его, если нет - скрываем
-            let titleHtml = title ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px;">${title}</div>` : "";
+            let titleHtml = title ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px; font-size: 12px;">${title}</div>` : "";
 
             html += `
                 <div class="admin-row-card ${cardClass}">
