@@ -35,30 +35,41 @@ async function loadProfile() {
         const res = await fetch(`/api/profile?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
-        if (data.app_status === 'pending') {
-            document.getElementById('reg-block').style.display = 'none';
-            document.getElementById('pending-block').style.display = 'block';
-        } else if (data.app_status === 'none' || data.app_status === 'rejected') {
-            document.getElementById('reg-block').style.display = 'block';
-            document.getElementById('pending-block').style.display = 'none';
+        const regBlock = document.getElementById('reg-block');
+        const pendingBlock = document.getElementById('pending-block');
+        const welcomeBlock = document.getElementById('welcome-block');
+
+        // Логика отображения главных блоков
+        if (data.status === "ok") {
+            // Пользователь уже зарегистрирован
+            regBlock.style.display = 'none';
+            pendingBlock.style.display = 'none';
+            welcomeBlock.style.display = 'block';
+        } else if (data.app_status === 'pending') {
+            // На рассмотрении
+            regBlock.style.display = 'none';
+            pendingBlock.style.display = 'block';
+            welcomeBlock.style.display = 'none';
+        } else {
+            // Нужно зарегистрироваться (none или rejected)
+            regBlock.style.display = 'block';
+            pendingBlock.style.display = 'none';
+            welcomeBlock.style.display = 'none';
         }
 
         if (data.status === "no_char") {
             document.getElementById('profile-name').innerText = data.name;
             document.getElementById('profile-status').innerText = "Вы еще не выбрали героя";
 
-            // Красивая SVG-заглушка вместо сломанной картинки
             const defaultSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
             document.getElementById('profile-avatar').src = defaultSvg;
             document.getElementById('profile-banner').style.backgroundImage = "linear-gradient(145deg, #0f2823, #050f0c)";
 
-            // Скрываем пустую статистику
             document.querySelector('.stats-grid').style.display = 'none';
             document.querySelector('.profile-details').style.display = 'none';
             return;
         }
 
-        // Возвращаем видимость для тех, у кого есть персонаж
         document.querySelector('.stats-grid').style.display = 'grid';
         document.querySelector('.profile-details').style.display = 'flex';
 

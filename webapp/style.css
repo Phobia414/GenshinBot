@@ -49,6 +49,10 @@ body {
 .glass-card h2 { font-size: 22px; margin-bottom: 12px; font-weight: 800; }
 .glass-card p { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; }
 
+/* Плашка "Добро пожаловать" для зарегистрированных */
+.welcome-card { border-color: #2dd4bf; background: linear-gradient(145deg, rgba(15, 50, 45, 0.8), rgba(5, 20, 15, 0.9)); }
+.welcome-card .card-label { color: #2dd4bf; }
+
 /* Плашка "На рассмотрении" */
 .pending-card { text-align: center; border-color: #eab308; background: linear-gradient(145deg, rgba(60, 50, 10, 0.7), rgba(20, 15, 5, 0.8)); }
 .pending-card h2 { color: #facc15; margin-top: 10px; }
@@ -93,7 +97,7 @@ body {
 .profile-info h2 { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
 .profile-info p { color: var(--accent); font-size: 13px; font-weight: 700; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px;}
 
-/* Обновленный блок статистики (3 колонки) */
+/* Блок статистики (3 колонки) */
 .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
 .stat-box { background: rgba(0,0,0,0.3); padding: 16px 8px; border-radius: 14px; text-align: center; border: 1px solid rgba(45, 212, 191, 0.1); }
 .stat-label { display: block; font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; font-weight: 700;}
