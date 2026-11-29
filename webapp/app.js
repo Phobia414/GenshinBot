@@ -40,7 +40,7 @@ async function loadProfile() {
         const welcomeBlock = document.getElementById('welcome-block');
 
         // Логика отображения главных блоков
-        if (data.status === "ok") {
+                if (data.status === "ok") {
             regBlock.style.display = 'none';
             pendingBlock.style.display = 'none';
             welcomeBlock.style.display = 'block';

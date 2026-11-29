@@ -285,19 +285,37 @@ async def is_admin_of_chat(user_id: int, chat_id: int) -> bool:
 async def cb_appr_accept(query: types.CallbackQuery):
     parts = query.data.replace("appr_accept_", "").split("_")
     user_id, chat_id = int(parts[0]), int(parts[1])
-    if not await is_admin_of_chat(query.from_user.id, chat_id):
+
+    # ФИКС: Если анкета пришла из Mini App (chat_id = 0), берем ID твоего основного чата
+    real_chat_id = chat_id if chat_id != 0 else -1003987325220  # <--- УКАЖИ СВОЙ FLUD_CHAT_ID
+
+    if not await is_admin_of_chat(query.from_user.id, real_chat_id):
         await query.answer("❌ Вы не являетесь админом этой группы.", show_alert=True)
         return
 
     try:
         expire_date = int(time.time()) + 86400
-        link = await bot.create_chat_invite_link(chat_id, member_limit=1, expire_date=expire_date)
+        link = await bot.create_chat_invite_link(real_chat_id, member_limit=1, expire_date=expire_date)
         invite_link = link.invite_link
     except Exception as e:
         await query.message.edit_text(f"{query.message.html_text}\n\n❌ <b>Ошибка создания ссылки:</b> {e}",
                                       parse_mode="HTML")
         return
 
+    # ФИКС: Обновляем статус в группе И в Mini App (0)
+    await update_application_status(user_id, chat_id, "accepted")
+    await update_application_status(user_id, 0, "accepted")
+
+    new_text = f"{query.message.html_text}\n\n✅ <b>СТАТУС: ПРИНЯТ (Админ: {query.from_user.first_name})</b>"
+    await query.message.edit_text(new_text, parse_mode="HTML")
+
+    try:
+        await bot.send_message(user_id,
+                               f"🎉 <b>Поздравляем! Ваша анкета одобрена!</b>\n\n🔗 <b>Ссылка для вступления в группу:</b>\n{invite_link}\n\n<i>Как только вы зайдете в группу, бот попросит вас выбрать персонажа.</i>",
+                               parse_mode="HTML")
+    except Exception:
+        pass
+    await update_application_status
     await update_application_status(user_id, chat_id, "accepted")
     await update_application_status(user_id, 0, "accepted")
 
@@ -336,6 +354,7 @@ async def cb_appr_decline(query: types.CallbackQuery):
         return
 
     await update_application_status(user_id, chat_id, "rejected")
+    await update_application_status(user_id, 0, "rejected")
 
     new_text = f"{query.message.html_text}\n\n❌ <b>СТАТУС: ОТКЛОНЕН (Админ: {query.from_user.first_name})</b>"
     await query.message.edit_text(new_text, parse_mode="HTML")
@@ -404,6 +423,7 @@ async def process_appr_comment_text(message: types.Message, state: FSMContext):
 
     comment = message.text
     await update_application_status(user_id, chat_id, "rejected")
+    await update_application_status(user_id, 0, "rejected")
     await state.clear()
 
     # Отправляем комментарий игроку
