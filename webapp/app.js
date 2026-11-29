@@ -113,7 +113,6 @@ async function loadProfile() {
     } catch (e) { console.error("Ошибка профиля", e); }
 }
 
-// --- ГЕНЕРАЦИЯ ССЫЛКИ ---
 async function joinGroup() {
     if (!tg) return;
     showAlert("Генерация ссылки...", "⏳", "Подождите");
@@ -124,20 +123,12 @@ async function joinGroup() {
         if (data.status === "ok") {
             closeModal('modal-alert');
 
-            // Пытаемся открыть ссылку
-            if (tg.openLink) {
-                tg.openLink(data.link);
-            } else if (tg.openTelegramLink) {
+            // ВАЖНО: Для ссылок t.me нужен именно openTelegramLink!
+            if (tg.openTelegramLink) {
                 tg.openTelegramLink(data.link);
             } else {
                 window.open(data.link, '_blank');
             }
-
-            // Показываем модалку со ссылкой через секунду (на случай, если не открылось)
-            setTimeout(() => {
-                showAlert(`Если Telegram не открыл группу, скопируйте эту ссылку:\n\n${data.link}`, "🔗", "Ссылка на вход");
-            }, 1500);
-
         } else {
             closeModal('modal-alert');
             showAlert(data.message, "❌", "Ошибка доступа");

@@ -29,5 +29,3 @@ CREATOR_USERNAME = "@splif1022"
 
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN не найден. Проверь файл .env")
-# Постоянная ссылка на чат (никогда не истекает)
-PERMANENT_INVITE_LINK = "https://t.me/+7cLFwSbNJJ1hZTA6"

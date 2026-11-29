@@ -7,7 +7,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 import time
 
 from bot_instance import bot, dp
-from config import OWNER_ID, PERMANENT_INVITE_LINK
+from config import OWNER_ID
 from constants import DIV
 from db import get_user, update_user, get_application, update_application_status, get_taken_characters, save_application, get_trusted_admins
 from characters import CHARACTERS
@@ -286,17 +286,23 @@ async def cb_appr_accept(query: types.CallbackQuery):
     parts = query.data.replace("appr_accept_", "").split("_")
     user_id, chat_id = int(parts[0]), int(parts[1])
 
-    # Если анкета из Mini App (chat_id=0), берем ID твоего чата
-    real_chat_id = chat_id if chat_id != 0 else -1003987325220  # <--- УБЕДИСЬ, ЧТО ЭТО ТВОЙ ID ЧАТА!
+    # ВАЖНО: Замени -1003987325220 на свой реальный ID группы (флуда)!!!
+    real_chat_id = chat_id if chat_id != 0 else -1003987325220
 
     if not await is_admin_of_chat(query.from_user.id, real_chat_id):
         await query.answer("❌ Вы не являетесь админом этой группы.", show_alert=True)
         return
 
-    # ФИКС: Просто берем постоянную ссылку
-    invite_link = PERMANENT_INVITE_LINK
+    try:
+        # Создаем ОДНОРАЗОВУЮ ссылку
+        link = await bot.create_chat_invite_link(real_chat_id, member_limit=1)
+        invite_link = link.invite_link
+    except Exception as e:
+        await query.message.edit_text(f"{query.message.html_text}\n\n❌ <b>Ошибка создания ссылки:</b> {e}",
+                                      parse_mode="HTML")
+        return
 
-    # Обновляем статус в группе И в Mini App (0)
+    # Обновляем статус в группе и в Mini App (0)
     await update_application_status(user_id, chat_id, "accepted")
     await update_application_status(user_id, 0, "accepted")
 
@@ -304,13 +310,18 @@ async def cb_appr_accept(query: types.CallbackQuery):
     await query.message.edit_text(new_text, parse_mode="HTML")
 
     try:
-        # ОДНОРАЗОВАЯ ССЫЛКА для принятого пользователя
-        link = await bot.create_chat_invite_link(real_chat_id, member_limit=1)
-        invite_link = link.invite_link
+        # Отправляем ссылку пользователю в ЛС
+        await bot.send_message(
+            user_id,
+            f"🎉 <b>Поздравляем! Ваша анкета одобрена!</b>\n\n🔗 <b>Ссылка для вступления в группу:</b>\n{invite_link}\n\n<i>Как только вы зайдете в группу, бот попросит вас выбрать персонажа.</i>",
+            parse_mode="HTML"
+        )
     except Exception as e:
-        await query.message.edit_text(f"{query.message.html_text}\n\n❌ <b>Ошибка создания ссылки:</b> {e}",
-                                      parse_mode="HTML")
-        return
+        # Если пользователь заблокировал бота, пишем об этом админу и даем ссылку ему
+        await query.message.answer(
+            f"⚠️ <b>Не удалось отправить ЛС пользователю!</b>\nОн мог заблокировать бота.\n\nСсылка для него: {invite_link}",
+            parse_mode="HTML"
+        )
 
 
 @dp.callback_query(F.data.startswith("appr_decline_"))

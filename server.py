@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from typing import Optional
 
 from bot_instance import bot
-from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR, PERMANENT_INVITE_LINK
+from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
 from db import (
     get_user, update_user, fetch_all, get_rep_progress,
     get_taken_characters, save_application, get_trusted_admins, get_setting
