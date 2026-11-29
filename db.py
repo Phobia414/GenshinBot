@@ -690,7 +690,6 @@ async def get_trusted_admins():
 
     return users
 async def reset_user_applications(user_id):
-    # Сбрасываем анкету на вступление
-    await execute("UPDATE applications SET status = 'rejected' WHERE user_id = ?", (user_id,))
-    # Сбрасываем анкету админа
-    await execute("UPDATE admin_applications SET status = 'rejected' WHERE user_id = ?", (user_id,))
+    # ПОЛНОСТЬЮ УДАЛЯЕМ анкету, чтобы в Mini App был статус 'none' (плашка регистрации)
+    await execute("DELETE FROM applications WHERE user_id = ?", (user_id,))
+    await execute("DELETE FROM admin_applications WHERE user_id = ?", (user_id,))

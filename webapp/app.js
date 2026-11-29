@@ -121,15 +121,14 @@ async function joinGroup() {
         const res = await fetch(`/api/get_invite?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
-                if (data.status === "ok") {
+                       if (data.status === "ok") {
             closeModal('modal-alert');
-            // ВАЖНО: Используем openTelegramLink для ссылок t.me
             if (tg.openTelegramLink) {
                 tg.openTelegramLink(data.link);
             } else if (tg.openLink) {
                 tg.openLink(data.link);
             } else {
-                window.open(data.link, '_blank');
+                window.location.href = data.link;
             }
         } else {
             closeModal('modal-alert');

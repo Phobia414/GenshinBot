@@ -294,17 +294,17 @@ async def cb_appr_accept(query: types.CallbackQuery):
         return
 
     try:
-        # Экспортируем основную ссылку группы
-        invite_link = await bot.export_chat_invite_link(real_chat_id)
-    except Exception:
-        # Если основной ссылки нет, создаем новую
-        try:
-            link_obj = await bot.create_chat_invite_link(real_chat_id)
-            invite_link = link_obj.invite_link
-        except Exception as e:
-            await query.message.edit_text(f"{query.message.html_text}\n\n❌ <b>Ошибка создания ссылки:</b> {e}",
-                                          parse_mode="HTML")
-            return
+        # Создаем ссылку на 7 дней, без ограничений
+        link_obj = await bot.create_chat_invite_link(
+            chat_id=real_chat_id,
+            expire_date=int(time.time()) + 86400 * 7,
+            member_limit=0
+        )
+        invite_link = link_obj.invite_link
+    except Exception as e:
+        await query.message.edit_text(f"{query.message.html_text}\n\n❌ <b>Ошибка создания ссылки:</b> {e}",
+                                      parse_mode="HTML")
+        return
 
     # Обновляем статус в группе И в Mini App (0)
     await update_application_status(user_id, chat_id, "accepted")
