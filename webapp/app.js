@@ -13,12 +13,12 @@ function openLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url,
 function showAlert(desc, icon = 'ℹ️', title = 'Уведомление') {
     document.getElementById('modal-alert-icon').innerText = icon;
     document.getElementById('modal-alert-title').innerText = title;
-
-    // Меняем на innerHTML, чтобы ссылки и жирный текст работали
+    // Используем innerHTML для поддержки ссылок и переносов строк
     document.getElementById('modal-alert-desc').innerHTML = desc.replace(/\n/g, '<br>');
-
     document.getElementById('modal-alert').classList.add('active');
-    if (tg) tg.HapticFeedback.notificationOccurred(icon === '✅' ? 'success' : 'warning');
+    if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.notificationOccurred(icon === '✅' ? 'success' : 'warning'); } catch(e) {}
+    }
 }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function showConfirm(desc, onYes) {
@@ -28,7 +28,9 @@ function showConfirm(desc, onYes) {
     btn.parentNode.replaceChild(newBtn, btn);
     newBtn.onclick = () => { closeModal('modal-confirm'); onYes(); };
     document.getElementById('modal-confirm').classList.add('active');
-    if (tg) tg.HapticFeedback.impactOccurred('medium');
+    if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.impactOccurred('medium'); } catch(e) {}
+    }
 }
 
 // --- ПРОФИЛЬ ---
@@ -49,7 +51,7 @@ async function loadProfile() {
             if (el) el.style.display = 'none';
         });
 
-        // Если персонаж не выбран
+        // Логика отображения блоков
         if (data.status === "no_char") {
             if (data.app_status === 'accepted') {
                 if(acceptedBlock) acceptedBlock.style.display = 'block';
@@ -58,7 +60,7 @@ async function loadProfile() {
             } else if (data.app_status === 'rejected') {
                 if(rejectedBlock) rejectedBlock.style.display = 'block';
             } else {
-                if(regBlock) regBlock.style.display = 'block'; // <--- ВОЗВРАЩАЕМ ПЛАШКУ РЕГИСТРАЦИИ
+                if(regBlock) regBlock.style.display = 'block';
             }
 
             document.getElementById('profile-name').innerText = data.name || "Игрок";
@@ -73,7 +75,7 @@ async function loadProfile() {
             return;
         }
 
-        // Если персонаж ЕСТЬ (значит он уже в игре)
+        // Если персонаж ЕСТЬ
         if(welcomeBlock) welcomeBlock.style.display = 'block';
         document.querySelector('.stats-grid').style.display = 'grid';
         document.querySelector('.profile-details').style.display = 'flex';
@@ -101,8 +103,8 @@ async function loadProfile() {
         }
 
         const avatarImg = document.getElementById('profile-avatar');
-        avatarImg.src = data.image ? data.image : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
-        avatarImg.onerror = function() { this.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>"; };
+        avatarImg.src = data.image ? data.image : defaultSvg;
+        avatarImg.onerror = function() { this.src = defaultSvg; };
 
         const bannerImg = document.getElementById('profile-banner');
         if (data.banner) {
@@ -116,41 +118,35 @@ async function loadProfile() {
     } catch (e) { console.error("Ошибка профиля", e); }
 }
 
+// --- ГЕНЕРАЦИЯ ССЫЛКИ ---
 async function joinGroup() {
     if (!tg) return;
     showAlert("Генерация ссылки...", "⏳", "Подождите");
+
     try {
         const res = await fetch(`/api/get_invite?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
         if (data.status === "ok") {
-            closeModal('modal-alert');
+            // Показываем окно с кликабельной ссылкой (на случай если Telegram заблокирует переход)
+            showAlert(
+                `Нажмите на ссылку ниже, чтобы войти в группу:\n\n<a href="${data.link}" target="_blank" style="color: #2dd4bf; font-weight: bold; text-decoration: underline;">ВОЙТИ В ГРУППУ</a>`,
+                "🔗",
+                "Вход в чат"
+            );
 
-            // Пытаемся открыть ссылку стандартным способом
-            if (tg.openTelegramLink) {
-                tg.openTelegramLink(data.link);
-            } else if (tg.openLink) {
-                tg.openLink(data.link);
-            }
-
-            // СТРАХОВКА: Показываем окно со ссылкой через 1 секунду.
-            // Если Telegram открыл группу, пользователь просто закроет Mini App и не увидит это окно.
-            // Если не открыл — он сможет скопировать ссылку.
+            // Пытаемся открыть автоматически
             setTimeout(() => {
-                showAlert(
-                    `Если группа не открылась автоматически, скопируйте эту ссылку и перейдите по ней вручную:\n\n<b>${data.link}</b>`,
-                    "🔗",
-                    "Ссылка на группу"
-                );
-            }, 1000);
+                if (tg.openTelegramLink) {
+                    tg.openTelegramLink(data.link);
+                }
+            }, 500);
 
         } else {
-            closeModal('modal-alert');
             showAlert(data.message, "❌", "Ошибка доступа");
         }
     } catch(e) {
-        closeModal('modal-alert');
-        showAlert("Ошибка сети.", "❌", "Ошибка");
+        showAlert("Ошибка сети. Проверьте интернет.", "❌", "Ошибка");
     }
 }
 
@@ -218,9 +214,10 @@ async function loadCharacters() {
 
 function renderCharacters(regions, admins, containerId, isForReg) {
     const container = document.getElementById(containerId);
+    if (!container) return;
     let html = "";
 
-    // РЕНДЕР АДМИНИСТРАЦИИ (СПИСОК СТОЛБИКОМ)
+    // РЕНДЕР АДМИНИСТРАЦИИ
     if (!isForReg && admins && admins.length > 0) {
         const rankOrder = { owner: 1, coowner: 2, headadmin: 3, admin: 4 };
         admins.sort((a, b) => (rankOrder[a.rank] || 99) - (rankOrder[b.rank] || 99));
@@ -234,23 +231,11 @@ function renderCharacters(regions, admins, containerId, isForReg) {
             let position = "Администратор";
             let title = "";
 
-            if (a.rank === "owner") {
-                cardClass = "owner-card-glow"; icon = "👑";
-                position = "Владелец"; title = "Основатель проекта";
-            }
-            else if (a.rank === "coowner") {
-                cardClass = "coowner-card-glow"; icon = "⭐️";
-                position = "Совладелец"; title = "Первый советник";
-            }
-            else if (a.rank === "headadmin") {
-                cardClass = "headadmin-card-glow"; icon = "⚜️";
-                position = "Главный администратор"; title = "Верховный страж";
-            }
+            if (a.rank === "owner") { cardClass = "owner-card-glow"; icon = "👑"; position = "Владелец"; title = "Основатель проекта"; }
+            else if (a.rank === "coowner") { cardClass = "coowner-card-glow"; icon = "⭐️"; position = "Совладелец"; title = "Первый советник"; }
+            else if (a.rank === "headadmin") { cardClass = "headadmin-card-glow"; icon = "⚜️"; position = "Главный администратор"; title = "Верховный страж"; }
 
-            let statusHtml = a.is_online
-                ? `<span style="color: #22c55e;">🟢 В сети</span>`
-                : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
-
+            let statusHtml = a.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
             let titleHtml = title ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px; font-size: 12px;">${title}</div>` : "";
 
             html += `
@@ -292,7 +277,9 @@ function renderCharacters(regions, admins, containerId, isForReg) {
 }
 
 function selectChar(charName) {
-    if (tg) tg.HapticFeedback.notificationOccurred('success');
+    if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {}
+    }
     selectedCharForReg = charName;
     document.getElementById('form-char-name').value = charName;
     closeSheets();
@@ -300,7 +287,9 @@ function selectChar(charName) {
 }
 
 const handleSearch = (inputId, containerId, isForReg) => {
-    document.getElementById(inputId).addEventListener('input', (e) => {
+    const input = document.getElementById(inputId);
+    if(!input) return;
+    input.addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
         if (!query) { loadCharacters(); return; }
 
@@ -332,7 +321,7 @@ function openUploadSheet(type) {
     openSheet('upload-image-sheet');
 }
 
-document.getElementById('file-input').addEventListener('change', (e) => {
+document.getElementById('file-input')?.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
         const url = URL.createObjectURL(file);
@@ -346,7 +335,7 @@ document.getElementById('file-input').addEventListener('change', (e) => {
 
 async function saveImage() {
     const fileInput = document.getElementById('file-input');
-    if (!fileInput.files.length) return;
+    if (!fileInput || !fileInput.files.length) return;
 
     const btn = document.getElementById('btn-save-image');
     const originalText = btn.innerText;
@@ -383,21 +372,26 @@ async function saveImage() {
 // --- НАВИГАЦИЯ ---
 document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', () => {
-        if (tg) tg.HapticFeedback.impactOccurred('light');
+        if (tg && tg.HapticFeedback) {
+            try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {}
+        }
         document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
         document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
         item.classList.add('active');
-        document.getElementById(item.getAttribute('data-target')).classList.add('active');
+        const targetId = item.getAttribute('data-target');
+        const targetEl = document.getElementById(targetId);
+        if(targetEl) targetEl.classList.add('active');
 
-        const target = item.getAttribute('data-target');
-        if (target === 'screen-shop') loadShop();
-        if (target === 'screen-chars' && allRegionsData.length === 0) loadCharacters();
+        if (targetId === 'screen-shop') loadShop();
+        if (targetId === 'screen-chars' && allRegionsData.length === 0) loadCharacters();
     });
 });
 
 // --- ШТОРКИ ---
 function openSheet(id) {
-    if (tg) tg.HapticFeedback.impactOccurred('medium');
+    if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.impactOccurred('medium'); } catch(e) {}
+    }
     document.getElementById(id).classList.add('active');
     document.getElementById('sheet-overlay').classList.add('active');
 }
@@ -405,20 +399,13 @@ function closeSheets() {
     document.querySelectorAll('.bottom-sheet').forEach(s => s.classList.remove('active'));
     document.getElementById('sheet-overlay').classList.remove('active');
 }
+
+// --- РЕГИСТРАЦИЯ И АНКЕТА ---
 function startRegistration() {
     selectedCharForReg = "";
     document.getElementById('form-char-name').value = "";
-    if (allRegionsData.length === 0) {
-        loadCharacters(); // Загружаем список персонажей
-    }
-    openSheet('select-char-sheet'); // Открываем выбор персонажа
-}
-// --- ФУНКЦИЯ ДЛЯ СТАРТА РЕГИСТРАЦИИ ---
-function startRegistration() {
-    selectedCharForReg = ""; // Сбрасываем выбранного персонажа
-    document.getElementById('form-char-name').value = "";
 
-    // Очищаем поля анкеты, чтобы человек заполнил заново
+    // Очищаем поля
     document.getElementById('form-age').value = "";
     document.getElementById('form-exp').value = "";
     document.getElementById('form-about').value = "";
@@ -426,11 +413,10 @@ function startRegistration() {
     document.getElementById('form-source').value = "";
     document.getElementById('form-activity').value = "";
 
-    if (allRegionsData.length === 0) {
-        loadCharacters(); // Подгружаем персонажей, если их нет
-    }
-    openSheet('select-char-sheet'); // Открываем шторку выбора персонажа
+    if (allRegionsData.length === 0) loadCharacters();
+    openSheet('select-char-sheet');
 }
+
 async function submitApplication() {
     if (!tg) return;
     if (!selectedCharForReg) return showAlert("Сначала выберите персонажа!", "⚠️", "Внимание");
@@ -456,11 +442,9 @@ async function submitApplication() {
     } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
 }
 
-if (isTelegram) loadProfile();
 // --- ЗАГРУЗКА ПРАВИЛ ---
 async function loadRules() {
     try {
-        // Добавляем метку времени, чтобы Telegram не кэшировал ответ
         const res = await fetch('/api/rules?t=' + Date.now());
         const data = await res.json();
         const container = document.getElementById('rules-content');
@@ -468,13 +452,27 @@ async function loadRules() {
             if (!data.rules || data.rules === "Правила пока не добавлены.") {
                 container.innerHTML = "Правила пока не добавлены.";
             } else {
-                // Заменяем переносы строк на теги <br>
                 container.innerHTML = data.rules.replace(/\n/g, '<br>');
             }
         }
     } catch(e) {
         console.error("Ошибка загрузки правил", e);
-        const container = document.getElementById('rules-content');
-        if(container) container.innerText = "Не удалось загрузить правила.";
     }
+}
+
+// --- БЕЗОПАСНАЯ ПРИВЯЗКА КНОПОК ---
+if (document.getElementById('btn-join-group')) {
+    document.getElementById('btn-join-group').onclick = joinGroup;
+}
+if (document.getElementById('btn-join-group-profile')) {
+    document.getElementById('btn-join-group-profile').onclick = joinGroup;
+}
+if (document.getElementById('btn-join-group-accepted')) {
+    document.getElementById('btn-join-group-accepted').onclick = joinGroup;
+}
+
+// Запуск при старте
+if (isTelegram) {
+    loadProfile();
+    loadRules();
 }

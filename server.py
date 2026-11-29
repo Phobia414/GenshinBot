@@ -17,7 +17,8 @@ from bot_instance import bot
 from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
 from db import (
     get_user, update_user, fetch_all, get_rep_progress,
-    get_taken_characters, save_application, get_trusted_admins, get_setting
+    get_taken_characters, save_application, get_trusted_admins,
+    get_setting
 )
 from helpers import get_reputation_bonuses, get_reputation_title, find_region_by_character
 from characters import REGIONS, get_characters_by_region, get_character_image
@@ -27,21 +28,11 @@ from aiogram.types import BufferedInputFile
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
 app = FastAPI()
-@app.get("/api/get_tg_image/{file_id}")
-async def get_tg_image(file_id: str):
-    try:
-        # Запрашиваем у Telegram путь к файлу
-        file = await bot.get_file(file_id)
-        # Собираем прямую ссылку и перенаправляем на неё браузер
-        return RedirectResponse(url=f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file.file_path}")
-    except Exception as e:
-        print(f"Ошибка загрузки фото из ТГ: {e}")
-        raise HTTPException(status_code=404)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
 # ⚠️ ВАЖНО: ID твоего чата (флуда)
-FLUD_CHAT_ID = -1003987325220  # <--- ЗАМЕНИТЕ НА ВАШ ID
+FLUD_CHAT_ID = -1003987325220  # <--- ЗАМЕНИТЕ НА ВАШ ID (если он другой)
 
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
@@ -77,6 +68,22 @@ def format_timestamp(ts):
     return datetime.fromtimestamp(ts).strftime('%d.%m.%Y')
 
 
+@app.get("/api/get_tg_image/{file_id}")
+async def get_tg_image(file_id: str):
+    try:
+        file = await bot.get_file(file_id)
+        return RedirectResponse(url=f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file.file_path}")
+    except Exception as e:
+        print(f"Ошибка загрузки фото из ТГ: {e}")
+        raise HTTPException(status_code=404)
+
+
+@app.get("/api/rules")
+async def get_rules_api():
+    rules = await get_setting("app_rules", "Правила пока не добавлены. Администрация скоро их обновит.")
+    return {"rules": rules}
+
+
 @app.get("/api/profile")
 async def get_profile(init_data: str):
     user_info = verify_telegram_data(init_data)
@@ -86,14 +93,12 @@ async def get_profile(init_data: str):
     app_data = await fetch_all("SELECT status FROM applications WHERE user_id = ? AND chat_id = 0", (user_id,))
     app_status = app_data[0]['status'] if app_data else "none"
 
-    # Если бот выдал ему ссылку и он зашел в группу, но статус завис - мы его чиним
+    user = await get_active_user_profile(user_id)
+
+    # ФИКС: Если у пользователя уже есть персонаж, принудительно ставим статус "accepted"
     user_check = await get_user(user_id, 0)
     if user_check and user_check.get("character_name") and app_status == 'pending':
         app_status = 'accepted'
-        from db import update_application_status
-        await update_application_status(user_id, 0, "accepted")
-
-    user = await get_active_user_profile(user_id)
 
     if not user or not user.get("character_name"):
         return {"status": "no_char", "name": user_info.get('first_name', 'Игрок'), "app_status": app_status}
@@ -106,9 +111,10 @@ async def get_profile(init_data: str):
     raw_avatar = user.get("web_avatar")
     raw_banner = user.get("web_banner")
 
-    # Если это file_id от Telegram (не http ссылка), то подменяем её на наш эндпоинт
-    char_image = raw_avatar if (raw_avatar and raw_avatar.startswith("http")) else (f"/api/get_tg_image/{raw_avatar}" if raw_avatar else get_character_image(user.get("character_name")))
-    banner_image = raw_banner if (raw_banner and raw_banner.startswith("http")) else (f"/api/get_tg_image/{raw_banner}" if raw_banner else get_character_image(user.get("character_name")))
+    char_image = raw_avatar if (raw_avatar and raw_avatar.startswith("http")) else (
+        f"/api/get_tg_image/{raw_avatar}" if raw_avatar else get_character_image(user.get("character_name")))
+    banner_image = raw_banner if (raw_banner and raw_banner.startswith("http")) else (
+        f"/api/get_tg_image/{raw_banner}" if raw_banner else get_character_image(user.get("character_name")))
 
     joined_date = format_timestamp(user.get("first_seen"))
 
@@ -133,7 +139,6 @@ async def get_invite(init_data: str):
     user_id = user_info['id']
 
     try:
-        # Проверяем, не в группе ли он уже
         member = await bot.get_chat_member(FLUD_CHAT_ID, user_id)
         if member.status in ['member', 'administrator', 'creator']:
             return {"status": "error", "message": "Вы уже находитесь в группе!"}
@@ -141,15 +146,12 @@ async def get_invite(init_data: str):
         pass
 
     try:
-        # ОДНОРАЗОВАЯ ССЫЛКА (member_limit=1)
-        link = await bot.create_chat_invite_link(
-            chat_id=FLUD_CHAT_ID,
-            member_limit=1
-        )
+        link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, member_limit=1)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
         print(f"Ошибка создания ссылки: {e}")
         return {"status": "error", "message": f"Ошибка Telegram: {str(e)}"}
+
 
 @app.get("/api/shop")
 async def get_shop(init_data: str):
@@ -287,11 +289,8 @@ async def get_characters(init_data: str):
     if not user_info: raise HTTPException(status_code=403)
     user = await get_active_user_profile(user_info['id'])
 
-    # ФИКС: Если пользователь еще не писал в чат, его chat_id = 0.
-    # В этом случае берем ID основного чата, чтобы подтянуть админов.
     chat_id = user.get("chat_id", 0) if user else 0
-    if chat_id == 0:
-        chat_id = FLUD_CHAT_ID
+    if chat_id == 0: chat_id = FLUD_CHAT_ID
 
     taken = await get_taken_characters(chat_id)
 
@@ -380,7 +379,8 @@ async def apply_form(data: ApplicationData):
     await update_user(user_id, chat_id, first_seen=int(time.time()))
 
     admins = await get_trusted_admins()
-    if not admins: admins = [OWNER_ID]
+    if OWNER_ID not in admins:
+        admins.append(OWNER_ID)
 
     text = (
         f"📥 <b>НОВАЯ АНКЕТА (Mini App)</b>\n\n"
@@ -400,29 +400,13 @@ async def apply_form(data: ApplicationData):
     b.button(text="✍️ Недочеты", callback_data=f"appr_comment_{user_id}_0")
     b.adjust(2, 1)
 
-    admins = await get_trusted_admins()
-    # Теперь мы проверяем, есть ли OWNER_ID в списке, и добавляем, если нет
-    if OWNER_ID not in admins:
-        admins.append(OWNER_ID)
-
     for admin in admins:
         try:
             await bot.send_message(admin, text, parse_mode="HTML", reply_markup=b.as_markup())
         except Exception as e:
-            # Теперь мы не скрываем ошибку, а пишем её в консоль!
             print(f"ОШИБКА ОТПРАВКИ АНКЕТЫ АДМИНУ {admin}: {e}")
 
     return {"status": "ok", "message": "Анкета отправлена!"}
 
-from db import get_setting
 
-@app.get("/api/rules")
-async def get_rules():
-    rules = await get_setting("app_rules", "Правила пока не добавлены.")
-    return {"rules": rules}
-
-@app.get("/api/rules")
-async def get_rules_api():
-    rules = await get_setting("app_rules", "Правила пока не добавлены. Администрация скоро их обновит.")
-    return {"rules": rules}
 app.mount("/", StaticFiles(directory="webapp", html=True), name="webapp")
