@@ -400,6 +400,24 @@ function startRegistration() {
     }
     openSheet('select-char-sheet'); // Открываем выбор персонажа
 }
+// --- ФУНКЦИЯ ДЛЯ СТАРТА РЕГИСТРАЦИИ ---
+function startRegistration() {
+    selectedCharForReg = ""; // Сбрасываем выбранного персонажа
+    document.getElementById('form-char-name').value = "";
+
+    // Очищаем поля анкеты, чтобы человек заполнил заново
+    document.getElementById('form-age').value = "";
+    document.getElementById('form-exp').value = "";
+    document.getElementById('form-about').value = "";
+    document.getElementById('form-tz').value = "";
+    document.getElementById('form-source').value = "";
+    document.getElementById('form-activity').value = "";
+
+    if (allRegionsData.length === 0) {
+        loadCharacters(); // Подгружаем персонажей, если их нет
+    }
+    openSheet('select-char-sheet'); // Открываем шторку выбора персонажа
+}
 async function submitApplication() {
     if (!tg) return;
     if (!selectedCharForReg) return showAlert("Сначала выберите персонажа!", "⚠️", "Внимание");

@@ -130,13 +130,28 @@ async def get_invite(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
 
+    user_id = user_info['id']
+
     try:
-        # Создаем ПРОСТО бессрочную ссылку без каких-либо лимитов
-        link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID)
-        return {"status": "ok", "link": link.invite_link}
+        # Проверяем, не в группе ли он уже
+        member = await bot.get_chat_member(FLUD_CHAT_ID, user_id)
+        if member.status in ['member', 'administrator', 'creator']:
+            return {"status": "error", "message": "Вы уже находитесь в группе!"}
+    except Exception:
+        pass
+
+    try:
+        # ЭКСПОРТИРУЕМ ОСНОВНУЮ ССЫЛКУ (она не истекает никогда, если её не сбросить в настройках группы)
+        link = await bot.export_chat_invite_link(chat_id=FLUD_CHAT_ID)
+        return {"status": "ok", "link": link}
     except Exception as e:
-        print(f"Ошибка создания ссылки: {e}")
-        return {"status": "error", "message": f"Ошибка Telegram: {str(e)}"}
+        print(f"Ошибка экспорта ссылки: {e}")
+        # Если основной ссылки нет, создаем новую
+        try:
+            link_obj = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID)
+            return {"status": "ok", "link": link_obj.invite_link}
+        except Exception as e2:
+            return {"status": "error", "message": f"Ошибка Telegram: {str(e2)}"}
 
 @app.get("/api/shop")
 async def get_shop(init_data: str):
