@@ -116,7 +116,7 @@ async function loadProfile() {
 // --- ГЕНЕРАЦИЯ ССЫЛКИ ---
 async function joinGroup() {
     if (!tg) return;
-    showAlert("Открываем ссылку...", "⏳", "Подождите");
+    showAlert("Генерация ссылки...", "⏳", "Подождите");
     try {
         const res = await fetch(`/api/get_invite?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
@@ -124,18 +124,20 @@ async function joinGroup() {
         if (data.status === "ok") {
             closeModal('modal-alert');
 
-            // Пытаемся открыть через WebApp API
-            if (tg.openTelegramLink) {
-                tg.openTelegramLink(data.link);
-            }
-            // Если не вышло, пробуем через openLink
-            else if (tg.openLink) {
+            // Пытаемся открыть ссылку
+            if (tg.openLink) {
                 tg.openLink(data.link);
-            }
-            // Если это обычный браузер (ПК)
-            else {
+            } else if (tg.openTelegramLink) {
+                tg.openTelegramLink(data.link);
+            } else {
                 window.open(data.link, '_blank');
             }
+
+            // Показываем модалку со ссылкой через секунду (на случай, если не открылось)
+            setTimeout(() => {
+                showAlert(`Если Telegram не открыл группу, скопируйте эту ссылку:\n\n${data.link}`, "🔗", "Ссылка на вход");
+            }, 1500);
+
         } else {
             closeModal('modal-alert');
             showAlert(data.message, "❌", "Ошибка доступа");

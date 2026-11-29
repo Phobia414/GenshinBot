@@ -304,11 +304,13 @@ async def cb_appr_accept(query: types.CallbackQuery):
     await query.message.edit_text(new_text, parse_mode="HTML")
 
     try:
-        await bot.send_message(user_id,
-                               f"🎉 <b>Поздравляем! Ваша анкета одобрена!</b>\n\n🔗 <b>Ссылка для вступления в группу:</b>\n{invite_link}\n\n<i>Как только вы зайдете в группу, бот попросит вас выбрать персонажа.</i>",
-                               parse_mode="HTML")
-    except Exception:
-        pass
+        # ОДНОРАЗОВАЯ ССЫЛКА для принятого пользователя
+        link = await bot.create_chat_invite_link(real_chat_id, member_limit=1)
+        invite_link = link.invite_link
+    except Exception as e:
+        await query.message.edit_text(f"{query.message.html_text}\n\n❌ <b>Ошибка создания ссылки:</b> {e}",
+                                      parse_mode="HTML")
+        return
 
 
 @dp.callback_query(F.data.startswith("appr_decline_"))

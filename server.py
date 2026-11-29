@@ -130,8 +130,26 @@ async def get_invite(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
 
-    # Просто отдаем постоянную ссылку, никаких генераций
-    return {"status": "ok", "link": PERMANENT_INVITE_LINK}
+    user_id = user_info['id']
+
+    try:
+        # Проверяем, не в группе ли он уже
+        member = await bot.get_chat_member(FLUD_CHAT_ID, user_id)
+        if member.status in ['member', 'administrator', 'creator']:
+            return {"status": "error", "message": "Вы уже находитесь в группе!"}
+    except Exception:
+        pass
+
+    try:
+        # ОДНОРАЗОВАЯ ССЫЛКА (member_limit=1)
+        link = await bot.create_chat_invite_link(
+            chat_id=FLUD_CHAT_ID,
+            member_limit=1
+        )
+        return {"status": "ok", "link": link.invite_link}
+    except Exception as e:
+        print(f"Ошибка создания ссылки: {e}")
+        return {"status": "error", "message": f"Ошибка Telegram: {str(e)}"}
 
 @app.get("/api/shop")
 async def get_shop(init_data: str):
