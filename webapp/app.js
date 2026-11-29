@@ -121,9 +121,12 @@ async function joinGroup() {
         const res = await fetch(`/api/get_invite?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
-        if (data.status === "ok") {
+                if (data.status === "ok") {
             closeModal('modal-alert');
-            if (tg.openLink) {
+            // ВАЖНО: Используем openTelegramLink для ссылок t.me
+            if (tg.openTelegramLink) {
+                tg.openTelegramLink(data.link);
+            } else if (tg.openLink) {
                 tg.openLink(data.link);
             } else {
                 window.open(data.link, '_blank');
@@ -389,18 +392,14 @@ function closeSheets() {
     document.querySelectorAll('.bottom-sheet').forEach(s => s.classList.remove('active'));
     document.getElementById('sheet-overlay').classList.remove('active');
 }
-
-document.getElementById('btn-start-reg').addEventListener('click', () => {
-    if (userData && userData.name) {
-        selectedCharForReg = userData.name;
-        document.getElementById('form-char-name').value = selectedCharForReg;
-        openSheet('reg-sheet');
-    } else {
-        if (allRegionsData.length === 0) loadCharacters();
-        openSheet('select-char-sheet');
+function startRegistration() {
+    selectedCharForReg = "";
+    document.getElementById('form-char-name').value = "";
+    if (allRegionsData.length === 0) {
+        loadCharacters(); // Загружаем список персонажей
     }
-});
-
+    openSheet('select-char-sheet'); // Открываем выбор персонажа
+}
 async function submitApplication() {
     if (!tg) return;
     if (!selectedCharForReg) return showAlert("Сначала выберите персонажа!", "⚠️", "Внимание");
