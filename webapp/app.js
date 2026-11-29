@@ -32,6 +32,9 @@ function showConfirm(desc, onYes) {
 async function loadProfile() {
     if (!isTelegram) return;
     try {
+        const res = await fetch(`/api/profile?init_data=${encodeURIComponent(tg.initData)}`);
+        const data = await res.json();
+
         const regBlock = document.getElementById('reg-block');
         const pendingBlock = document.getElementById('pending-block');
         const welcomeBlock = document.getElementById('welcome-block');
@@ -39,32 +42,26 @@ async function loadProfile() {
         const rejectedBlock = document.getElementById('rejected-block');
 
         // Сначала скрываем все блоки
-        [regBlock, pendingBlock, welcomeBlock, acceptedBlock, rejectedBlock].forEach(el => el.style.display = 'none');
+        [regBlock, pendingBlock, welcomeBlock, acceptedBlock, rejectedBlock].forEach(el => {
+            if (el) el.style.display = 'none';
+        });
 
-        // Логика отображения
-        if (data.status === "ok") {
-            // Если персонаж уже выбран
-            welcomeBlock.style.display = 'block';
-        } else if (data.app_status === 'accepted') {
-            // Если анкету приняли, но персонаж еще не выбран
-            acceptedBlock.style.display = 'block';
-        } else if (data.app_status === 'pending') {
-            // На рассмотрении
-            pendingBlock.style.display = 'block';
-        } else if (data.app_status === 'rejected') {
-            // Отклонена
-            rejectedBlock.style.display = 'block';
-        } else {
-            // Нужно зарегистрироваться
-            regBlock.style.display = 'block';
-        }
-
-        const defaultSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
-
+        // Если персонаж не выбран
         if (data.status === "no_char") {
+            if (data.app_status === 'accepted') {
+                if(acceptedBlock) acceptedBlock.style.display = 'block';
+            } else if (data.app_status === 'pending') {
+                if(pendingBlock) pendingBlock.style.display = 'block';
+            } else if (data.app_status === 'rejected') {
+                if(rejectedBlock) rejectedBlock.style.display = 'block';
+            } else {
+                if(regBlock) regBlock.style.display = 'block'; // <--- ВОЗВРАЩАЕМ ПЛАШКУ РЕГИСТРАЦИИ
+            }
+
             document.getElementById('profile-name').innerText = data.name || "Игрок";
             document.getElementById('profile-status').innerText = "Вы еще не выбрали героя";
 
+            const defaultSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
             document.getElementById('profile-avatar').src = defaultSvg;
             document.getElementById('profile-banner').style.backgroundImage = "linear-gradient(145deg, #0f2823, #050f0c)";
 
@@ -73,6 +70,8 @@ async function loadProfile() {
             return;
         }
 
+        // Если персонаж ЕСТЬ (значит он уже в игре)
+        if(welcomeBlock) welcomeBlock.style.display = 'block';
         document.querySelector('.stats-grid').style.display = 'grid';
         document.querySelector('.profile-details').style.display = 'flex';
 
@@ -83,7 +82,6 @@ async function loadProfile() {
         let repTitle = data.rep_title ? `★ ${data.rep_title}` : "";
         document.getElementById('profile-status').innerText = `${statusText} ${repTitle}`;
 
-        // Защита от null (выводим 0, если данных нет)
         document.getElementById('profile-balance').innerText = (data.balance || 0).toLocaleString();
         document.getElementById('profile-rep').innerText = `${data.rep_level || 0} ур.`;
         document.getElementById('profile-msgs').innerText = (data.messages_count || 0).toLocaleString();
@@ -99,10 +97,9 @@ async function loadProfile() {
             warnBlock.style.display = 'none';
         }
 
-                // Если картинка сломана или пустая - ставим заглушку
         const avatarImg = document.getElementById('profile-avatar');
-        avatarImg.src = data.image ? data.image : defaultSvg;
-        avatarImg.onerror = function() { this.src = defaultSvg; };
+        avatarImg.src = data.image ? data.image : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+        avatarImg.onerror = function() { this.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>"; };
 
         const bannerImg = document.getElementById('profile-banner');
         if (data.banner) {
@@ -126,8 +123,11 @@ async function joinGroup() {
 
         if (data.status === "ok") {
             closeModal('modal-alert');
-            if (tg.openLink) tg.openLink(data.link);
-            else setTimeout(() => tg.openTelegramLink(data.link), 300);
+            if (tg.openLink) {
+                tg.openLink(data.link);
+            } else {
+                window.open(data.link, '_blank');
+            }
         } else {
             closeModal('modal-alert');
             showAlert(data.message, "❌", "Ошибка доступа");
@@ -137,10 +137,6 @@ async function joinGroup() {
         showAlert("Ошибка сети.", "❌", "Ошибка");
     }
 }
-
-document.getElementById('btn-join-group').onclick = joinGroup;
-document.getElementById('btn-join-group-profile').onclick = joinGroup;
-document.getElementById('btn-join-group-accepted').onclick = joinGroup;
 
 // --- МАГАЗИН ---
 async function loadShop() {

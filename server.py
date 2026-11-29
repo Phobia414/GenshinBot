@@ -130,29 +130,13 @@ async def get_invite(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
 
-    user_id = user_info['id']
-
     try:
-        # Проверяем, не в группе ли он уже
-        member = await bot.get_chat_member(FLUD_CHAT_ID, user_id)
-        if member.status in ['member', 'administrator', 'creator']:
-            return {"status": "error", "message": "Вы уже находитесь в группе!"}
-    except Exception:
-        pass
-
-    try:
-        bot_member = await bot.get_chat_member(FLUD_CHAT_ID, bot.id)
-        if bot_member.status not in ['administrator', 'creator'] or not getattr(bot_member, 'can_invite_users', False):
-            return {"status": "error",
-                    "message": "Боту не хватает прав. Сделайте бота админом с правом 'Приглашать по ссылке'."}
-
-        # Создаем БЕССРОЧНУЮ и БЕЗЛИМИТНУЮ ссылку (без member_limit и expire_date)
+        # Создаем ПРОСТО бессрочную ссылку без каких-либо лимитов
         link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
         print(f"Ошибка создания ссылки: {e}")
         return {"status": "error", "message": f"Ошибка Telegram: {str(e)}"}
-
 
 @app.get("/api/shop")
 async def get_shop(init_data: str):

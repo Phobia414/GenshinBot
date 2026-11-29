@@ -294,7 +294,7 @@ async def cb_appr_accept(query: types.CallbackQuery):
         return
 
     try:
-        # Создаем БЕССРОЧНУЮ ссылку
+        # Без member_limit и expire_date
         link = await bot.create_chat_invite_link(real_chat_id)
         invite_link = link.invite_link
     except Exception as e:
