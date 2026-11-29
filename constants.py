@@ -270,6 +270,7 @@ PLAYER_COMMANDS = {
         ("/trust / /untrust", "Доверить анкеты участнику/админу"),
         ("/giveall", "Выдать деньги всем"),
         ("/fixdb"),
+        ("/setrules"),
     ]},
 }
 
