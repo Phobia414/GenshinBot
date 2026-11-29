@@ -12,7 +12,7 @@ from bot_instance import bot, dp
 from callbacks import MenuCB, RegionCB, CharCB
 from config import CREATOR_USERNAME, PRICE_ROLE_CHANGE
 from db import get_user, update_user, is_character_taken, get_taken_characters, get_local_setting, get_application, \
-    update_application_status, fetch_all, get_setting, get_rep_level, get_rep_progress, update_resin, \
+    update_application_status, fetch_all, get_setting, get_rep_level, get_rep_progress, \
     RESIN_MAX, get_total_bonuses
 from characters import REGIONS, get_character_image, CHARACTERS
 from constants import DIV, PLACEHOLDER_IMAGES, WARN_LIMIT, REP_PER_MESSAGE, REP_PER_BOARD_TASK, REP_PER_DUNGEON, \
