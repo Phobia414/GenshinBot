@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from typing import Optional
 
 from bot_instance import bot
-from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
+from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR, PERMANENT_INVITE_LINK
 from db import (
     get_user, update_user, fetch_all, get_rep_progress,
     get_taken_characters, save_application, get_trusted_admins, get_setting
@@ -130,30 +130,8 @@ async def get_invite(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
 
-    try:
-        # Создаем ссылку на 7 дней, без ограничений по входам
-        link_obj = await bot.create_chat_invite_link(
-            chat_id=FLUD_CHAT_ID,
-            expire_date=int(time.time()) + 86400 * 7,
-            member_limit=0
-        )
-        return {"status": "ok", "link": link_obj.invite_link}
-    except Exception as e:
-        print(f"Ошибка создания ссылки: {e}")
-        return {"status": "error", "message": f"Ошибка Telegram: {str(e)}"}
-
-    try:
-        # ЭКСПОРТИРУЕМ ОСНОВНУЮ ССЫЛКУ (она не истекает никогда, если её не сбросить в настройках группы)
-        link = await bot.export_chat_invite_link(chat_id=FLUD_CHAT_ID)
-        return {"status": "ok", "link": link}
-    except Exception as e:
-        print(f"Ошибка экспорта ссылки: {e}")
-        # Если основной ссылки нет, создаем новую
-        try:
-            link_obj = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID)
-            return {"status": "ok", "link": link_obj.invite_link}
-        except Exception as e2:
-            return {"status": "error", "message": f"Ошибка Telegram: {str(e2)}"}
+    # Просто отдаем постоянную ссылку, никаких генераций
+    return {"status": "ok", "link": PERMANENT_INVITE_LINK}
 
 @app.get("/api/shop")
 async def get_shop(init_data: str):

@@ -7,7 +7,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 import time
 
 from bot_instance import bot, dp
-from config import OWNER_ID
+from config import OWNER_ID, PERMANENT_INVITE_LINK
 from constants import DIV
 from db import get_user, update_user, get_application, update_application_status, get_taken_characters, save_application, get_trusted_admins
 from characters import CHARACTERS
@@ -293,18 +293,8 @@ async def cb_appr_accept(query: types.CallbackQuery):
         await query.answer("❌ Вы не являетесь админом этой группы.", show_alert=True)
         return
 
-    try:
-        # Создаем ссылку на 7 дней, без ограничений
-        link_obj = await bot.create_chat_invite_link(
-            chat_id=real_chat_id,
-            expire_date=int(time.time()) + 86400 * 7,
-            member_limit=0
-        )
-        invite_link = link_obj.invite_link
-    except Exception as e:
-        await query.message.edit_text(f"{query.message.html_text}\n\n❌ <b>Ошибка создания ссылки:</b> {e}",
-                                      parse_mode="HTML")
-        return
+    # ФИКС: Просто берем постоянную ссылку
+    invite_link = PERMANENT_INVITE_LINK
 
     # Обновляем статус в группе И в Mini App (0)
     await update_application_status(user_id, chat_id, "accepted")

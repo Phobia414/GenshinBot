@@ -116,19 +116,25 @@ async function loadProfile() {
 // --- ГЕНЕРАЦИЯ ССЫЛКИ ---
 async function joinGroup() {
     if (!tg) return;
-    showAlert("Генерация ссылки...", "⏳", "Подождите");
+    showAlert("Открываем ссылку...", "⏳", "Подождите");
     try {
         const res = await fetch(`/api/get_invite?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
 
-                       if (data.status === "ok") {
+        if (data.status === "ok") {
             closeModal('modal-alert');
+
+            // Пытаемся открыть через WebApp API
             if (tg.openTelegramLink) {
                 tg.openTelegramLink(data.link);
-            } else if (tg.openLink) {
+            }
+            // Если не вышло, пробуем через openLink
+            else if (tg.openLink) {
                 tg.openLink(data.link);
-            } else {
-                window.location.href = data.link;
+            }
+            // Если это обычный браузер (ПК)
+            else {
+                window.open(data.link, '_blank');
             }
         } else {
             closeModal('modal-alert');
