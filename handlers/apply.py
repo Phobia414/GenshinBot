@@ -299,6 +299,7 @@ async def cb_appr_accept(query: types.CallbackQuery):
         return
 
     await update_application_status(user_id, chat_id, "accepted")
+    await update_application_status(user_id, 0, "accepted")
 
     # Меняем текст в чате того админа, который нажал
     new_text = f"{query.message.html_text}\n\n✅ <b>СТАТУС: ПРИНЯТ (Админ: {query.from_user.first_name})</b>"

@@ -409,48 +409,96 @@ async def on_chat_member_update(event: types.ChatMemberUpdated):
                     pass
                 await update_chat_list(event.chat.id)
 
-        elif is_new:
-            user = await get_user(affected_user.id, event.chat.id)
-            if user and user["character_name"]:
-                await asyncio.sleep(1)
-                await update_user_tag(bot, event.chat.id, affected_user.id, user)
 
-            sub_enabled = await get_setting("sub_enabled", "0")
-            if sub_enabled == "1":
-                if not user or user.get("sub_passed") == 0:
-                    await send_sub_message(event, affected_user.id, event.chat.id)
-                    return
+        elif is_new:
+
+            user = await get_user(affected_user.id, event.chat.id)
+
+            # Проверяем анкету в группе, если нет - ищем в ЛС (от Mini App)
 
             app = await get_application(affected_user.id, event.chat.id)
+
+            if not app:
+                app = await get_application(affected_user.id, 0)
+
             if app and app['status'] == 'accepted':
-                # ДУБЛИРОВАНИЕ АНКЕТЫ В ЧАТ
+
+                # Публикуем анкету в чат
+
                 app_text = (
+
                     f"🎉 <b>У нас новенький! Встречайте!</b>\n\n"
-                    f"🎭 <b>Роль:</b> Будет выбрана\n\n"
-                    f"📖 <b>Опыт:</b> {esc(app['experience'])}\n"
-                    f"🌟 <b>О себе:</b> {esc(app['about'])}\n"
-                    f"🕒 <b>Часовой пояс:</b> {esc(app['timezone'])}\n"
-                    f"⚠️ <b>Триггеры:</b> {esc(app['triggers'])}\n"
-                    f"⚡ <b>Активность:</b> {esc(app['activity'])}\n"
-                    f"📢 <b>Откуда узнал(а):</b> {esc(app.get('source', 'Не указан'))}"
+
+                    f"🎭 <b>Роль:</b> {esc(user['character_name']) if user and user.get('character_name') else 'Будет выбрана'}\n\n"
+
+                    f"📖 <b>Опыт:</b> {esc(app.get('experience', 'Не указан'))}\n"
+
+                    f"🌟 <b>О себе:</b> {esc(app.get('about', 'Не указано'))}\n"
+
+                    f"🕒 <b>Часовой пояс:</b> {esc(app.get('timezone', 'Не указан'))}\n"
+
+                    f"⚡ <b>Активность:</b> {esc(app.get('activity', 'Не указана'))}"
+
                 )
+
                 await bot.send_message(event.chat.id, app_text, parse_mode="HTML")
 
-                mention = f'<a href="tg://user?id={affected_user.id}">{esc(affected_user.first_name)}</a>'
-                await bot.send_message(
-                    event.chat.id,
-                    f"🎉 {mention}, твоя анкета одобрена!\n\nПожалуйста, выбери регион, откуда твой персонаж:",
-                    reply_markup=regions_kb(affected_user.id), parse_mode="HTML"
-                )
-                await update_application_status(affected_user.id, event.chat.id, 'waiting_char')
-            else:
-                if not user or not user["character_name"]:
+                # Если персонаж УЖЕ ВЫБРАН (через Mini App) — не показываем клавиатуру
+
+                if user and user.get("character_name"):
+
                     mention = f'<a href="tg://user?id={affected_user.id}">{esc(affected_user.first_name)}</a>'
+
                     await bot.send_message(
+
                         event.chat.id,
-                        f"👋 {mention}, добро пожаловать в Тейват!\n\nВыбери регион, откуда родом твой герой:",
-                        reply_markup=regions_kb(affected_user.id), parse_mode="HTML"
+
+                        f"🎉 {mention}, добро пожаловать! Твой персонаж <b>{esc(user['character_name'])}</b> уже выбран в Mini App.",
+
+                        parse_mode="HTML"
+
                     )
+
+                    await update_application_status(affected_user.id, event.chat.id, 'joined')
+
+                else:
+
+                    mention = f'<a href="tg://user?id={affected_user.id}">{esc(affected_user.first_name)}</a>'
+
+                    await bot.send_message(
+
+                        event.chat.id,
+
+                        f"🎉 {mention}, твоя анкета одобрена!\n\nПожалуйста, выбери регион, откуда твой персонаж:",
+
+                        reply_markup=regions_kb(affected_user.id), parse_mode="HTML"
+
+                    )
+
+                    await update_application_status(affected_user.id, event.chat.id, 'waiting_char')
+
+            else:
+
+                # Если анкеты нет вообще, но персонаж есть
+
+                if user and user["character_name"]:
+                    await asyncio.sleep(1)
+
+                    await update_user_tag(bot, event.chat.id, affected_user.id, user)
+
+                    return
+
+                mention = f'<a href="tg://user?id={affected_user.id}">{esc(affected_user.first_name)}</a>'
+
+                await bot.send_message(
+
+                    event.chat.id,
+
+                    f"👋 {mention}, добро пожаловать!\n\nВыбери регион, откуда родом твой герой:",
+
+                    reply_markup=regions_kb(affected_user.id), parse_mode="HTML"
+
+                )
     except Exception as e:
         print(f"ChatMemberUpdate error: {e}")
 

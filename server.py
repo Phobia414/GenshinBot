@@ -122,11 +122,24 @@ async def get_profile(init_data: str):
 async def get_invite(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
+
+    user_id = user_info['id']
+
+    try:
+        # Проверяем, не находится ли он уже в группе
+        member = await bot.get_chat_member(FLUD_CHAT_ID, user_id)
+        if member.status in ['member', 'administrator', 'creator']:
+            return {"status": "error", "message": "Вы уже находитесь в группе!"}
+    except Exception:
+        pass  # Если бот не может проверить, идем дальше
+
     try:
         bot_member = await bot.get_chat_member(FLUD_CHAT_ID, bot.id)
         if bot_member.status not in ['administrator', 'creator'] or not getattr(bot_member, 'can_invite_users', False):
             return {"status": "error",
                     "message": "Боту не хватает прав. Дайте боту право 'Приглашать по ссылке' в настройках группы."}
+
+        # Генерируем новую ссылку (членство = 1)
         link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, member_limit=1)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
@@ -383,11 +396,17 @@ async def apply_form(data: ApplicationData):
     b.button(text="✍️ Недочеты", callback_data=AdminAppCB(action="flaws", user_id=user_id).pack())
     b.adjust(2, 1)
 
+    admins = await get_trusted_admins()
+    # Теперь мы проверяем, есть ли OWNER_ID в списке, и добавляем, если нет
+    if OWNER_ID not in admins:
+        admins.append(OWNER_ID)
+
     for admin in admins:
         try:
             await bot.send_message(admin, text, parse_mode="HTML", reply_markup=b.as_markup())
-        except:
-            pass
+        except Exception as e:
+            # Теперь мы не скрываем ошибку, а пишем её в консоль!
+            print(f"ОШИБКА ОТПРАВКИ АНКЕТЫ АДМИНУ {admin}: {e}")
 
     return {"status": "ok", "message": "Анкета отправлена!"}
 

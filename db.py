@@ -1,7 +1,7 @@
 import aiosqlite
 import asyncio
 import json
-from config import DB_PATH
+from config import DB_PATH, OWNER_ID
 from datetime import datetime, timezone
 
 
@@ -672,16 +672,19 @@ async def add_trusted_admin(user_id: int):
 async def remove_trusted_admin(user_id: int):
     await execute("DELETE FROM trusted_admins WHERE user_id = ?", (user_id,))
 
-
 async def get_trusted_admins():
     rows = await fetch_all("SELECT user_id FROM trusted_admins")
     users = [r['user_id'] for r in rows]
 
-    # Берем ТОЛЬКО владельца, совладельца и главного админа
+    # Берем владельца, совладельца и главного админа из базы
     rank_rows = await fetch_all("SELECT user_id FROM users WHERE admin_rank IN ('owner', 'coowner', 'headadmin')")
     for r in rank_rows:
         if r['user_id'] not in users:
             users.append(r['user_id'])
+
+    # ПРИНУДИТЕЛЬНО добавляем владельца из конфига, чтобы он всегда получал анкеты
+    if OWNER_ID not in users:
+        users.append(OWNER_ID)
 
     return users
 
