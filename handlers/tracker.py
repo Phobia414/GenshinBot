@@ -14,7 +14,7 @@ from bot_instance import bot, dp
 from config import ANTISPAM_SECONDS, DB_PATH, OWNER_ID
 from constants import (
     INTERACTIONS, INGREDIENT_DROP_CHANCE, REP_PER_MESSAGE,
-    REP_PER_BOARD_TASK, DIV, PLACEHOLDER_IMAGES, QUIZ_REWARD, TASKS
+    REP_PER_BOARD_TASK, DIV, PLACEHOLDER_IMAGES, QUIZ_REWARD
 )
 from db import (
     get_user, update_user, increment_user_field,
@@ -25,7 +25,7 @@ from db import (
 from callbacks import ConfirmCB
 from helpers import (
     esc, _mention, extract_target, resolve_user_id,
-    _gain_rep, get_progress, get_reputation_bonuses, inject_user,
+    _gain_rep, get_reputation_bonuses, inject_user,
     get_ranks_config, get_placeholder_image
 )
 from state import _inter_cooldown
@@ -324,7 +324,6 @@ async def track_text(message: types.Message, user: dict, chat_id: int):
         await increment_user_field(message.from_user.id, chat_id, "replies_count", 1)
         await increment_user_field(message.from_user.id, chat_id, "board_reps", 1)
 
-    await check_board_auto(message)
 
 
 # ================== ЗАЩИТА ОТ МЕДИА-СПАМА ==================
@@ -367,7 +366,6 @@ async def track_sticker(message: types.Message, user: dict, chat_id: int):
     await increment_user_field(message.from_user.id, chat_id, "stickers_count", 1)
     await increment_user_field(message.from_user.id, chat_id, "board_sts", 1)
     await update_user(message.from_user.id, chat_id, last_msg_time=now)
-    await check_board_auto(message)
 
 
 @dp.message(StateFilter(None), F.photo)

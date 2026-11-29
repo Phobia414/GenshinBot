@@ -15,11 +15,9 @@ from bot_instance import bot, dp
 from config import OWNER_ID, SENTRY_DSN, QUIZ_CHAT_ID
 from db import (
     init_db, init_settings_db, load_custom_data_to_state, get_setting, init_known_groups_db,
-    init_gacha_db, init_gacha_images_db, load_gacha_images,
-    get_world_boss, set_world_boss, get_guild_boss, set_guild_boss, get_known_groups,
+    init_gacha_db, init_gacha_images_db, load_gacha_images, get_known_groups,
     fetch_all, execute, update_user
 )
-from bosses import WORLD_BOSSES, BOSS_ROTATION_DAY, BOSS_ROTATION_HOUR
 from state import (
     _cb_cooldown, _cmd_cooldown, _propose_cooldown, _duel_cooldown,
     _boss_cooldown, _inter_cooldown, _call_cooldown
@@ -307,18 +305,6 @@ async def main():
 
     log.info("✅ База данных инициализирована")
 
-    groups = await get_known_groups()
-    groups.append(0)
-
-    for chat_id in groups:
-        wb = await get_world_boss(chat_id)
-        if not wb or not wb["boss_name"]:
-            boss_name = random.choice(list(WORLD_BOSSES.keys()))
-            boss = WORLD_BOSSES[boss_name]
-            now_ts = int(datetime.now(timezone.utc).timestamp())
-            await set_world_boss(chat_id, boss_name, boss["hp"], now_ts)
-            await set_guild_boss(chat_id, boss_name, boss["hp"], now_ts)
-
     await restore_chat_lists()
 
     now = datetime.now(timezone.utc)
@@ -334,9 +320,6 @@ async def main():
     await set_bot_commands()
 
     scheduler = AsyncIOScheduler(timezone="Europe/Moscow")
-
-    scheduler.add_job(rotate_bosses, CronTrigger(day_of_week="sat", hour=BOSS_ROTATION_HOUR, minute=0),
-                      id="boss_rotation", misfire_grace_time=3600)
 
     scheduler.add_job(cleanup_cooldowns, IntervalTrigger(hours=1), id="cleanup_cooldowns")
     scheduler.add_job(send_quiz_question, CronTrigger(minute=0), id="hourly_quiz", misfire_grace_time=300)

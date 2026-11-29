@@ -104,7 +104,7 @@ async def cb_adventurers(query, callback_data, user, chat_id):
         f"─ [ 🏛 ГИЛЬДИЯ ИСКАТЕЛЕЙ ] ─\n\n"
         f"🍃 Добро пожаловать,\n"
         f"<b>{esc(user_display_name(user))}</b>!\n\n"
-        f"Выбери направление:"
+        f"Здесь ты можешь посмотреть свою репутацию."
     )
     image = await get_section_image("adventurers", chat_id=chat_id)
     await edit_or_send(query, text, adventurers_kb(query.from_user.id), image_url=image)

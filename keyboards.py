@@ -19,7 +19,6 @@ from db import RESIN_COST_DUNGEON, RECIPES, INGREDIENTS
 def main_menu_kb(uid):
     b = InlineKeyboardBuilder()
     b.button(text="⊱ 👤 Профиль ⊰", callback_data=MenuCB(action="profile", owner_id=uid))
-    b.button(text="⊱ 🏛 Гильдия искателей ⊰", callback_data=MenuCB(action="adventurers", owner_id=uid))
     b.button(text="⊱ 💕 Отношения ⊰", callback_data=MenuCB(action="relations", owner_id=uid))
     b.button(text="⊱ 🏆 Топы ⊰", callback_data=MenuCB(action="tops", owner_id=uid))
     b.button(text="⊱ 📖 Списки ⊰", callback_data=MenuCB(action="lists", owner_id=uid))
@@ -65,23 +64,6 @@ def characters_kb(uid, region_key, taken):
     b.button(text="⊱ ‹ К регионам ⊰", callback_data=MenuCB(action="regions", owner_id=uid))
     b.adjust(2)
     return b.as_markup()
-
-def board_kb(uid, user, tasks, accepted, claimed):
-    from helpers import get_progress
-    b = InlineKeyboardBuilder()
-    for t_id in tasks:
-        t = TASKS[t_id]
-        if t_id in claimed:
-            b.button(text=f"✅ {t['text']} · получено", callback_data=TaskCB(task_id=t_id, owner_id=uid))
-        elif t_id in accepted:
-            progress = get_progress(user, t["cat"])
-            b.button(text=f"⏳ {t['text']} · {progress}/{t['need']}", callback_data=TaskCB(task_id=t_id, owner_id=uid))
-        else:
-            b.button(text=f"📌 Принять · {t['text']}", callback_data=TaskCB(task_id=t_id, owner_id=uid))
-    b.button(text="⊱ ‹ Назад ⊰", callback_data=MenuCB(action="adventurers", owner_id=uid))
-    b.adjust(1)
-    return b.as_markup()
-
 
 def shop_kb(uid, discount=0):
     def p(x):
@@ -138,81 +120,6 @@ def gifts_kb(uid):
     b.adjust(1)
     return b.as_markup()
 
-def guild_menu_kb(uid, has_guild, is_owner):
-    b = InlineKeyboardBuilder()
-    if has_guild:
-        b.button(text="⊱ ℹ О гильдии ⊰", callback_data=GuildCB(action="info", owner_id=uid))
-        b.button(text="⊱ 👥 Состав ⊰", callback_data=GuildCB(action="members", owner_id=uid))
-        b.button(text="⊱ 💰 Казна ⊰", callback_data=GuildCB(action="treasury", owner_id=uid))
-        b.button(text="⊱ 🐉 Босс гильдии ⊰", callback_data=GuildCB(action="boss", owner_id=uid))
-        if is_owner:
-            b.button(text="⊱ ⚙ Управление ⊰", callback_data=GuildCB(action="manage", owner_id=uid))
-        b.button(text="⊱ 🚪 Выйти из гильдии ⊰", callback_data=GuildCB(action="leave", owner_id=uid))
-    else:
-        b.button(text="⊱ ➕ Создать гильдию · 700 ⊰", callback_data=GuildCB(action="create", owner_id=uid))
-        b.button(text="⊱ 📜 Список гильдий ⊰", callback_data=GuildCB(action="list", owner_id=uid))
-
-    b.button(text="⊱ 🏆 Топ сильнейших ⊰", callback_data="guild_top")
-    b.button(text="⊱ ‹ Назад ⊰", callback_data=MenuCB(action="adventurers", owner_id=uid))
-    b.adjust(1)
-    return b.as_markup()
-
-def guild_list_kb(uid, guilds):
-    b = InlineKeyboardBuilder()
-    for g in guilds:
-        b.button(text=f"⊱ 🏰 {g['name']} · 💰 {g['treasury']} ⊰", callback_data=GuildCB(action="join", owner_id=uid, guild_id=g["guild_id"]))
-    b.button(text="⊱ ‹ Назад ⊰", callback_data=MenuCB(action="guild", owner_id=uid))
-    b.adjust(1)
-    return b.as_markup()
-
-def guild_manage_kb(uid):
-    b = InlineKeyboardBuilder()
-    b.button(text="⊱ 📝 Изменить описание ⊰", callback_data="guild_edit_desc")
-    b.button(text="⊱ 🖼 Изменить фото ⊰", callback_data="guild_edit_photo")
-    b.button(text="⊱ 🛒 Магазин Гильдии ⊰", callback_data="guild_shop")
-    b.button(text="⊱ ⚒ Крафт Баффов ⊰", callback_data="guild_craft")
-    b.button(text="⊱ ‹ Назад ⊰", callback_data=MenuCB(action="guild", owner_id=uid))
-    b.adjust(1)
-    return b.as_markup()
-
-def guild_shop_kb(uid):
-    b = InlineKeyboardBuilder()
-    b.button(text="⊱ 🛒 +5 слотов (5000) ⊰", callback_data="gshop_buy_slots")
-    b.button(text="⊱ 🎁 Сундук 5★ арта (3000) ⊰", callback_data="gshop_buy_chest")
-    b.button(text="⊱ ‹ Назад ⊰", callback_data="guild_manage_back")
-    b.adjust(1)
-    return b.as_markup()
-
-def guild_members_kb(uid, members, is_owner):
-    b = InlineKeyboardBuilder()
-    for m in members:
-        role = "👑" if m['guild_rank'] == "Лидер" else ("⚔️" if m['guild_rank'] == "Офицер" else "👤")
-        b.button(text=f"⊱ {role} {m['character_name'] or 'Игрок'} ⊰", callback_data=f"gmem_view_{m['user_id']}")
-    b.button(text="⊱ ‹ Назад ⊰", callback_data=MenuCB(action="guild", owner_id=uid))
-    b.adjust(1)
-    return b.as_markup()
-
-def guild_member_manage_kb(uid, target_id, is_owner, target_rank):
-    b = InlineKeyboardBuilder()
-    if is_owner and target_rank != "Лидер":
-        b.button(text="⊱ ⚔️ Назначить Офицером ⊰", callback_data=f"gmem_promote_{target_id}")
-    if is_owner and target_rank == "Офицер":
-        b.button(text="⊱ 👤 Снять Офицера ⊰", callback_data=f"gmem_demote_{target_id}")
-    if target_rank != "Лидер":
-        b.button(text="⊱ ❌ Исключить ⊰", callback_data=f"gmem_kick_{target_id}")
-    b.button(text="⊱ ‹ Назад к составу ⊰", callback_data="gmem_back")
-    b.adjust(1)
-    return b.as_markup()
-
-def guild_craft_kb(uid):
-    b = InlineKeyboardBuilder()
-    b.button(text="⊱ 🎭 Смена персонажа для всех ⊰", callback_data="gcraft_do_char")
-    b.button(text="⊱ 😴 Рест для всех ⊰", callback_data="gcraft_do_rest")
-    b.button(text="⊱ 🧹 Чистка для всех ⊰", callback_data="gcraft_do_clean")
-    b.button(text="⊱ ‹ Назад ⊰", callback_data="guild_manage_back")
-    b.adjust(1)
-    return b.as_markup()
-
 def fun_menu_kb(uid):
     b = InlineKeyboardBuilder()
     b.button(text="⊱ ⚔ Дуэль ⊰", callback_data=FunCB(action="duel_help", owner_id=uid))
@@ -225,7 +132,6 @@ def tops_kb(uid):
     b.button(text="⊱ 💰 По балансу ⊰", callback_data=TopCB(action="balance", owner_id=uid))
     b.button(text="⊱ 💬 По сообщениям ⊰", callback_data=TopCB(action="messages", owner_id=uid))
     b.button(text="⊱ 🎖 По репутации ⊰", callback_data=TopCB(action="reputation", owner_id=uid))
-    b.button(text="⊱ 🏰 По гильдиям ⊰", callback_data=TopCB(action="guilds", owner_id=uid))
     b.button(text="⊱ ‹ Назад в меню ⊰", callback_data=MenuCB(action="menu", owner_id=uid))
     b.adjust(1)
     return b.as_markup()
@@ -237,48 +143,11 @@ def reputation_kb(uid):
     b.adjust(1)
     return b.as_markup()
 
-def dungeons_kb(uid):
-    b = InlineKeyboardBuilder()
-    for key, d in DUNGEONS.items():
-        b.button(text=f"⊱ {d['name']} · {RESIN_COST_DUNGEON}💧 ⊰", callback_data=DungeonCB(action="enter", dungeon=key, owner_id=uid))
-    b.button(text="⊱ ‹ Назад ⊰", callback_data=MenuCB(action="adventurers", owner_id=uid))
-    b.adjust(1)
-    return b.as_markup()
-
-def artifacts_menu_kb(uid, has):
-    b = InlineKeyboardBuilder()
-    if has:
-        b.button(text="⊱ 🎒 Инвентарь ⊰", callback_data=ArtCB(action="inventory", owner_id=uid))
-    b.button(text="⊱ ⚔ В подземелья ⊰", callback_data=MenuCB(action="dungeons", owner_id=uid))
-    b.button(text="⊱ ‹ Назад ⊰", callback_data=MenuCB(action="adventurers", owner_id=uid))
-    b.adjust(1)
-    return b.as_markup()
-
-def inventory_kb(uid, arts):
-    b = InlineKeyboardBuilder()
-    for a in arts:
-        b.button(text=f"⊱ {a['name']} · +{a['bonus_value']}% ⊰", callback_data=ArtifactCB(action="view", art_id=a["artifact_id"], owner_id=uid))
-    b.button(text="⊱ ‹ Назад ⊰", callback_data=MenuCB(action="artifacts", owner_id=uid))
-    b.adjust(1)
-    return b.as_markup()
-
-def artifact_view_kb(uid, art_id, equipped):
-    b = InlineKeyboardBuilder()
-    if equipped:
-        b.button(text="⊱ ⏏ Снять ⊰", callback_data=ArtifactCB(action="unequip", art_id=art_id, owner_id=uid))
-    else:
-        b.button(text="⊱ ⬆ Экипировать ⊰", callback_data=ArtifactCB(action="equip", art_id=art_id, owner_id=uid))
-    b.button(text="⊱ 💰 Продать ⊰", callback_data=ArtifactCB(action="sell", art_id=art_id, owner_id=uid))
-    b.button(text="⊱ ‹ К инвентарю ⊰", callback_data=ArtCB(action="inventory", owner_id=uid))
-    b.adjust(2, 1)
-    return b.as_markup()
-
 def commands_cats_kb(uid, is_chat_admin=False):
     b = InlineKeyboardBuilder()
     b.button(text="⊱ 🎮 Основные ⊰", callback_data=CmdCatCB(cat="main", owner_id=uid))
     b.button(text="⊱ 🎭 Взаимодействия ⊰", callback_data=CmdCatCB(cat="interactions", owner_id=uid))
     b.button(text="⊱ 💕 Отношения ⊰", callback_data=CmdCatCB(cat="relations", owner_id=uid))
-    b.button(text="⊱ 🏰 Гильдия ⊰", callback_data=CmdCatCB(cat="guild", owner_id=uid))
     b.button(text="⊱ ⚔ Дуэль ⊰", callback_data=CmdCatCB(cat="duel", owner_id=uid))
     b.button(text="⊱ 📢 Позывной ⊰", callback_data=CmdCatCB(cat="call", owner_id=uid))
 

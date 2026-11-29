@@ -3,10 +3,6 @@ from . import start
 from . import chat_list
 from . import tracker
 from . import menu
-from . import board
-from . import dungeons
-from . import bosses_h
-from . import guild
 from . import relations
 from . import fun
 from . import tops
