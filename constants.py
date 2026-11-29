@@ -153,8 +153,6 @@ DUNGEONS = {
     "theater": {"name": "🎭 Обветшалый театр", "reward_min": 300, "reward_max": 500, "artifact_set": "Воспоминания о древесных снах"},
 }
 
-INGREDIENT_DROP_CHANCE = 0.05
-
 INTERACTIONS = {
     "погладить": {"emoji": "💆", "verb_m": "погладил", "verb_f": "погладила"},
     "обнять": {"emoji": "🤗", "verb_m": "обнял", "verb_f": "обняла"},

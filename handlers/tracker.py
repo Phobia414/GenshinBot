@@ -13,7 +13,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from bot_instance import bot, dp
 from config import ANTISPAM_SECONDS, DB_PATH, OWNER_ID
 from constants import (
-    INTERACTIONS, INGREDIENT_DROP_CHANCE, REP_PER_MESSAGE,
+    INTERACTIONS, REP_PER_MESSAGE,
     REP_PER_BOARD_TASK, DIV, PLACEHOLDER_IMAGES, QUIZ_REWARD
 )
 from db import (
@@ -314,9 +314,6 @@ async def track_text(message: types.Message, user: dict, chat_id: int):
 
     await update_user(message.from_user.id, chat_id, last_msg_time=now)
     await _gain_rep(message.from_user.id, chat_id, REP_PER_MESSAGE, message.from_user.first_name)
-
-    if random.random() < INGREDIENT_DROP_CHANCE:
-        await add_ingredient(message.from_user.id, chat_id, random.choice(list(INGREDIENTS.keys())))
 
     if message.reply_to_message:
         await increment_user_field(message.from_user.id, chat_id, "replies_count", 1)
