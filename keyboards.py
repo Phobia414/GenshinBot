@@ -28,18 +28,6 @@ def main_menu_kb(uid):
     b.adjust(1)
     return b.as_markup()
 
-def adventurers_kb(uid):
-    b = InlineKeyboardBuilder()
-    b.button(text="⊱ ⚔ Подземелья ⊰", callback_data=MenuCB(action="dungeons", owner_id=uid))
-    b.button(text="⊱ 📋 Доска занятости ⊰", callback_data=MenuCB(action="board", owner_id=uid))
-    b.button(text="⊱ 🎒 Артефакты ⊰", callback_data=MenuCB(action="artifacts", owner_id=uid))
-    b.button(text="⊱ 🐉 Мировые боссы ⊰", callback_data=MenuCB(action="world_boss", owner_id=uid))
-    b.button(text="⊱ 🏰 Гильдии ⊰", callback_data=MenuCB(action="guild", owner_id=uid))
-    b.button(text="⊱ 🎖 Репутация ⊰", callback_data=MenuCB(action="reputation", owner_id=uid))
-    b.button(text="⊱ ‹ Назад в меню ⊰", callback_data=MenuCB(action="menu", owner_id=uid))
-    b.adjust(1)
-    return b.as_markup()
-
 def lists_kb(uid):
     b = InlineKeyboardBuilder()
     b.button(text="⊱ 📜 Команды ⊰", callback_data=ListsCB(action="commands", owner_id=uid))

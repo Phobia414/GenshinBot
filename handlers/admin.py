@@ -650,34 +650,6 @@ async def cmd_addresin(message: types.Message):
     await message.answer(f"✅ Смола: {nr}/{RESIN_MAX}", reply_markup=back_kb(message.from_user.id))
 
 
-@dp.message(Command("addgems"))
-async def cmd_addgems(message: types.Message):
-    if message.from_user.id != OWNER_ID:
-        await message.answer("❌ Только владелец")
-        return
-    chat_id = message.chat.id
-    parts = message.text.split()
-    if len(parts) < 2 or not parts[1].isdigit():
-        await message.answer("Используй: `/addgems <сумма>` (ответом на сообщение) или `/addgems <сумма> @user`")
-        return
-
-    amount = int(parts[1])
-
-    if message.reply_to_message:
-        target_id = message.reply_to_message.from_user.id
-    elif len(parts) > 2:
-        target_id = await resolve_user_id(parts[2])
-        if not target_id:
-            await message.answer("❌ Игрок не найден.")
-            return
-    else:
-        target_id = message.from_user.id
-
-    await update_primogems(target_id, chat_id, amount)
-    await message.answer(f"✅ Выдано **{amount}** примогемов игроку <code>{target_id}</code>!", parse_mode="HTML",
-                         reply_markup=back_kb(message.from_user.id))
-
-
 @dp.message(Command("delguild"))
 async def cmd_delguild(message: types.Message):
     if message.from_user.id != OWNER_ID: return
@@ -945,3 +917,38 @@ async def cmd_check_warns(message: types.Message):
         lines.append(f"... и еще {len(warns) - 10} записей.")
 
     await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=back_kb(message.from_user.id))
+
+
+@dp.message(Command("giveall"))
+async def cmd_giveall(message: types.Message):
+    if message.from_user.id != OWNER_ID:
+        return await message.answer("❌ Только владелец.")
+
+    parts = message.text.split()
+    if len(parts) < 2 or not parts[1].isdigit():
+        return await message.answer("Используй: <code>/giveall 5000</code>", parse_mode="HTML")
+
+    amount = int(parts[1])
+    chat_id = message.chat.id
+
+    # Обновляем баланс всем, у кого есть персонаж
+    await execute(
+        "UPDATE users SET balance = IFNULL(balance, 0) + ? WHERE chat_id = ? AND character_name IS NOT NULL AND character_name != ''",
+        (amount, chat_id)
+    )
+
+    await message.answer(f"💰 <b>Всем участникам выдано по {amount} монет!</b>", parse_mode="HTML")
+
+
+@dp.message(Command("setrules"))
+async def cmd_setrules(message: types.Message):
+    if message.from_user.id != OWNER_ID:
+        return await message.answer("❌ Только владелец.")
+
+    text = message.text.replace("/setrules", "").strip()
+    if not text:
+        return await message.answer("Напиши текст правил после команды.")
+
+    from db import set_setting
+    await set_setting("app_rules", text)
+    await message.answer("✅ Правила для Mini App обновлены!")

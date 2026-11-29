@@ -189,7 +189,9 @@ async def init_db():
             "gacha_pity_5 INTEGER DEFAULT 0",
             "gacha_guaranteed_5 INTEGER DEFAULT 0", "gacha_lost_50_50 INTEGER DEFAULT 0",
             "sub_passed INTEGER DEFAULT 0", "admin_rank TEXT DEFAULT 'Игрок'",
-            "admin_since INTEGER DEFAULT 0" # <-- ДОБАВЛЕНО ДЛЯ ДАТЫ ПОСТА
+            "admin_since INTEGER DEFAULT 0"
+            "web_avatar TEXT DEFAULT ''",
+            "web_banner TEXT DEFAULT ''"
         ]
         for col in missing_columns:
             try:
@@ -355,109 +357,6 @@ async def get_custom_names(group_id):
     rows = await fetch_all("SELECT default_name, custom_name FROM custom_names WHERE group_id = ?", (group_id,))
     return {r['default_name']: r['custom_name'] for r in rows}
 
-
-# ================= ГИЛЬДИИ =================
-async def get_guild(guild_id):
-    g = await fetch_one("SELECT * FROM guilds WHERE guild_id = ?", (guild_id,))
-    if g:
-        new_level = max(1, min(20, (g['treasury'] // 15000) + 1))
-        base_slots = 5
-        if new_level >= 15:
-            base_slots = 20
-        elif new_level >= 10:
-            base_slots = 15
-        elif new_level >= 5:
-            base_slots = 10
-        bonus_slots = g.get('bonus_slots', 0) or 0
-        new_max_members = base_slots + bonus_slots
-
-        current_level = g.get('level', 1)
-        current_max = g.get('max_members', 5)
-
-        final_level = max(new_level, current_level)
-        final_max = max(new_max_members, current_max)
-
-        if final_level > current_level or final_max > current_max:
-            await execute("UPDATE guilds SET level = ?, max_members = ? WHERE guild_id = ?",
-                          (final_level, final_max, guild_id))
-            g['level'] = final_level
-            g['max_members'] = final_max
-    return g
-
-
-async def get_guild_by_name(name, chat_id):
-    return await fetch_one("SELECT * FROM guilds WHERE name = ? AND chat_id = ?", (name, chat_id))
-
-
-async def create_guild(name, owner_id, owner_name, chat_id):
-    now = int(datetime.now(timezone.utc).timestamp())
-    return await execute("INSERT INTO guilds (chat_id, name, owner_id, owner_name, created_at) VALUES (?, ?, ?, ?, ?)",
-                         (chat_id, name, owner_id, owner_name, now))
-
-
-async def update_guild(guild_id, **kwargs):
-    if not kwargs: return
-    fields = ", ".join(f"{k} = ?" for k in kwargs.keys())
-    values = list(kwargs.values()) + [guild_id]
-    await execute(f"UPDATE guilds SET {fields} WHERE guild_id = ?", values)
-
-
-async def get_all_guilds(chat_id, limit=20):
-    return await fetch_all(
-        "SELECT g.*, (SELECT COUNT(*) FROM users WHERE guild_id = g.guild_id AND chat_id = g.chat_id) as members FROM guilds g WHERE g.chat_id = ? ORDER BY g.level DESC, g.treasury DESC LIMIT ?",
-        (chat_id, limit))
-
-
-async def get_guild_members(guild_id):
-    return await fetch_all(
-        "SELECT user_id, character_name, guild_rank, guild_contribution FROM users WHERE guild_id = ? ORDER BY guild_contribution DESC",
-        (guild_id,))
-
-
-async def get_guild_craft_stats(guild_id):
-    row = await fetch_one(
-        "SELECT SUM(msgs) as m, SUM(stickers) as s, SUM(replies) as r, SUM(photos) as p, SUM(bosses) as b FROM guild_member_stats WHERE guild_id = ?",
-        (guild_id,))
-    if not row or row['m'] is None: return {"m": 0, "s": 0, "r": 0, "p": 0, "b": 0}
-    return row
-
-
-# ================= АРТЕФАКТЫ =================
-async def add_artifact(user_id, chat_id, slot, rarity, bonus_type, bonus_value, name):
-    return await execute(
-        "INSERT INTO artifacts (user_id, chat_id, slot, rarity, bonus_type, bonus_value, name) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (user_id, chat_id, slot, rarity, bonus_type, bonus_value, name))
-
-
-async def get_artifact(artifact_id):
-    return await fetch_one("SELECT * FROM artifacts WHERE artifact_id = ?", (artifact_id,))
-
-
-async def get_user_artifacts(user_id, chat_id):
-    return await fetch_all("SELECT * FROM artifacts WHERE user_id = ? AND chat_id = ? ORDER BY slot, rarity DESC",
-                           (user_id, chat_id))
-
-
-async def delete_artifact(artifact_id):
-    await execute("DELETE FROM artifacts WHERE artifact_id = ?", (artifact_id,))
-
-
-async def get_total_bonuses(user_id, chat_id):
-    user = await get_user(user_id, chat_id)
-    if not user: return 0, 0
-    earn, drop = 0, 0
-    for field in ["equip_flower", "equip_plume", "equip_sands", "equip_goblet"]:
-        art_id = user.get(field, 0) or 0
-        if art_id:
-            art = await get_artifact(art_id)
-            if art:
-                if art["bonus_type"] == "earn":
-                    earn += art["bonus_value"]
-                elif art["bonus_type"] == "drop":
-                    drop += art["bonus_value"]
-    return earn, drop
-
-
 # ================= ВАРНЫ И РЕПУТАЦИЯ =================
 async def add_warn(user_id, chat_id, amount=1):
     user = await get_user(user_id, chat_id)
@@ -536,124 +435,6 @@ async def add_reputation(user_id, chat_id, amount=1):
     new_rep = (user["reputation"] or 0) + amount
     await update_user(user_id, chat_id, reputation=new_rep)
     return new_rep
-
-
-# ================= СМОЛА =================
-RESIN_MAX = 160
-RESIN_REGEN_SECONDS = 480
-RESIN_COST_DUNGEON = 40
-
-
-async def update_resin(user_id, chat_id):
-    user = await get_user(user_id, chat_id)
-    if not user: return 0
-    now = int(datetime.now(timezone.utc).timestamp())
-    last = user["last_resin_update"] or now
-    current = user["resin"] if user["resin"] is not None else RESIN_MAX
-    if current >= RESIN_MAX:
-        await update_user(user_id, chat_id, resin=RESIN_MAX, last_resin_update=now)
-        return RESIN_MAX
-    elapsed = now - last
-    gained = elapsed // RESIN_REGEN_SECONDS
-    if gained > 0:
-        new_resin = min(RESIN_MAX, current + gained)
-        new_last = last + gained * RESIN_REGEN_SECONDS
-        await update_user(user_id, chat_id, resin=new_resin, last_resin_update=new_last)
-        return new_resin
-    return current
-
-
-# ================= ЕДА =================
-INGREDIENTS = {
-    "apple": {"name": "🍎 Яблоко", "emoji": "🍎"}, "mushroom": {"name": "🍄 Гриб", "emoji": "🍄"},
-    "fish": {"name": "🐟 Рыба", "emoji": "🐟"}, "meat": {"name": "🥩 Мясо", "emoji": "🥩"},
-    "wheat": {"name": "🌾 Пшеница", "emoji": "🌾"}, "honey": {"name": "🍯 Мёд", "emoji": "🍯"},
-}
-RECIPES = {
-    "soup": {"name": "🍲 Похлёбка", "need": {"mushroom": 2, "meat": 1}, "buff_value": 10, "duration": 3600},
-    "steamed_fish": {"name": "🐟 Рыба на пару", "need": {"fish": 2, "wheat": 1}, "buff_value": 15, "duration": 3600},
-    "steak": {"name": "🍖 Стейк", "need": {"meat": 2, "wheat": 1}, "buff_value": 20, "duration": 3600},
-    "honey_pie": {"name": "🍰 Медовый пирог", "need": {"wheat": 2, "honey": 1}, "buff_value": 25, "duration": 3600},
-    "apple_pie": {"name": "🍎 Яблочный пирог", "need": {"apple": 3, "honey": 1}, "buff_value": 30, "duration": 3600},
-}
-
-
-async def add_ingredient(user_id, chat_id, ing_key):
-    user = await get_user(user_id, chat_id)
-    if not user: return
-    field = f"ing_{ing_key}"
-    await update_user(user_id, chat_id, **{field: (user.get(field, 0) or 0) + 1})
-
-
-async def get_ingredients(user_id, chat_id):
-    user = await get_user(user_id, chat_id)
-    if not user: return {}
-    return {key: (user.get(f"ing_{key}", 0) or 0) for key in INGREDIENTS.keys()}
-
-
-async def use_ingredients(user_id, chat_id, need):
-    user = await get_user(user_id, chat_id)
-    if not user: return False
-    for key, amount in need.items():
-        if (user.get(f"ing_{key}", 0) or 0) < amount: return False
-    updates = {}
-    for key, amount in need.items():
-        updates[f"ing_{key}"] = (user.get(f"ing_{key}", 0) or 0) - amount
-    await update_user(user_id, chat_id, **updates)
-    return True
-
-
-async def set_food_buff(user_id, chat_id, name, value, duration):
-    until = int(datetime.now(timezone.utc).timestamp()) + duration
-    await update_user(user_id, chat_id, food_buff_name=name, food_buff_value=value, food_buff_until=until)
-
-
-async def get_food_buff(user_id, chat_id):
-    user = await get_user(user_id, chat_id)
-    if not user: return "", 0
-    now = int(datetime.now(timezone.utc).timestamp())
-    until = user.get("food_buff_until", 0) or 0
-    if until > now: return user.get("food_buff_name", "") or "", user.get("food_buff_value", 0) or 0
-    if until > 0: await update_user(user_id, chat_id, food_buff_name="", food_buff_value=0, food_buff_until=0)
-    return "", 0
-
-
-# ================= БОССЫ =================
-async def get_world_boss(chat_id):
-    return await fetch_one("SELECT * FROM world_boss WHERE chat_id = ?", (chat_id,))
-
-
-async def set_world_boss(chat_id, boss_name, hp, week_start):
-    await execute(
-        "INSERT OR REPLACE INTO world_boss (chat_id, boss_name, current_hp, max_hp, week_start) VALUES (?, ?, ?, ?, ?)",
-        (chat_id, boss_name, hp, hp, week_start))
-
-
-async def damage_world_boss(chat_id, amount):
-    wb = await get_world_boss(chat_id)
-    if not wb: return 0
-    new_hp = max(0, wb["current_hp"] - amount)
-    await execute("UPDATE world_boss SET current_hp = ? WHERE chat_id = ?", (new_hp, chat_id))
-    return new_hp
-
-
-async def get_guild_boss(chat_id):
-    return await fetch_one("SELECT * FROM guild_boss WHERE chat_id = ?", (chat_id,))
-
-
-async def set_guild_boss(chat_id, boss_name, hp, week_start):
-    await execute(
-        "INSERT OR REPLACE INTO guild_boss (chat_id, boss_name, current_hp, max_hp, week_start) VALUES (?, ?, ?, ?, ?)",
-        (chat_id, boss_name, hp, hp, week_start))
-
-
-async def damage_guild_boss(chat_id, amount):
-    gb = await get_guild_boss(chat_id)
-    if not gb: return 0
-    new_hp = max(0, gb["current_hp"] - amount)
-    await execute("UPDATE guild_boss SET current_hp = ? WHERE chat_id = ?", (new_hp, chat_id))
-    return new_hp
-
 
 # ================= ЗАЩИТА И НАСТРОЙКИ =================
 async def add_protected_user(user_id, chat_id, owner_id):
@@ -896,10 +677,13 @@ async def get_trusted_admins():
     rows = await fetch_all("SELECT user_id FROM trusted_admins")
     users = [r['user_id'] for r in rows]
 
-    rank_rows = await fetch_all("SELECT user_id FROM users WHERE admin_rank != 'Игрок' AND admin_rank != ''")
+    # Берем ТОЛЬКО владельца, совладельца и главного админа
+    rank_rows = await fetch_all("SELECT user_id FROM users WHERE admin_rank IN ('owner', 'coowner', 'headadmin')")
     for r in rank_rows:
         if r['user_id'] not in users:
             users.append(r['user_id'])
+
+    return users
 
     return users
 async def reset_user_applications(user_id):

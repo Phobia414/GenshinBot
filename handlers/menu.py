@@ -85,10 +85,8 @@ async def cb_profile(query, callback_data, user, chat_id):
         f"─ [ 🖼 ПРОФИЛЬ ] ─\n\n"
         f"🍃 {name}\n\n"
         f"💰 Баланс: <b>{user['balance']}</b>\n\n"
-        f"💧 Смола: <b>{resin} / {RESIN_MAX}</b>\n\n"
         f"🎖️ Репутация: <b>{rep_title}</b>\n\n"
         f"{partner_line}\n\n"
-        f"{guild_line}"
     )
 
     # ВОЗВРАЩЕНО: подстановка картинки персонажа, если нет кастомной

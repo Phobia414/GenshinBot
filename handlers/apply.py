@@ -250,19 +250,16 @@ async def process_source(message: types.Message, state: FSMContext):
         b.button(text="💬 Связаться", url=f"tg://user?id={message.from_user.id}")
         b.adjust(2, 1)
 
-        try:
-            admins = await bot.get_chat_administrators(data["target_chat_id"])
-            for admin in admins:
-                if not admin.user.is_bot:
-                    try:
-                        await bot.send_message(admin.user.id, text, reply_markup=b.as_markup(), parse_mode="HTML")
-                    except Exception:
-                        pass
-        except Exception as e:
+        # ИСПОЛЬЗУЕМ ТОЛЬКО ДОВЕРЕННЫХ АДМИНОВ (владелец, совлд, гл.админ, и те, кого добавили через /trust)
+        admins = await get_trusted_admins()
+        if OWNER_ID not in admins:
+            admins.append(OWNER_ID)
+
+        for admin_id in admins:
             try:
-                await bot.send_message(OWNER_ID, text, reply_markup=b.as_markup(), parse_mode="HTML")
-            except:
-                pass
+                await bot.send_message(admin_id, text, reply_markup=b.as_markup(), parse_mode="HTML")
+            except Exception as e:
+                print(f"Не удалось отправить анкету админу {admin_id}: {e}")
 
     except Exception as e:
         print(f"Ошибка при отправке анкеты: {e}")

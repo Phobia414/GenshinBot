@@ -67,7 +67,6 @@ async def set_bot_commands():
         BotCommand(command="setmoney", description="[Админ] Установить баланс"),
         BotCommand(command="addrep", description="[Админ] Начислить репутацию"),
         BotCommand(command="addresin", description="[Админ] Выдать смолу"),
-        BotCommand(command="addgems", description="[Админ] Выдать примогемы"),
         BotCommand(command="warn", description="[Админ] Выдать предупреждение"),
         BotCommand(command="unwarn", description="[Админ] Снять предупреждение"),
         BotCommand(command="mute", description="[Админ] Мут"),
@@ -170,7 +169,7 @@ async def send_quiz_question():
                 f"🧠 **ЕЖЕЧАСНАЯ ВИКТОРИНА!**\n\n"
                 f"Сложность: **{title}**\n\n"
                 f"❓ Вопрос: {q_data['q']}\n\n"
-                f"💰 Награда: {coins} монет и **{primo} Примогемов** 💎!\n"
+                f"💰 Награда: {coins} монет!\n\n"
                 f"⚡ Кто первый ответит в чат, тот и заберет награду!"
             )
             b = InlineKeyboardBuilder()

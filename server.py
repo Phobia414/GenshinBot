@@ -376,5 +376,11 @@ async def apply_form(data: ApplicationData):
 
     return {"status": "ok", "message": "Анкета отправлена!"}
 
+from db import get_setting
+
+@app.get("/api/rules")
+async def get_rules():
+    rules = await get_setting("app_rules", "Правила пока не добавлены.")
+    return {"rules": rules}
 
 app.mount("/", StaticFiles(directory="webapp", html=True), name="webapp")

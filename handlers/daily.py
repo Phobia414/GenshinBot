@@ -30,7 +30,7 @@ async def cmd_daily(message: types.Message):
 
     text = (
         f"🎁 [ ЕЖЕДНЕВНАЯ НАГРАДА ]\n{DIV}\n\n"
-        f"Ты получил 80 Примогемов 💎!\n\n"
-        f"Заходи завтра!"
+        f"Ты получил нихуя (Рофл от владельца, скоро будет сделано)!\n\n"
+        f"Заходи завтра! Чтобы снова получить нихуя"
     )
     await message.answer(text, parse_mode="Markdown", reply_markup=back_kb(message.from_user.id))

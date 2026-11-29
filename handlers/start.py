@@ -163,6 +163,12 @@ async def cb_character(query: types.CallbackQuery, callback_data: CharCB):
         return
 
     await update_user(query.from_user.id, chat_id, character_name=name, char_change_paid=0)
+    # Обновление имени партнера при смене персонажа
+    if user.get("partner_id"):
+        partner = await get_user(user["partner_id"], chat_id)
+        if partner:
+            await update_user(user["partner_id"], chat_id, partner_name=name)
+            await update_user(query.from_user.id, chat_id, partner_name=partner["character_name"])
     await update_chat_list(chat_id)
 
     chat = query.message.chat
@@ -322,10 +328,8 @@ async def cb_profile(query, callback_data, user, chat_id):
         f"🍃 {name}\n"
         f"{admin_rank_text}\n"
         f"💰 Баланс: <b>{user['balance']}</b>\n"
-        f"💧 Смола: <b>{resin} / {RESIN_MAX}</b>\n\n"
         f"🎖️ Репутация: <b>{rep_title}</b>\n\n"
         f"{partner_line}\n\n"
-        f"{guild_line}"
     )
 
     fallback = get_character_image(user["character_name"]) if user["character_name"] else None
