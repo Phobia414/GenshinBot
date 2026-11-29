@@ -13,7 +13,7 @@ from config import DB_PATH
 from constants import DIV, PLACEHOLDER_IMAGES, DEFAULT_ADMIN_RANKS
 from db import (
     get_user, create_user, get_rep_level, get_local_setting,
-    update_user, increment_user_field, get_guild, get_taken_characters,
+    update_user, increment_user_field, get_taken_characters,
     add_reputation, get_setting, set_setting
 )
 from characters import REGIONS, get_character_region
