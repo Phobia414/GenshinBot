@@ -11,7 +11,7 @@ from constants import DIV, WARN_LIMIT, REP_PER_MESSAGE, REP_PER_BOARD_TASK, REP_
 from db import get_user, update_user, get_rep_level, get_rep_progress, get_local_setting
 from helpers import esc, user_display_name, find_region_by_character, get_reputation_bonuses, get_reputation_title, \
     edit_or_send, _ensure_user, get_section_image, inject_user, format_text
-from keyboards import main_menu_kb, profile_kb, adventurers_kb, reputation_kb, regions_kb, back_kb
+from keyboards import main_menu_kb, profile_kb, reputation_kb, regions_kb, back_kb
 from characters import get_character_image, REGIONS
 from handlers.chat_list import update_chat_list
 from aiogram.types import FSInputFile
