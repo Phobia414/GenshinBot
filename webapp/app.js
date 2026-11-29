@@ -13,7 +13,10 @@ function openLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url,
 function showAlert(desc, icon = 'ℹ️', title = 'Уведомление') {
     document.getElementById('modal-alert-icon').innerText = icon;
     document.getElementById('modal-alert-title').innerText = title;
-    document.getElementById('modal-alert-desc').innerText = desc;
+
+    // Меняем на innerHTML, чтобы ссылки и жирный текст работали
+    document.getElementById('modal-alert-desc').innerHTML = desc.replace(/\n/g, '<br>');
+
     document.getElementById('modal-alert').classList.add('active');
     if (tg) tg.HapticFeedback.notificationOccurred(icon === '✅' ? 'success' : 'warning');
 }
@@ -123,12 +126,24 @@ async function joinGroup() {
         if (data.status === "ok") {
             closeModal('modal-alert');
 
-            // ВАЖНО: Для ссылок t.me нужен именно openTelegramLink!
+            // Пытаемся открыть ссылку стандартным способом
             if (tg.openTelegramLink) {
                 tg.openTelegramLink(data.link);
-            } else {
-                window.open(data.link, '_blank');
+            } else if (tg.openLink) {
+                tg.openLink(data.link);
             }
+
+            // СТРАХОВКА: Показываем окно со ссылкой через 1 секунду.
+            // Если Telegram открыл группу, пользователь просто закроет Mini App и не увидит это окно.
+            // Если не открыл — он сможет скопировать ссылку.
+            setTimeout(() => {
+                showAlert(
+                    `Если группа не открылась автоматически, скопируйте эту ссылку и перейдите по ней вручную:\n\n<b>${data.link}</b>`,
+                    "🔗",
+                    "Ссылка на группу"
+                );
+            }, 1000);
+
         } else {
             closeModal('modal-alert');
             showAlert(data.message, "❌", "Ошибка доступа");
