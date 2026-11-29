@@ -149,8 +149,8 @@ async def get_invite(init_data: str):
 
         # Генерируем новую ссылку (членство = 1)
         # Убираем member_limit, чтобы ссылка не сгорала, если человек нажмет дважды
-        expire_date = int(time.time()) + 3600  # Ссылка живет 1 час
-        link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, expire_date=expire_date)
+        # Убираем member_limit=1, чтобы ссылка не сгорала, если на нее нажмут дважды
+        link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, expire_date=int(time.time()) + 86400 * 30)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
         print(f"Ошибка создания ссылки: {e}")
@@ -401,9 +401,9 @@ async def apply_form(data: ApplicationData):
     )
 
     b = InlineKeyboardBuilder()
-    b.button(text="✅ Принять", callback_data=AdminAppCB(action="accept", user_id=user_id).pack())
-    b.button(text="❌ Отклонить", callback_data=AdminAppCB(action="reject", user_id=user_id).pack())
-    b.button(text="✍️ Недочеты", callback_data=AdminAppCB(action="flaws", user_id=user_id).pack())
+    b.button(text="✅ Принять", callback_data=f"appr_accept_{user_id}_0")
+    b.button(text="❌ Отклонить", callback_data=f"appr_decline_{user_id}_0")
+    b.button(text="✍️ Недочеты", callback_data=f"appr_comment_{user_id}_0")
     b.adjust(2, 1)
 
     admins = await get_trusted_admins()

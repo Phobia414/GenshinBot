@@ -286,56 +286,29 @@ async def cb_appr_accept(query: types.CallbackQuery):
     parts = query.data.replace("appr_accept_", "").split("_")
     user_id, chat_id = int(parts[0]), int(parts[1])
 
-    # ФИКС: Если анкета пришла из Mini App (chat_id = 0), берем ID твоего основного чата
-    real_chat_id = chat_id if chat_id != 0 else -1003987325220  # <--- УКАЖИ СВОЙ FLUD_CHAT_ID
+    # Если анкета из Mini App (chat_id=0), берем ID твоего чата
+    real_chat_id = chat_id if chat_id != 0 else -1003987325220  # <--- УБЕДИСЬ, ЧТО ЭТО ТВОЙ ID ЧАТА!
 
     if not await is_admin_of_chat(query.from_user.id, real_chat_id):
         await query.answer("❌ Вы не являетесь админом этой группы.", show_alert=True)
         return
 
     try:
-        expire_date = int(time.time()) + 86400
-        link = await bot.create_chat_invite_link(real_chat_id, member_limit=1, expire_date=expire_date)
+        # Ссылка без ограничения входов, живет 30 дней
+        expire_date = int(time.time()) + 86400 * 30
+        link = await bot.create_chat_invite_link(real_chat_id, expire_date=expire_date)
         invite_link = link.invite_link
     except Exception as e:
         await query.message.edit_text(f"{query.message.html_text}\n\n❌ <b>Ошибка создания ссылки:</b> {e}",
                                       parse_mode="HTML")
         return
 
-    # ФИКС: Обновляем статус в группе И в Mini App (0)
+    # Обновляем статус в группе И в Mini App (0)
     await update_application_status(user_id, chat_id, "accepted")
     await update_application_status(user_id, 0, "accepted")
 
     new_text = f"{query.message.html_text}\n\n✅ <b>СТАТУС: ПРИНЯТ (Админ: {query.from_user.first_name})</b>"
     await query.message.edit_text(new_text, parse_mode="HTML")
-
-    try:
-        await bot.send_message(user_id,
-                               f"🎉 <b>Поздравляем! Ваша анкета одобрена!</b>\n\n🔗 <b>Ссылка для вступления в группу:</b>\n{invite_link}\n\n<i>Как только вы зайдете в группу, бот попросит вас выбрать персонажа.</i>",
-                               parse_mode="HTML")
-    except Exception:
-        pass
-    await update_application_status
-    await update_application_status(user_id, chat_id, "accepted")
-    await update_application_status(user_id, 0, "accepted")
-
-    # Меняем текст в чате того админа, который нажал
-    new_text = f"{query.message.html_text}\n\n✅ <b>СТАТУС: ПРИНЯТ (Админ: {query.from_user.first_name})</b>"
-    await query.message.edit_text(new_text, parse_mode="HTML")
-
-    # ИСПРАВЛЕНИЕ: Уведомляем остальных админов
-    try:
-        admins = await bot.get_chat_administrators(chat_id)
-        for admin in admins:
-            if not admin.user.is_bot and admin.user.id != query.from_user.id:
-                try:
-                    await bot.send_message(admin.user.id,
-                                           f"🔔 Коллега {query.from_user.first_name} уже <b>ПРИНЯЛ</b> анкету пользователя <code>{user_id}</code>.\nДействий не требуется.",
-                                           parse_mode="HTML")
-                except:
-                    pass
-    except:
-        pass
 
     try:
         await bot.send_message(user_id,
