@@ -294,9 +294,8 @@ async def cb_appr_accept(query: types.CallbackQuery):
         return
 
     try:
-        # Ссылка без ограничения входов, живет 30 дней
-        expire_date = int(time.time()) + 86400 * 30
-        link = await bot.create_chat_invite_link(real_chat_id, expire_date=expire_date)
+        # Создаем БЕССРОЧНУЮ ссылку
+        link = await bot.create_chat_invite_link(real_chat_id)
         invite_link = link.invite_link
     except Exception as e:
         await query.message.edit_text(f"{query.message.html_text}\n\n❌ <b>Ошибка создания ссылки:</b> {e}",

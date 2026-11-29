@@ -86,8 +86,7 @@ async def get_profile(init_data: str):
     app_data = await fetch_all("SELECT status FROM applications WHERE user_id = ? AND chat_id = 0", (user_id,))
     app_status = app_data[0]['status'] if app_data else "none"
 
-    # ФИКС: Если у пользователя уже есть персонаж, принудительно ставим статус "accepted"
-    # (чтобы плашка "На рассмотрении" пропала, если его уже приняли)
+    # Если бот выдал ему ссылку и он зашел в группу, но статус завис - мы его чиним
     user_check = await get_user(user_id, 0)
     if user_check and user_check.get("character_name") and app_status == 'pending':
         app_status = 'accepted'
@@ -134,23 +133,21 @@ async def get_invite(init_data: str):
     user_id = user_info['id']
 
     try:
-        # Проверяем, не находится ли он уже в группе
+        # Проверяем, не в группе ли он уже
         member = await bot.get_chat_member(FLUD_CHAT_ID, user_id)
         if member.status in ['member', 'administrator', 'creator']:
             return {"status": "error", "message": "Вы уже находитесь в группе!"}
     except Exception:
-        pass  # Если бот не может проверить, идем дальше
+        pass
 
     try:
         bot_member = await bot.get_chat_member(FLUD_CHAT_ID, bot.id)
         if bot_member.status not in ['administrator', 'creator'] or not getattr(bot_member, 'can_invite_users', False):
             return {"status": "error",
-                    "message": "Боту не хватает прав. Дайте боту право 'Приглашать по ссылке' в настройках группы."}
+                    "message": "Боту не хватает прав. Сделайте бота админом с правом 'Приглашать по ссылке'."}
 
-        # Генерируем новую ссылку (членство = 1)
-        # Убираем member_limit, чтобы ссылка не сгорала, если человек нажмет дважды
-        # Убираем member_limit=1, чтобы ссылка не сгорала, если на нее нажмут дважды
-        link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, expire_date=int(time.time()) + 86400 * 30)
+        # Создаем БЕССРОЧНУЮ и БЕЗЛИМИТНУЮ ссылку (без member_limit и expire_date)
+        link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
         print(f"Ошибка создания ссылки: {e}")

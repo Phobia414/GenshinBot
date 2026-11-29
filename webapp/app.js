@@ -32,26 +32,31 @@ function showConfirm(desc, onYes) {
 async function loadProfile() {
     if (!isTelegram) return;
     try {
-        const res = await fetch(`/api/profile?init_data=${encodeURIComponent(tg.initData)}`);
-        const data = await res.json();
-
         const regBlock = document.getElementById('reg-block');
         const pendingBlock = document.getElementById('pending-block');
         const welcomeBlock = document.getElementById('welcome-block');
+        const acceptedBlock = document.getElementById('accepted-block');
+        const rejectedBlock = document.getElementById('rejected-block');
 
-        // Логика отображения главных блоков
-                if (data.status === "ok") {
-            regBlock.style.display = 'none';
-            pendingBlock.style.display = 'none';
+        // Сначала скрываем все блоки
+        [regBlock, pendingBlock, welcomeBlock, acceptedBlock, rejectedBlock].forEach(el => el.style.display = 'none');
+
+        // Логика отображения
+        if (data.status === "ok") {
+            // Если персонаж уже выбран
             welcomeBlock.style.display = 'block';
+        } else if (data.app_status === 'accepted') {
+            // Если анкету приняли, но персонаж еще не выбран
+            acceptedBlock.style.display = 'block';
         } else if (data.app_status === 'pending') {
-            regBlock.style.display = 'none';
+            // На рассмотрении
             pendingBlock.style.display = 'block';
-            welcomeBlock.style.display = 'none';
+        } else if (data.app_status === 'rejected') {
+            // Отклонена
+            rejectedBlock.style.display = 'block';
         } else {
+            // Нужно зарегистрироваться
             regBlock.style.display = 'block';
-            pendingBlock.style.display = 'none';
-            welcomeBlock.style.display = 'none';
         }
 
         const defaultSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
@@ -135,6 +140,7 @@ async function joinGroup() {
 
 document.getElementById('btn-join-group').onclick = joinGroup;
 document.getElementById('btn-join-group-profile').onclick = joinGroup;
+document.getElementById('btn-join-group-accepted').onclick = joinGroup;
 
 // --- МАГАЗИН ---
 async function loadShop() {
