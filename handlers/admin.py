@@ -952,3 +952,34 @@ async def cmd_setrules(message: types.Message):
     from db import set_setting
     await set_setting("app_rules", text)
     await message.answer("✅ Правила для Mini App обновлены!")
+
+
+@dp.message(Command("fixdb"))
+async def cmd_fixdb(message: types.Message):
+    if message.from_user.id != OWNER_ID:
+        return await message.answer("❌ Только владелец.")
+
+    import aiosqlite
+    from config import DB_PATH
+
+    status_msg = await message.answer("⚙️ Обновляю структуру базы данных...")
+
+    try:
+        async with aiosqlite.connect(DB_PATH) as db:
+            try:
+                await db.execute("ALTER TABLE users ADD COLUMN web_avatar TEXT DEFAULT ''")
+            except aiosqlite.OperationalError:
+                pass  # Если уже есть, пропускаем
+
+            try:
+                await db.execute("ALTER TABLE users ADD COLUMN web_banner TEXT DEFAULT ''")
+            except aiosqlite.OperationalError:
+                pass  # Если уже есть, пропускаем
+
+            await db.commit()
+
+        await status_msg.edit_text(
+            "✅ <b>Успешно!</b> Колонки для аватарок и баннеров добавлены в базу. Ошибка должна исчезнуть.",
+            parse_mode="HTML")
+    except Exception as e:
+        await status_msg.edit_text(f"❌ Ошибка: {e}")
