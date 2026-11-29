@@ -13,8 +13,8 @@ from config import OWNER_ID, DB_PATH
 from constants import DIV, WARN_LIMIT, WARN_MUTE_HOURS
 from db import (
     get_user, create_user, update_user, add_warn, remove_warn,
-    add_reputation, get_rep_level, RESIN_MAX, add_protected_user, remove_protected_user,
-    update_primogems, get_guild_by_name, get_cleanup_settings, update_cleanup_settings,
+    add_reputation, get_rep_level, add_protected_user, remove_protected_user,
+    update_primogems, get_cleanup_settings, update_cleanup_settings,
     fetch_all, execute, fetch_one, add_trusted_admin, remove_trusted_admin,
     add_user_warn, get_active_warns, clear_user_warns, remove_last_warn, get_user_warns
 )
