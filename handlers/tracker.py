@@ -18,8 +18,6 @@ from constants import (
 )
 from db import (
     get_user, update_user, increment_user_field,
-    add_ingredient, get_ingredients, INGREDIENTS,
-    get_food_buff, get_total_bonuses,
     get_all_custom_interactions, execute
 )
 from callbacks import ConfirmCB

@@ -14,7 +14,6 @@ from constants import (
 from config import (
     PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR, OWNER_ID,
 )
-from db import RESIN_COST_DUNGEON, RECIPES, INGREDIENTS
 
 def main_menu_kb(uid):
     b = InlineKeyboardBuilder()

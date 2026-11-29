@@ -15,7 +15,7 @@ from typing import Optional
 from bot_instance import bot
 from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
 from db import (
-    get_user, update_user, fetch_all, get_rep_progress, get_guild,
+    get_user, update_user, fetch_all, get_rep_progress,
     get_taken_characters, save_application, get_trusted_admins
 )
 from helpers import get_reputation_bonuses, get_reputation_title, find_region_by_character

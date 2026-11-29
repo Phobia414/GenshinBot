@@ -12,8 +12,7 @@ from bot_instance import bot, dp
 from callbacks import MenuCB, RegionCB, CharCB
 from config import CREATOR_USERNAME, PRICE_ROLE_CHANGE
 from db import get_user, update_user, is_character_taken, get_taken_characters, get_local_setting, get_application, \
-    update_application_status, fetch_all, get_setting, get_rep_level, get_rep_progress, \
-    RESIN_MAX, get_total_bonuses
+    update_application_status, fetch_all, get_setting, get_rep_level, get_rep_progress
 from characters import REGIONS, get_character_image, CHARACTERS
 from constants import DIV, PLACEHOLDER_IMAGES, WARN_LIMIT, REP_PER_MESSAGE, REP_PER_BOARD_TASK, REP_PER_DUNGEON, \
     REP_PER_WORLD_BOSS_KILL, REP_PER_GUILD_BOSS_KILL, REP_PER_GUILD_CREATE, REP_PER_DONATE_UNIT, REP_PER_DONATE_MAX
@@ -300,15 +299,12 @@ async def cb_profile(query, callback_data, user, chat_id):
                                   regions_kb(query.from_user.id), image_url="")
 
     name = esc(user_display_name(user))
-    g = await get_guild(user["guild_id"]) if user["guild_id"] else None
-    guild_line = f"🏰 {esc(g['name'])}" if g else "Без гильдии"
 
     if user["partner_id"]:
         partner_line = f"❤️ {esc(user['partner_name'])}"
     else:
         partner_line = "❤️ Свободен(а)"
 
-    resin = await update_resin(query.from_user.id, chat_id)
     rep = user["reputation"] or 0
     reg_info = find_region_by_character(user.get("character_name"))
     reg_name_for_title = reg_info[1] if reg_info else "Тейват"
@@ -327,15 +323,14 @@ async def cb_profile(query, callback_data, user, chat_id):
         f"─ [ 🖼 ПРОФИЛЬ ] ─\n\n"
         f"🍃 {name}\n"
         f"{admin_rank_text}\n"
-        f"💰 Баланс: <b>{user['balance']}</b>\n"
+        f"💰 Баланс: <b>{user['balance']}</b>\n\n"
         f"🎖️ Репутация: <b>{rep_title}</b>\n\n"
-        f"{partner_line}\n\n"
+        f"{partner_line}"
     )
 
     fallback = get_character_image(user["character_name"]) if user["character_name"] else None
     image = await get_section_image("profile", fallback, chat_id)
     await edit_or_send(query, text, profile_kb(query.from_user.id), image_url=image)
-
 
 @dp.callback_query(MenuCB.filter(F.action == "adventurers"))
 @inject_user
