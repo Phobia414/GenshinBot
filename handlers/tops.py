@@ -5,8 +5,7 @@ from bot_instance import dp
 from callbacks import MenuCB, TopCB
 from constants import DIV
 from db import (
-    get_top_balance, get_top_messages, get_top_reputation,
-    get_all_guilds, get_rep_level, get_local_setting
+    get_top_balance, get_top_messages, get_top_reputation, get_rep_level, get_local_setting
 )
 from helpers import esc, edit_or_send, get_section_image
 
