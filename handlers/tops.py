@@ -26,7 +26,6 @@ def tops_kb(uid):
     b.button(text="⊱ 💰 По балансу ⊰", callback_data=TopCB(action="balance", owner_id=uid))
     b.button(text="⊱ 💬 По сообщениям ⊰", callback_data=TopCB(action="messages", owner_id=uid))
     b.button(text="⊱ 🎖 По репутации ⊰", callback_data=TopCB(action="reputation", owner_id=uid))
-    b.button(text="⊱ 🏰 По гильдиям ⊰", callback_data=TopCB(action="guilds", owner_id=uid))
     b.button(text="⊱ ‹ Назад в меню ⊰", callback_data=MenuCB(action="menu", owner_id=uid))
     b.adjust(1)
     return b.as_markup()
@@ -87,32 +86,5 @@ async def cb_top_rep(query: types.CallbackQuery, callback_data: TopCB):
         text = f"— [ 🏆 ТОП-50 ПО РЕПУТАЦИИ ] —\n\nПока никого нет."
     if len(text) > 3800:
         text = text[:3800] + "\n\n… (список обрезан)"
-    b = InlineKeyboardBuilder().button(text="‹ Назад", callback_data=MenuCB(action="tops", owner_id=query.from_user.id))
-    await edit_or_send(query, text, b.as_markup(), image_url="")
-
-
-@dp.callback_query(TopCB.filter(F.action == "guilds"))
-async def cb_top_guilds(query: types.CallbackQuery, callback_data: TopCB):
-    if query.from_user.id != callback_data.owner_id: return
-    chat_id = query.message.chat.id
-    guilds = await get_all_guilds(chat_id, 50)
-
-    # ИСПРАВЛЕНИЕ (Баг 8): Убираем гильдии, в которых 0 участников
-    guilds = [g for g in guilds if g.get('members', 0) > 0]
-
-    if not guilds:
-        text = f"— [ 🏰 ТОП-50 ГИЛЬДИЙ ] —\n\n(пока никого)"
-    else:
-        medals = {1: "🥇", 2: "🥈", 3: "🥉"}
-        lines = [f"— [ 🏰 ТОП-50 ГИЛЬДИЙ ] —\n"]
-        for i, g in enumerate(guilds, 1):
-            medal = medals.get(i, f"{i}.")
-            lines.append(f"{medal} {esc(g['name'])}")
-            lines.append(f"💰 {g['treasury']} · 👥 {g['members']}")
-            lines.append("")
-        lines.pop()
-        text = "\n".join(lines)
-        if len(text) > 3800:
-            text = text[:3800] + "\n\n… (список обрезан)"
     b = InlineKeyboardBuilder().button(text="‹ Назад", callback_data=MenuCB(action="tops", owner_id=query.from_user.id))
     await edit_or_send(query, text, b.as_markup(), image_url="")
