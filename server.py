@@ -9,6 +9,7 @@ from urllib.parse import unquote
 from fastapi import FastAPI, HTTPException, File, UploadFile, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from typing import Optional
 
@@ -16,7 +17,7 @@ from bot_instance import bot
 from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
 from db import (
     get_user, update_user, fetch_all, get_rep_progress,
-    get_taken_characters, save_application, get_trusted_admins
+    get_taken_characters, save_application, get_trusted_admins, get_setting
 )
 from helpers import get_reputation_bonuses, get_reputation_title, find_region_by_character
 from characters import REGIONS, get_characters_by_region, get_character_image
@@ -26,6 +27,16 @@ from aiogram.types import BufferedInputFile
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
 app = FastAPI()
+@app.get("/api/get_tg_image/{file_id}")
+async def get_tg_image(file_id: str):
+    try:
+        # Запрашиваем у Telegram путь к файлу
+        file = await bot.get_file(file_id)
+        # Собираем прямую ссылку и перенаправляем на неё браузер
+        return RedirectResponse(url=f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file.file_path}")
+    except Exception as e:
+        print(f"Ошибка загрузки фото из ТГ: {e}")
+        raise HTTPException(status_code=404)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
@@ -85,8 +96,12 @@ async def get_profile(init_data: str):
     reg_info = find_region_by_character(user.get("character_name"))
     reg_name = reg_info[1].split(" ", 1)[1] if reg_info else "Тейват"
 
-    char_image = user.get("web_avatar") or get_character_image(user.get("character_name"))
-    banner_image = user.get("web_banner") or get_character_image(user.get("character_name"))
+    raw_avatar = user.get("web_avatar")
+    raw_banner = user.get("web_banner")
+
+    # Если это file_id от Telegram (не http ссылка), то подменяем её на наш эндпоинт
+    char_image = raw_avatar if (raw_avatar and raw_avatar.startswith("http")) else (f"/api/get_tg_image/{raw_avatar}" if raw_avatar else get_character_image(user.get("character_name")))
+    banner_image = raw_banner if (raw_banner and raw_banner.startswith("http")) else (f"/api/get_tg_image/{raw_banner}" if raw_banner else get_character_image(user.get("character_name")))
 
     joined_date = format_timestamp(user.get("first_seen"))
 
@@ -383,4 +398,8 @@ async def get_rules():
     rules = await get_setting("app_rules", "Правила пока не добавлены.")
     return {"rules": rules}
 
+@app.get("/api/rules")
+async def get_rules_api():
+    rules = await get_setting("app_rules", "Правила пока не добавлены. Администрация скоро их обновит.")
+    return {"rules": rules}
 app.mount("/", StaticFiles(directory="webapp", html=True), name="webapp")

@@ -94,10 +94,10 @@ async function loadProfile() {
             warnBlock.style.display = 'none';
         }
 
-        // Если картинка сломана или пустая - ставим заглушку
+                // Если картинка сломана или пустая - ставим заглушку
         const avatarImg = document.getElementById('profile-avatar');
         avatarImg.src = data.image ? data.image : defaultSvg;
-        avatarImg.onerror = function() { this.src = defaultSvg; }; // Если ссылка битая, браузер выдаст ошибку и подставит SVG
+        avatarImg.onerror = function() { this.src = defaultSvg; };
 
         const bannerImg = document.getElementById('profile-banner');
         if (data.banner) {
@@ -425,3 +425,24 @@ async function submitApplication() {
 }
 
 if (isTelegram) loadProfile();
+// --- ЗАГРУЗКА ПРАВИЛ ---
+async function loadRules() {
+    try {
+        // Добавляем метку времени, чтобы Telegram не кэшировал ответ
+        const res = await fetch('/api/rules?t=' + Date.now());
+        const data = await res.json();
+        const container = document.getElementById('rules-content');
+        if (container) {
+            if (!data.rules || data.rules === "Правила пока не добавлены.") {
+                container.innerHTML = "Правила пока не добавлены.";
+            } else {
+                // Заменяем переносы строк на теги <br>
+                container.innerHTML = data.rules.replace(/\n/g, '<br>');
+            }
+        }
+    } catch(e) {
+        console.error("Ошибка загрузки правил", e);
+        const container = document.getElementById('rules-content');
+        if(container) container.innerText = "Не удалось загрузить правила.";
+    }
+}

@@ -983,3 +983,9 @@ async def cmd_fixdb(message: types.Message):
             parse_mode="HTML")
     except Exception as e:
         await status_msg.edit_text(f"❌ Ошибка: {e}")
+@dp.message(Command("checkrules"))
+async def cmd_checkrules(message: types.Message):
+    if message.from_user.id != OWNER_ID: return
+    from db import get_setting
+    rules = await get_setting("app_rules", "ПРАВИЛА НЕ НАЙДЕНЫ В БАЗЕ")
+    await message.answer(f"<b>Текущие правила в базе:</b>\n\n{rules}", parse_mode="HTML")
