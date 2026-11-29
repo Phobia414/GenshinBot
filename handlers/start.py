@@ -12,8 +12,8 @@ from bot_instance import bot, dp
 from callbacks import MenuCB, RegionCB, CharCB
 from config import CREATOR_USERNAME, PRICE_ROLE_CHANGE
 from db import get_user, update_user, is_character_taken, get_taken_characters, get_local_setting, get_application, \
-    update_application_status, fetch_all, get_setting, get_guild, get_rep_level, get_rep_progress, update_resin, \
-    RESIN_MAX, get_food_buff, get_total_bonuses
+    update_application_status, fetch_all, get_setting, get_rep_level, get_rep_progress, update_resin, \
+    RESIN_MAX, get_total_bonuses
 from characters import REGIONS, get_character_image, CHARACTERS
 from constants import DIV, PLACEHOLDER_IMAGES, WARN_LIMIT, REP_PER_MESSAGE, REP_PER_BOARD_TASK, REP_PER_DUNGEON, \
     REP_PER_WORLD_BOSS_KILL, REP_PER_GUILD_BOSS_KILL, REP_PER_GUILD_CREATE, REP_PER_DONATE_UNIT, REP_PER_DONATE_MAX
@@ -23,7 +23,7 @@ from helpers import (
     get_reputation_title, inject_user, format_text, update_user_tag, get_ranks_config
 )
 from keyboards import (
-    regions_kb, characters_kb, main_menu_kb, profile_kb, adventurers_kb,
+    regions_kb, characters_kb, main_menu_kb, profile_kb,
     reputation_kb, back_kb
 )
 from handlers.apply import ApplyForm, FORM_STEPS, send_step
