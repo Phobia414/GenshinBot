@@ -1,9 +1,9 @@
 import time
 import random
-
 from aiogram import types, F
 from aiogram.filters import Command
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.exceptions import TelegramBadRequest
 
 from bot_instance import bot, dp
 from db import get_user, update_user
@@ -11,9 +11,8 @@ from constants import DIV
 from callbacks import MenuCB
 
 # ===== НАСТРОЙКИ =====
-FARM_COOLDOWN = 3600  # кулдаун между сборами (1 час). Поставь 0 чтобы отключить
+FARM_COOLDOWN = 3600  # кулдаун между сборами (1 час)
 
-# (min, max, weight) — чем больше сумма, тем меньше шанс
 FARM_REWARDS = [
     (1000, 1200, 40),
     (1200, 1500, 30),
@@ -60,15 +59,35 @@ def get_farm_text_and_kb(user, last_reward: int | None = None):
     return text, b.as_markup()
 
 
+# Безопасное редактирование (если меню с картинкой - удалит и отправит текст)
+async def safe_edit(query: types.CallbackQuery, text: str, kb):
+    try:
+        await query.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    except TelegramBadRequest as e:
+        if "message is not modified" in str(e):
+            return
+        # Если это фото или другая ошибка - удаляем и шлем заново
+        try:
+            await query.message.delete()
+        except Exception:
+            pass
+        await query.bot.send_message(chat_id=query.message.chat.id, text=text, reply_markup=kb, parse_mode="HTML")
+    except Exception:
+        pass
+
+
 @dp.callback_query(MenuCB.filter(F.action == "farm"))
 async def cb_farm_menu(query: types.CallbackQuery, callback_data: MenuCB):
     if query.from_user.id != callback_data.owner_id:
-        return
+        return await query.answer("⚠️ Это чужое меню!", show_alert=True)
+
     user = await get_user(query.from_user.id, query.message.chat.id)
     if not user:
-        return
+        return await query.answer("❌ Ошибка: пользователь не найден.", show_alert=True)
+
     text, kb = get_farm_text_and_kb(user)
-    await query.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    await safe_edit(query, text, kb)
+    await query.answer()  # Обязательно убираем часики загрузки
 
 
 @dp.message(Command("farm"))
@@ -83,10 +102,11 @@ async def cmd_farm(message: types.Message):
 @dp.callback_query(F.data == "farm_collect")
 async def cb_collect(query: types.CallbackQuery):
     if not query.message:
-        return
+        return await query.answer()
+
     user = await get_user(query.from_user.id, query.message.chat.id)
     if not user:
-        return
+        return await query.answer("❌ Ошибка.", show_alert=True)
 
     now = int(time.time())
     last = user.get("farm_last_click") or 0
@@ -94,7 +114,7 @@ async def cb_collect(query: types.CallbackQuery):
     if cooldown_left > 0:
         minutes = max(1, cooldown_left // 60)
         return await query.answer(
-            f"⏳ Урожай ещё не вырос! Вернись через {minutes} мин.", show_alert=True
+            f"⏳ Урожай ещё не вырос! Через {minutes} мин.", show_alert=True
         )
 
     reward = _roll_reward()
@@ -105,14 +125,14 @@ async def cb_collect(query: types.CallbackQuery):
         farm_last_click=now,
     )
 
-    await query.answer(f"💰 Вам начислено +{reward} монет!", show_alert=True)
+    await query.answer(f"💰 +{reward} монет!", show_alert=True)
 
     user = await get_user(query.from_user.id, query.message.chat.id)
     text, kb = get_farm_text_and_kb(user, last_reward=reward)
-    await query.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    await safe_edit(query, text, kb)
 
 
-# Защита от старых сообщений с кнопками farm_plant / farm_harvest_N
+# Защита от старых сообщений с кнопками старой фермы
 @dp.callback_query(F.data.startswith("farm_plant") | F.data.startswith("farm_harvest_"))
 async def cb_old_farm(query: types.CallbackQuery):
-    await query.answer("⚠️ Ферма обновлена! Открой её заново из меню и собери урожай.", show_alert=True)
+    await query.answer("⚠️ Ферма обновлена! Открой её заново из меню.", show_alert=True)
