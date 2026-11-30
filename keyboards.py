@@ -20,6 +20,7 @@ def main_menu_kb(uid):
     b.button(text="⊱ 👤 Профиль ⊰", callback_data=MenuCB(action="profile", owner_id=uid))
     b.button(text="⊱ 💕 Отношения ⊰", callback_data=MenuCB(action="relations", owner_id=uid))
     b.button(text="⊱ 🏆 Топы ⊰", callback_data=MenuCB(action="tops", owner_id=uid))
+    b.button(text="⊱ 🌾 Ферма ⊰", callback_data=MenuCB(action="farm", owner_id=uid))
     b.button(text="⊱ 📖 Списки ⊰", callback_data=MenuCB(action="lists", owner_id=uid))
     b.button(text="⊱ 🛒 Лавка Тейвата ⊰", callback_data=MenuCB(action="shop", owner_id=uid))
     b.button(text="⊱ 🚨 Написать жалобу ⊰", callback_data=MenuCB(action="report_start", owner_id=uid))

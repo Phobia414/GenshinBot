@@ -784,12 +784,20 @@ async def process_char_photo(message, state):
     data = await state.get_data()
     file_id = get_media_file_id(message)
     if not file_id: return await message.answer("❌ Отправь фото.")
+
     if data.get("region"):
         await save_custom_char(data["char_name"], data["region"], file_id)
+        # Обновляем в памяти
+        import state as bot_state
+        bot_state._custom_chars[data["char_name"]] = {"region": data["region"], "image": file_id}
         msg = f"✅ Добавлен **{data['char_name']}**!"
     else:
         await save_char_photo(data["char_name"], file_id)
+        # Обновляем в памяти
+        import state as bot_state
+        bot_state._char_photos[data["char_name"]] = file_id
         msg = f"✅ Фото для **{data['char_name']}** обновлено!"
+
     await state.set_state(None)
     b = InlineKeyboardBuilder()
     b.button(text="🎭 Ещё", callback_data="admin_edit_chars")

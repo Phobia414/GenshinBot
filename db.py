@@ -189,9 +189,11 @@ async def init_db():
             "gacha_pity_5 INTEGER DEFAULT 0",
             "gacha_guaranteed_5 INTEGER DEFAULT 0", "gacha_lost_50_50 INTEGER DEFAULT 0",
             "sub_passed INTEGER DEFAULT 0", "admin_rank TEXT DEFAULT 'Игрок'",
-            "admin_since INTEGER DEFAULT 0"
+            "admin_since INTEGER DEFAULT 0",
             "web_avatar TEXT DEFAULT ''",
-            "web_banner TEXT DEFAULT ''"
+            "web_banner TEXT DEFAULT ''",
+            "farm_seeds INTEGER DEFAULT 0",         # <--- ДОБАВИТЬ
+            "farm_plots TEXT DEFAULT '[]'"          # <--- ДОБАВИТЬ
         ]
         for col in missing_columns:
             try:

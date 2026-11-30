@@ -150,11 +150,11 @@ async def send_quiz_question():
             q_data = random.choice(QUIZ_QUESTIONS[difficulty])
 
             if difficulty == "easy":
-                coins, primo, title = 50, 10, "🌱 ЛЕГКИЙ"
+                coins, primo, title = 700, 10, "🌱 ЛЕГКИЙ"
             elif difficulty == "medium":
-                coins, primo, title = 100, 20, "⚖️ СРЕДНИЙ"
+                coins, primo, title = 1500, 20, "⚖️ СРЕДНИЙ"
             else:
-                coins, primo, title = 200, 40, "💀 СЛОЖНЫЙ"
+                coins, primo, title = 2500, 40, "💀 СЛОЖНЫЙ"
 
             state._active_quizzes[chat_id] = {
                 "question": q_data["q"],
