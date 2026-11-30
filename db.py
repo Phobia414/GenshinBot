@@ -193,7 +193,8 @@ async def init_db():
             "web_avatar TEXT DEFAULT ''",
             "web_banner TEXT DEFAULT ''",
             "farm_seeds INTEGER DEFAULT 0",         # <--- ДОБАВИТЬ
-            "farm_plots TEXT DEFAULT '[]'"          # <--- ДОБАВИТЬ
+            "farm_plots TEXT DEFAULT '[]'",
+            "farm_last_click INTEGER DEFAULT 0",# <--- ДОБАВИТЬ
         ]
         for col in missing_columns:
             try:
