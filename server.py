@@ -163,10 +163,11 @@ async def get_shop(init_data: str):
 
     total_discount = max(rep_discount, roulette_discount)  # Берем лучшую скидку
 
-    def calc_price(price): return int(price * (100 - discount) / 100) if discount else price
+    def calc_price(price):
+        return int(price * (100 - total_discount) / 100) if total_discount else price
 
     return {
-        "balance": user.get("balance", 0) if user else 0, "discount": discount,
+        "balance": user.get("balance", 0) if user else 0, "discount": total_discount,
         "items": [
             {"id": "role", "name": "Смена персонажа", "desc": "Выбор новой роли",
              "price": calc_price(PRICE_ROLE_CHANGE)},
@@ -325,7 +326,7 @@ async def get_characters(init_data: str):
             "SELECT character_name, last_msg_time, first_seen FROM users WHERE user_id = ? AND chat_id = ?",
             (OWNER_ID, chat_id))
         if owner_data and owner_data[0]["character_name"]:
-            is_online = (current_time - owner_data[0].get("last_msg_time", 0)) < 900
+            is_online = (time.time() - owner_data[0].get("last_msg_time", 0)) < 900
             owner_date = format_timestamp(owner_data[0].get("first_seen"))
             admins_list.append({
                 "name": owner_data[0]["character_name"],
