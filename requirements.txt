@@ -8,3 +8,4 @@ fastapi
 uvicorn
 pydantic
 python-multipart
+opentelemetry-api==1.45.3
