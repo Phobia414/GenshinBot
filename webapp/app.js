@@ -288,6 +288,7 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
             html += `<div class="chars-region-title" style="color:#94a3b8; border-color: #94a3b8;">★ Игроки</div><div class="admin-list">`;
             filteredUsers.forEach(u => {
                 let titleHtml = u.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${u.title}</div>` : "";
+                let sinceHtml = a.admin_since ? `<div><b>В должности с:</b> ${a.admin_since}</div>` : "";
                 let statusHtml = u.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
                 html += `
                     <div class="admin-row-card user-card-glow">

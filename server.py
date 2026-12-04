@@ -292,8 +292,8 @@ async def get_characters(init_data: str):
     if not user_info: raise HTTPException(status_code=403)
     user = await get_active_user_profile(user_info['id'])
 
-    chat_id = user.get("chat_id", 0) if user else 0
-    if chat_id == 0: chat_id = FLUD_CHAT_ID
+    # Принудительно используем ID основного чата для сбора статистики
+    chat_id = FLUD_CHAT_ID
 
     taken = await get_taken_characters(chat_id)
 
@@ -311,6 +311,7 @@ async def get_characters(init_data: str):
             "user_id": a["user_id"],
             "rank": a["admin_rank"],
             "title": a.get("title", ""),
+            "admin_since": format_timestamp(a.get("admin_since")),
             "image": get_character_image(a["character_name"]),
             "is_online": (time.time() - (a.get("last_msg_time") or 0)) < 900
         }
