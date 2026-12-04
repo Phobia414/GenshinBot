@@ -145,7 +145,7 @@
             <div class="search-container">
                 <input type="text" id="char-search" class="search-input" placeholder="Поиск...">
             </div>
-            <div class="filters" style="display:flex; gap:8px; overflow-x:auto; margin-bottom:15px; padding-bottom:5px;">
+                        <div class="filters">
                 <button class="filter-btn active-filter" onclick="filterChars('all', event)">Все</button>
                 <button class="filter-btn" onclick="filterChars('free', event)">Свободные</button>
                 <button class="filter-btn" onclick="filterChars('taken', event)">Занятые</button>
@@ -154,12 +154,19 @@
         </main>
 
         <!-- РУЛЕТКА -->
-        <main id="screen-roulette" class="screen">
+                <main id="screen-roulette" class="screen">
             <h1 class="page-title">Рулетка</h1>
             <p class="page-subtitle">Испытай удачу! Стоимость прокрута: 2000 монет.</p>
 
             <div class="glass-card" style="text-align: center;">
-                <div class="roulette-wheel" id="roulette-result" style="font-size: 24px; margin: 30px 0; display: flex; align-items: center; justify-content: center;">Нажмите "Крутить"</div>
+                <!-- Новое красивое колесо -->
+                <div class="wheel-container">
+                    <div class="wheel" id="roulette-wheel">
+                        <div class="wheel-inner">🎰</div>
+                    </div>
+                </div>
+                <div class="roulette-result" id="roulette-result" style="font-size: 20px; font-weight: bold; margin-bottom: 20px; color: #fbbf24;">Нажмите "Крутить"</div>
+
                 <button class="primary-btn" id="btn-spin" onclick="spinRoulette()" style="background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; justify-content: center;">
                     <span class="btn-text">Крутить (2000 💰)</span>
                 </button>
@@ -194,7 +201,7 @@
     <!-- ШТОРКИ -->
     <div class="sheet-overlay" id="sheet-overlay" onclick="closeSheets()"></div>
 
-    <div class="bottom-sheet" id="settings-sheet">
+        <div class="bottom-sheet" id="settings-sheet">
         <div class="sheet-handle"></div>
         <h2 class="sheet-title">Настройки</h2>
         <p class="sheet-desc">Выберите цветовую тему приложения.</p>
@@ -204,8 +211,9 @@
             <div onclick="setTheme('red')" class="theme-circle" style="background:#ef4444;"></div>
             <div onclick="setTheme('blue')" class="theme-circle" style="background:#3b82f6;"></div>
             <div onclick="setTheme('yellow')" class="theme-circle" style="background:#eab308;"></div>
+            <div onclick="setTheme('light')" class="theme-circle" style="background:#ffffff;"></div> <!-- Светлая тема как кружок -->
         </div>
-        <button class="primary-btn" style="margin-top: 20px; background: #fff; color: #000;" onclick="setTheme('light')">Светлая тема</button>
+        <button class="primary-btn" style="margin-top: 20px;" onclick="closeSheets()">Закрыть</button>
     </div>
 
     <div class="bottom-sheet" id="select-char-sheet">

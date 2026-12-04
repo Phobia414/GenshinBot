@@ -12,8 +12,8 @@ function openLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url,
 
 // === ТЕМЫ ===
 function setTheme(theme) {
-    document.body.className = '';
-    document.body.classList.add(`theme-${theme}`);
+    document.body.className = ''; // Сбрасываем старые
+    document.body.classList.add(`theme-${theme}`); // Добавляем новый
     localStorage.setItem('app-theme', theme);
     closeSheets();
     if(tg && tg.HapticFeedback) {
@@ -151,34 +151,47 @@ async function doCheckIn() {
 
 // === РУЛЕТКА ===
 async function spinRoulette() {
-    if (!tg) return;
+    if (!tg) {
+        showAlert("Откройте приложение через Telegram, чтобы крутить рулетку.", "⚠️", "Внимание");
+        return;
+    }
     const btn = document.getElementById('btn-spin');
+    const wheel = document.getElementById('roulette-wheel');
+    const resultText = document.getElementById('roulette-result');
+
     btn.disabled = true;
     btn.innerText = "Крутим...";
+    resultText.innerText = "";
 
-    try {
-        const res = await fetch('/api/roulette/spin', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({initData: tg.initData, item: 'spin'})
-        });
-        const data = await res.json();
+    // Запускаем анимацию (добавляем класс, который крутит колесо)
+    wheel.classList.add('spinning');
+    // Ждем 3 секунды (пока идет анимация), затем делаем запрос к серверу
+    setTimeout(async () => {
+        try {
+            const res = await fetch('/api/roulette/spin', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({initData: tg.initData, item: 'spin'})
+            });
+            const data = await res.json();
 
-        if(data.status === 'ok') {
-            document.getElementById('roulette-result').innerText = data.result.text;
-            if(tg) tg.HapticFeedback.notificationOccurred('success');
-            userData.balance = data.new_balance;
-            document.getElementById('profile-balance').innerText = data.new_balance.toLocaleString();
-        } else {
-            showAlert(data.message, "❌", "Ошибка");
+            if(data.status === 'ok') {
+                resultText.innerText = data.result.text;
+                if(tg) tg.HapticFeedback.notificationOccurred('success');
+                userData.balance = data.new_balance;
+                document.getElementById('profile-balance').innerText = data.new_balance.toLocaleString();
+            } else {
+                showAlert(data.message, "❌", "Ошибка");
+            }
+        } catch(e) {
+            showAlert("Ошибка сети", "❌", "Ошибка");
+        } finally {
+            // Возвращаем колесо в исходное положение
+            wheel.classList.remove('spinning');
+            btn.disabled = false;
+            btn.innerText = "Крутить (2000 💰)";
         }
-    } catch(e) {
-        showAlert("Ошибка сети", "❌", "Ошибка");
-    } finally {
-        btn.disabled = false;
-        btn.innerText = "Крутить (2000 💰)";
-    }
+    }, 3000); // Задержка совпадает с временем анимации
 }
-
 // === ФИЛЬТРЫ ПЕРСОНАЖЕЙ ===
 function filterChars(type, event) {
     currentFilter = type;
