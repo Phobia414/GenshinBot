@@ -553,24 +553,6 @@ async function submitApplication() {
     } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
 }
 
-// === ЗАГРУЗКА ПРАВИЛ ===
-async function loadRules() {
-    try {
-        const res = await fetch('/api/rules?t=' + Date.now());
-        const data = await res.json();
-        const container = document.getElementById('rules-content');
-        if (container) {
-            if (!data.rules || data.rules === "Правила пока не добавлены.") {
-                container.innerHTML = "Правила пока не добавлены.";
-            } else {
-                container.innerHTML = data.rules.replace(/\n/g, '<br>');
-            }
-        }
-    } catch(e) {
-        console.error("Ошибка загрузки правил", e);
-    }
-}
-
 // --- БЕЗОПАСНАЯ ПРИВЯЗКА КНОПОК ---
 if (document.getElementById('btn-join-group')) document.getElementById('btn-join-group').onclick = joinGroup;
 if (document.getElementById('btn-join-group-profile')) document.getElementById('btn-join-group-profile').onclick = joinGroup;

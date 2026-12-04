@@ -25,7 +25,7 @@ from state import (
 import state
 from constants import CALL_COOLDOWN, QUIZ_QUESTIONS, QUIZ_WEIGHTS
 from helpers import _now_ts
-from logger import setup_logging, get_logger
+from my_logger import setup_logging, get_logger
 
 from middlewares import *  # noqa: F401,F403
 import handlers  # noqa: F401
