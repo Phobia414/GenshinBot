@@ -3,17 +3,32 @@ let userData = null;
 let allRegionsData = [];
 let selectedCharForReg = "";
 let currentUploadType = "";
+let currentFilter = 'all';
 const isTelegram = tg && tg.initData && tg.initData.length > 0;
 
 if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#040b0a'); tg.setBackgroundColor('#040b0a'); }
 
 function openLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url, '_blank'); }
 
-// --- МОДАЛКИ ---
+// === ТЕМЫ ===
+function setTheme(theme) {
+    document.body.className = '';
+    document.body.classList.add(`theme-${theme}`);
+    localStorage.setItem('app-theme', theme);
+    closeSheets();
+    if(tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {}
+    }
+}
+
+// Загрузка темы при старте
+const savedTheme = localStorage.getItem('app-theme') || 'green';
+document.body.classList.add(`theme-${savedTheme}`);
+
+// === МОДАЛКИ ===
 function showAlert(desc, icon = 'ℹ️', title = 'Уведомление') {
     document.getElementById('modal-alert-icon').innerText = icon;
     document.getElementById('modal-alert-title').innerText = title;
-    // Используем innerHTML для поддержки ссылок и переносов строк
     document.getElementById('modal-alert-desc').innerHTML = desc.replace(/\n/g, '<br>');
     document.getElementById('modal-alert').classList.add('active');
     if (tg && tg.HapticFeedback) {
@@ -33,7 +48,7 @@ function showConfirm(desc, onYes) {
     }
 }
 
-// --- ПРОФИЛЬ ---
+// === ПРОФИЛЬ ===
 async function loadProfile() {
     if (!isTelegram) return;
     try {
@@ -46,12 +61,10 @@ async function loadProfile() {
         const acceptedBlock = document.getElementById('accepted-block');
         const rejectedBlock = document.getElementById('rejected-block');
 
-        // Сначала скрываем все блоки
         [regBlock, pendingBlock, welcomeBlock, acceptedBlock, rejectedBlock].forEach(el => {
             if (el) el.style.display = 'none';
         });
 
-        // Логика отображения блоков
         if (data.status === "no_char") {
             if (data.app_status === 'accepted') {
                 if(acceptedBlock) acceptedBlock.style.display = 'block';
@@ -75,7 +88,6 @@ async function loadProfile() {
             return;
         }
 
-        // Если персонаж ЕСТЬ
         if(welcomeBlock) welcomeBlock.style.display = 'block';
         document.querySelector('.stats-grid').style.display = 'grid';
         document.querySelector('.profile-details').style.display = 'flex';
@@ -113,12 +125,77 @@ async function loadProfile() {
             bannerImg.style.backgroundImage = "linear-gradient(145deg, #0f2823, #050f0c)";
         }
 
-        document.getElementById('top-avatar').innerText = data.name ? data.name.charAt(0).toUpperCase() : "?";
-
     } catch (e) { console.error("Ошибка профиля", e); }
 }
 
-// --- ГЕНЕРАЦИЯ ССЫЛКИ ---
+// === ЧЕКИН ===
+function checkFriday() {
+    const today = new Date();
+    // 5 - это пятница (0 - воскресенье, 1 - понедельник...)
+    if (today.getDay() === 5) {
+        document.getElementById('checkin-block').style.display = 'block';
+    }
+}
+
+async function doCheckIn() {
+    if (!tg) return;
+    try {
+        const res = await fetch('/api/checkin', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg.initData, item: 'checkin'})
+        });
+        const data = await res.json();
+        if(data.status === "ok") {
+            showAlert("Вы успешно отметились!", "✅", "Успех");
+            document.getElementById('checkin-block').style.display = 'none';
+        } else {
+            showAlert(data.message, "❌", "Ошибка");
+        }
+    } catch(e) {
+        showAlert("Ошибка сети", "❌", "Ошибка");
+    }
+}
+
+// === РУЛЕТКА ===
+async function spinRoulette() {
+    if (!tg) return;
+    const btn = document.getElementById('btn-spin');
+    btn.disabled = true;
+    btn.innerText = "Крутим...";
+
+    try {
+        const res = await fetch('/api/roulette/spin', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg.initData, item: 'spin'})
+        });
+        const data = await res.json();
+
+        if(data.status === 'ok') {
+            document.getElementById('roulette-result').innerText = data.result.text;
+            if(tg) tg.HapticFeedback.notificationOccurred('success');
+            userData.balance = data.new_balance;
+            document.getElementById('profile-balance').innerText = data.new_balance.toLocaleString();
+        } else {
+            showAlert(data.message, "❌", "Ошибка");
+        }
+    } catch(e) {
+        showAlert("Ошибка сети", "❌", "Ошибка");
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "Крутить (2000 💰)";
+    }
+}
+
+// === ФИЛЬТРЫ ПЕРСОНАЖЕЙ ===
+function filterChars(type, event) {
+    currentFilter = type;
+    document.querySelectorAll('.filters .filter-btn').forEach(b => b.classList.remove('active-filter'));
+    if(event && event.target) event.target.classList.add('active-filter');
+
+    if(allRegionsData.length > 0) loadCharacters();
+}
+
+// === ГЕНЕРАЦИЯ ССЫЛКИ ===
 async function joinGroup() {
     if (!tg) return;
     showAlert("Генерация ссылки...", "⏳", "Подождите");
@@ -128,14 +205,12 @@ async function joinGroup() {
         const data = await res.json();
 
         if (data.status === "ok") {
-            // Показываем окно с кликабельной ссылкой (на случай если Telegram заблокирует переход)
             showAlert(
                 `Нажмите на ссылку ниже, чтобы войти в группу:\n\n<a href="${data.link}" target="_blank" style="color: #2dd4bf; font-weight: bold; text-decoration: underline;">ВОЙТИ В ГРУППУ</a>`,
                 "🔗",
                 "Вход в чат"
             );
 
-            // Пытаемся открыть автоматически
             setTimeout(() => {
                 if (tg.openTelegramLink) {
                     tg.openTelegramLink(data.link);
@@ -150,7 +225,7 @@ async function joinGroup() {
     }
 }
 
-// --- МАГАЗИН ---
+// === МАГАЗИН ===
 async function loadShop() {
     if (!isTelegram) return;
     try {
@@ -200,29 +275,29 @@ async function processBuy(itemId) {
     } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
 }
 
-// --- ПЕРСОНАЖИ ---
+// === ПЕРСОНАЖИ ===
 async function loadCharacters() {
     if (!isTelegram) return;
     try {
         const res = await fetch(`/api/characters?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
         allRegionsData = data.regions;
-        renderCharacters(data.regions, data.admins, 'chars-container', false);
-        renderCharacters(data.regions, data.admins, 'reg-chars-container', true);
+        renderCharacters(data.regions, data.admins, data.users, 'chars-container', false);
+        renderCharacters(data.regions, [], [], 'reg-chars-container', true);
     } catch (e) { console.error("Ошибка персонажей", e); }
 }
 
-function renderCharacters(regions, admins, containerId, isForReg) {
+function renderCharacters(regions, admins, users, containerId, isForReg) {
     const container = document.getElementById(containerId);
     if (!container) return;
     let html = "";
 
     // РЕНДЕР АДМИНИСТРАЦИИ
     if (!isForReg && admins && admins.length > 0) {
-        const rankOrder = { owner: 1, coowner: 2, headadmin: 3, admin: 4 };
+        const rankOrder = { owner: 1, coowner: 2, headadmin: 3, admin: 4, moderator: 5, jrmod: 6, trainee: 7 };
         admins.sort((a, b) => (rankOrder[a.rank] || 99) - (rankOrder[b.rank] || 99));
 
-        html += `<div class="chars-region-title" style="color:#fbbf24; border-color: #fbbf24;">★ Высшая администрация</div>`;
+        html += `<div class="chars-region-title" style="color:#fbbf24; border-color: #fbbf24;">★ Администрация</div>`;
         html += `<div class="admin-list">`;
 
         admins.forEach(a => {
@@ -234,6 +309,7 @@ function renderCharacters(regions, admins, containerId, isForReg) {
             if (a.rank === "owner") { cardClass = "owner-card-glow"; icon = "👑"; position = "Владелец"; title = "Основатель проекта"; }
             else if (a.rank === "coowner") { cardClass = "coowner-card-glow"; icon = "⭐️"; position = "Совладелец"; title = "Первый советник"; }
             else if (a.rank === "headadmin") { cardClass = "headadmin-card-glow"; icon = "⚜️"; position = "Главный администратор"; title = "Верховный страж"; }
+            else if (a.rank === "trainee") { cardClass = "admin-card-glow"; icon = "🎓"; position = "Стажер"; }
 
             let statusHtml = a.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
             let titleHtml = title ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px; font-size: 12px;">${title}</div>` : "";
@@ -256,22 +332,58 @@ function renderCharacters(regions, admins, containerId, isForReg) {
         html += `</div>`;
     }
 
-    // РЕНДЕР ОБЫЧНЫХ ПЕРСОНАЖЕЙ
-    if (regions.length === 0 && (!admins || admins.length === 0)) {
-        container.innerHTML = "<p>Никого не найдено.</p>"; return;
+    // РЕНДЕР ОБЫЧНЫХ ИГРОКОВ (Если не для регистрации)
+    if (!isForReg && users && users.length > 0) {
+        let filteredUsers = users.filter(u => {
+            if (currentFilter === 'free') return false;
+            return true;
+        });
+        if (filteredUsers.length > 0 && currentFilter !== 'free') {
+            html += `<div class="chars-region-title" style="color:#94a3b8; border-color: #94a3b8;">★ Игроки</div><div class="admin-list">`;
+            filteredUsers.forEach(u => {
+                let titleHtml = u.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${u.title}</div>` : "";
+                let statusHtml = u.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
+
+                html += `
+                    <div class="admin-row-card user-card-glow">
+                        <img src="${u.image}" class="admin-row-img" loading="lazy">
+                        <div class="admin-row-info">
+                            <div class="admin-row-name">👤 ${u.name}</div>
+                            ${titleHtml}
+                            <div class="admin-row-details"><div>${statusHtml}</div></div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+        }
     }
 
-    html += regions.map(reg => `
-        <div class="chars-region-title">${reg.region}</div>
-        <div class="chars-grid">
-            ${reg.chars.map(c => `
-                <div class="char-card ${c.taken ? 'taken' : ''}" ${!c.taken && isForReg ? `onclick="selectChar('${c.name}')"` : ''}>
-                    <img src="${c.image}" class="char-img" alt="${c.name}" loading="lazy">
-                    <div class="char-name">${c.name}</div>
-                </div>
-            `).join('')}
-        </div>
-    `).join('');
+    // СЕТКА ПЕРСОНАЖЕЙ (Для регистрации или при выборе фильтров)
+    if (isForReg || currentFilter !== 'all') {
+        let hasChars = false; let charsHtml = "";
+        regions.forEach(reg => {
+            let chars = reg.chars;
+            if (currentFilter === 'free') chars = chars.filter(c => !c.taken);
+            if (currentFilter === 'taken') chars = chars.filter(c => c.taken);
+
+            if (chars.length > 0) {
+                hasChars = true;
+                charsHtml += `<div class="chars-region-title">${reg.region}</div><div class="chars-grid">${chars.map(c => `
+                    <div class="char-card ${c.taken ? 'taken' : ''}" ${!c.taken && isForReg ? `onclick="selectChar('${c.name}')"` : ''}>
+                        <img src="${c.image}" class="char-img" loading="lazy">
+                        <div class="char-name">${c.name}</div>
+                    </div>
+                `).join('')}</div>`;
+            }
+        });
+        if (hasChars) html += charsHtml;
+    }
+
+    // Если ничего не найдено
+    if (html === "") {
+        html = "<p class='loading-text'>Никого не найдено.</p>";
+    }
 
     container.innerHTML = html;
 }
@@ -297,13 +409,13 @@ const handleSearch = (inputId, containerId, isForReg) => {
             const matched = reg.chars.filter(c => c.name.toLowerCase().includes(query));
             return { ...reg, chars: matched };
         }).filter(reg => reg.chars.length > 0);
-        renderCharacters(filtered, [], containerId, isForReg);
+        renderCharacters(filtered, [], [], containerId, isForReg);
     });
 };
 handleSearch('char-search', 'chars-container', false);
 handleSearch('reg-char-search', 'reg-chars-container', true);
 
-// --- ЗАГРУЗКА ФОТО ---
+// === ЗАГРУЗКА ФОТО ===
 function openUploadSheet(type) {
     currentUploadType = type;
     const title = type === 'web_avatar' ? 'Загрузка аватарки' : 'Загрузка баннера';
@@ -369,7 +481,7 @@ async function saveImage() {
     }
 }
 
-// --- НАВИГАЦИЯ ---
+// === НАВИГАЦИЯ ===
 document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', () => {
         if (tg && tg.HapticFeedback) {
@@ -387,7 +499,7 @@ document.querySelectorAll('.nav-item').forEach(item => {
     });
 });
 
-// --- ШТОРКИ ---
+// === ШТОРКИ ===
 function openSheet(id) {
     if (tg && tg.HapticFeedback) {
         try { tg.HapticFeedback.impactOccurred('medium'); } catch(e) {}
@@ -400,12 +512,11 @@ function closeSheets() {
     document.getElementById('sheet-overlay').classList.remove('active');
 }
 
-// --- РЕГИСТРАЦИЯ И АНКЕТА ---
+// === РЕГИСТРАЦИЯ ===
 function startRegistration() {
     selectedCharForReg = "";
     document.getElementById('form-char-name').value = "";
 
-    // Очищаем поля
     document.getElementById('form-age').value = "";
     document.getElementById('form-exp').value = "";
     document.getElementById('form-about').value = "";
@@ -442,7 +553,7 @@ async function submitApplication() {
     } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
 }
 
-// --- ЗАГРУЗКА ПРАВИЛ ---
+// === ЗАГРУЗКА ПРАВИЛ ===
 async function loadRules() {
     try {
         const res = await fetch('/api/rules?t=' + Date.now());
@@ -461,18 +572,13 @@ async function loadRules() {
 }
 
 // --- БЕЗОПАСНАЯ ПРИВЯЗКА КНОПОК ---
-if (document.getElementById('btn-join-group')) {
-    document.getElementById('btn-join-group').onclick = joinGroup;
-}
-if (document.getElementById('btn-join-group-profile')) {
-    document.getElementById('btn-join-group-profile').onclick = joinGroup;
-}
-if (document.getElementById('btn-join-group-accepted')) {
-    document.getElementById('btn-join-group-accepted').onclick = joinGroup;
-}
+if (document.getElementById('btn-join-group')) document.getElementById('btn-join-group').onclick = joinGroup;
+if (document.getElementById('btn-join-group-profile')) document.getElementById('btn-join-group-profile').onclick = joinGroup;
+if (document.getElementById('btn-join-group-accepted')) document.getElementById('btn-join-group-accepted').onclick = joinGroup;
 
 // Запуск при старте
 if (isTelegram) {
     loadProfile();
     loadRules();
+    checkFriday();
 }

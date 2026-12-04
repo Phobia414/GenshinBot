@@ -300,8 +300,9 @@ async def cb_profile(query, callback_data, user, chat_id):
 
     name = esc(user_display_name(user))
 
+    # Фикс имени партнера
     if user["partner_id"]:
-        partner_line = f"❤️ {esc(user['partner_name'])}"
+        await update_user(user["partner_id"], chat_id, partner_name=name)
     else:
         partner_line = "❤️ Свободен(а)"
 

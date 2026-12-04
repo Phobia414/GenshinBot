@@ -150,3 +150,28 @@ async def cmd_profile_text(message: types.Message, user: dict, chat_id: int):
 
     fake_query = FakeQuery(message)
     await cb_profile(fake_query, MenuCB(action="profile", owner_id=message.from_user.id), user=user, chat_id=chat_id)
+
+
+@dp.message(Command("checkin", "отметится"))
+async def cmd_checkin(message: types.Message):
+    chat_id = message.chat.id
+    now = datetime.now(timezone.utc)
+
+    # Проверка, что сегодня пятница (weekday == 4)
+    if now.weekday() != 4:
+        return await message.answer("📅 Отметиться можно только в пятницу!")
+
+    user = await get_user(message.from_user.id, chat_id)
+    if not user or not user["character_name"]:
+        return await message.answer("❌ Сначала выберите персонажа.")
+
+    start_of_week = now - timedelta(days=now.weekday())
+    start_ts = int(start_of_week.replace(hour=0, minute=0, second=0).timestamp())
+
+    if user.get("last_checkin", 0) >= start_ts:
+        return await message.answer("✅ Ты уже отметился на этой неделе.")
+
+    await update_user(message.from_user.id, chat_id, last_checkin=int(now.timestamp()))
+    await message.answer(
+        f"✅ <b>{esc(user['character_name'])}</b> успешно отметился! Ты защищен от чистки на этой неделе.",
+        parse_mode="HTML")

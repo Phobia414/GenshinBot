@@ -409,7 +409,7 @@ async def cmd_kicklist(message: types.Message):
     NORM_MSGS = 150
 
     users = await fetch_all(
-        "SELECT user_id, username, character_name, msgs_week, first_seen FROM users "
+        "SELECT user_id, username, character_name, msgs_week, first_seen, last_msg_time, clean_exempt, clean_prot_expires, last_checkin FROM users "
         "WHERE chat_id = ? AND character_name IS NOT NULL AND character_name != '' "
         "ORDER BY IFNULL(msgs_week, 0) ASC",
         (chat_id,)
@@ -419,59 +419,63 @@ async def cmd_kicklist(message: types.Message):
         return await message.answer("В группе нет зарегистрированных участников.")
 
     now = datetime.now(timezone.utc)
+    now_ts = int(now.timestamp())
     four_days_ago = now - timedelta(days=4)
+
+    # Определяем начало текущей недели (понедельник)
+    start_of_week = now - timedelta(days=now.weekday())
+    start_of_week_ts = int(start_of_week.replace(hour=0, minute=0, second=0).timestamp())
 
     kick_list = []
     norm_list = []
     newbie_list = []
+    protected_list = []
+    checked_in_list = []
 
     for u in users:
         name = u['character_name']
         msgs = u['msgs_week'] or 0
         username = u.get('username')
+        user_link = f"@{username}" if username else f"{name} (ID: {u['user_id']})"
 
-        if username:
-            user_link = f"@{username}"
-        else:
-            user_link = f"{name} (ID: {u['user_id']})"
+        fs = datetime.fromtimestamp(u['first_seen'], timezone.utc) if u['first_seen'] else (now - timedelta(days=30))
 
-        if u['first_seen']:
-            fs = datetime.fromtimestamp(u['first_seen'], timezone.utc)
-            date_str = f"{fs.day} {MONTHS[fs.month - 1]}"
-        else:
-            fs = now - timedelta(days=30)
-            date_str = "неизвестно"
+        # Проверка защиты
+        has_clean_prot = u.get('clean_exempt') == 1 or (
+                    u.get('clean_prot_expires') and u['clean_prot_expires'] > now_ts)
 
-        if fs > four_days_ago:
-            newbie_list.append(f"🛡 {user_link} — {msgs} сообщ. (С {date_str})")
+        # Проверка чекина (отметился ли на этой неделе)
+        checked_in = u.get('last_checkin') and u['last_checkin'] >= start_of_week_ts
+
+        if checked_in:
+            checked_in_list.append(f"✅ {user_link} — {msgs} сообщ.")
+        elif has_clean_prot:
+            prot_days = (u['clean_prot_expires'] - now_ts) // 86400 if u.get('clean_prot_expires') else "∞"
+            protected_list.append(f"🛡 {user_link} — {msgs} сообщ. (Защита: {prot_days} дн.)")
+        elif fs > four_days_ago:
+            newbie_list.append(f"🛡 {user_link} — {msgs} сообщ.")
         elif msgs >= NORM_MSGS:
             norm_list.append(f"✅ {user_link} — {msgs} сообщ.")
         else:
-            kick_list.append(f"❌ {user_link} — {msgs} сообщ. (С {date_str})")
+            # Считаем дни неактива
+            last_time = u["last_msg_time"] or u["first_seen"] or now_ts
+            days_inactive = (now_ts - last_time) // 86400
+            kick_list.append(f"❌ {user_link} — {msgs} сообщ. (Неактив: {days_inactive} дн.)")
 
-    text = f"📋 СПИСОК ДЛЯ РУЧНОЙ ЧИСТКИ\n"
-    text += f"Норма: {NORM_MSGS} сообщ. за неделю. Бот никого не кикает.\n\n"
+    text = f"📋 СПИСОК ДЛЯ РУЧНОЙ ЧИСТКИ\nНорма: {NORM_MSGS} сообщ. за неделю.\n\n"
+
+    if checked_in_list:
+        text += f"📅 Отметились на этой неделе ({len(checked_in_list)}):\n" + "\n".join(checked_in_list[:15]) + "\n\n"
+    if protected_list:
+        text += f"🛡 Защищенные от чистки ({len(protected_list)}):\n" + "\n".join(protected_list[:15]) + "\n\n"
+    if newbie_list:
+        text += f"🛡 Новички (< 4 дней):\n" + "\n".join(newbie_list[:10]) + "\n\n"
 
     text += f"❌ Кандидаты на исключение ({len(kick_list)}):\n"
-    if kick_list:
-        text += "\n".join(kick_list[:40])
-        if len(kick_list) > 40:
-            text += f"\n... и еще {len(kick_list) - 40} чел."
-    else:
-        text += "Все молодцы, неактивных нет!\n"
+    text += "\n".join(kick_list[:30]) + ("\n... и еще" if len(kick_list) > 30 else "")
 
-    text += f"\n\n🛡 Защищенные новички (< 4 дней):\n"
-    if newbie_list:
-        text += "\n".join(newbie_list[:10])
-    else:
-        text += "Нет новичков.\n"
-
-    text += f"\n\n✅ Набрали норму: {len(norm_list)} чел."
-
-    if len(text) > 4000:
-        text = text[:4000] + "\n\n... (сообщение обрезано)"
-
-    await message.answer(text)
+    if len(text) > 4000: text = text[:4000] + "\n\n... (обрезано)"
+    await message.answer(text, parse_mode="HTML")
 
 
 @dp.message(Command("resetstats"))
@@ -989,3 +993,16 @@ async def cmd_checkrules(message: types.Message):
     from db import get_setting
     rules = await get_setting("app_rules", "ПРАВИЛА НЕ НАЙДЕНЫ В БАЗЕ")
     await message.answer(f"<b>Текущие правила в базе:</b>\n\n{rules}", parse_mode="HTML")
+@dp.message(Command("титул", "title"))
+async def cmd_set_title(message: types.Message):
+    if not await check_mod_rights(message, "warn"): return # Доступно тем, кто может выдавать варны
+
+    target_ref, text_args = parse_admin_target(message)
+    if not target_ref or not text_args:
+        return await message.reply("Используй: <code>!титул @user Название</code> или ответом на сообщение.", parse_mode="HTML")
+
+    target_id = target_ref if isinstance(target_ref, int) else await resolve_user_id(target_ref)
+    if not target_id: return await message.reply("❌ Игрок не найден.")
+
+    await update_user(target_id, message.chat.id, title=text_args[:30])
+    await message.reply(f"✅ Игроку выдан титул: <b>{esc(text_args[:30])}</b>", parse_mode="HTML")

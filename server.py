@@ -154,7 +154,14 @@ async def get_shop(init_data: str):
     if not user_info: raise HTTPException(status_code=403)
     user = await get_active_user_profile(user_info['id'])
     rep = user.get("reputation", 0) if user else 0
-    _, _, discount = get_reputation_bonuses(rep)
+    _, _, rep_discount = get_reputation_bonuses(rep)
+
+    # Проверка скидки из рулетки
+    roulette_discount = 0
+    if user and user.get("discount_expires", 0) > int(time.time()):
+        roulette_discount = user.get("discount_percent", 0)
+
+    total_discount = max(rep_discount, roulette_discount)  # Берем лучшую скидку
 
     def calc_price(price): return int(price * (100 - discount) / 100) if discount else price
 
@@ -289,27 +296,28 @@ async def get_characters(init_data: str):
 
     taken = await get_taken_characters(chat_id)
 
-    admins_db = await fetch_all(
-        "SELECT user_id, character_name, admin_rank, admin_since, first_seen, last_msg_time FROM users WHERE chat_id = ? AND admin_rank IN ('owner', 'coowner', 'headadmin', 'admin')",
+    all_users = await fetch_all(
+        "SELECT user_id, character_name, admin_rank, admin_since, first_seen, last_msg_time, title FROM users WHERE chat_id = ? AND character_name IS NOT NULL AND character_name != ''",
         (chat_id,)
     )
+
     admins_list = []
-    current_time = time.time()
+    users_list = []
 
-    for a in admins_db:
-        if a["character_name"]:
-            is_online = (current_time - a.get("last_msg_time", 0)) < 900
-            admin_since_ts = a.get("admin_since") or a.get("first_seen") or 0
-            admin_since_str = format_timestamp(admin_since_ts)
+    for a in all_users:
+        user_data = {
+            "name": a["character_name"],
+            "user_id": a["user_id"],
+            "rank": a["admin_rank"],
+            "title": a.get("title", ""),
+            "image": get_character_image(a["character_name"]),
+            "is_online": (time.time() - (a.get("last_msg_time") or 0)) < 900
+        }
 
-            admins_list.append({
-                "name": a["character_name"],
-                "user_id": a["user_id"],
-                "rank": a["admin_rank"],
-                "image": get_character_image(a["character_name"]),
-                "admin_since": admin_since_str,
-                "is_online": is_online
-            })
+        if a["admin_rank"] in ('owner', 'coowner', 'headadmin', 'admin', 'moderator', 'jrmod', 'trainee'):
+            admins_list.append(user_data)
+        else:
+            users_list.append(user_data)
 
     owner_in_list = any(a['user_id'] == OWNER_ID for a in admins_list)
     if not owner_in_list:
@@ -335,7 +343,7 @@ async def get_characters(init_data: str):
             chars.append({"name": name, "taken": name in taken, "image": get_character_image(name)})
         if chars: result.append({"region": reg_name, "chars": chars})
 
-    return {"regions": result, "admins": admins_list}
+    return {"regions": result, "admins": admins_list, "users": users_list}
 
 
 class ApplicationData(BaseModel):
@@ -403,5 +411,55 @@ async def apply_form(data: ApplicationData):
 
     return {"status": "ok", "message": "Анкета отправлена!"}
 
+
+import random
+
+
+@app.post("/api/roulette/spin")
+async def spin_roulette(data: BuyData):
+    user_info = verify_telegram_data(data.initData)
+    if not user_info: raise HTTPException(status_code=403)
+
+    user = await get_active_user_profile(user_info['id'])
+    if not user: return {"status": "error", "message": "Профиль не найден"}
+
+    if user["balance"] < 2000:
+        return {"status": "error", "message": "Недостаточно монет! Нужно 2000."}
+
+    # Списываем
+    new_balance = user["balance"] - 2000
+    chat_id = user.get("chat_id", 0)
+
+    # Крутим
+    prizes = [
+        {"type": "empty", "text": "Пусто", "weight": 35},
+        {"type": "coins", "val": 500, "text": "500 монет", "weight": 25},
+        {"type": "coins", "val": 1000, "text": "1000 монет", "weight": 15},
+        {"type": "coins", "val": 5000, "text": "Джекпот! 5000 монет", "weight": 5},
+        {"type": "discount", "val": 20, "text": "Скидка 20% на 1 день", "weight": 10},
+        {"type": "discount", "val": 50, "text": "Скидка 50% на 1 день", "weight": 5},
+        {"type": "clean", "text": "Защита от чистки на 7 дней", "weight": 5}
+    ]
+
+    choices = []
+    for p in prizes:
+        choices.extend([p] * p["weight"])
+
+    result = random.choice(choices)
+    expires = int(time.time()) + 86400  # 1 день
+
+    if result["type"] == "coins":
+        new_balance += result["val"]
+        await update_user(user["user_id"], chat_id, balance=new_balance)
+    elif result["type"] == "discount":
+        await update_user(user["user_id"], chat_id, balance=new_balance, discount_expires=expires,
+                          discount_percent=result["val"])
+    elif result["type"] == "clean":
+        prot_expires = int(time.time()) + (86400 * 7)
+        await update_user(user["user_id"], chat_id, balance=new_balance, clean_prot_expires=prot_expires)
+    else:
+        await update_user(user["user_id"], chat_id, balance=new_balance)
+
+    return {"status": "ok", "result": result, "new_balance": new_balance}
 
 app.mount("/", StaticFiles(directory="webapp", html=True), name="webapp")
