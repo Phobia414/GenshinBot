@@ -46,5 +46,5 @@ def setup_logging(level=logging.INFO):
     return root
 
 
-def get_logger(name):
+def get_logger(name, *args, **kwargs):
     return logging.getLogger(name)

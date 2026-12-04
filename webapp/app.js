@@ -579,6 +579,5 @@ if (document.getElementById('btn-join-group-accepted')) document.getElementById(
 // Запуск при старте
 if (isTelegram) {
     loadProfile();
-    loadRules();
     checkFriday();
 }
