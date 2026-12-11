@@ -159,16 +159,19 @@
     <p class="page-subtitle">Испытай удачу! Стоимость прокрута: 2000 монет.</p>
 
     <div class="glass-card" style="text-align: center;">
-        <div class="wheel-container">
-            <div class="wheel-pointer"></div> <!-- Вот наша стрелка -->
+        <!-- Результат рулетки теперь НАД колесом и всегда виден -->
+        <div class="roulette-result" id="roulette-result" style="font-size: 22px; font-weight: 900; color: #fbbf24; text-shadow: 0 0 15px #fbbf24; min-height: 30px; margin-bottom: 20px;">
+            Нажмите "Крутить"
+        </div>
+
+        <div class="wheel-container" style="margin-top: 0;">
+            <div class="wheel-pointer"></div>
             <div class="wheel" id="roulette-wheel">
                 <div class="wheel-inner">🎰</div>
             </div>
         </div>
-        <!-- Вот то самое окно с результатом -->
-        <div class="roulette-result" id="roulette-result" style="font-size: 20px; font-weight: bold; margin-bottom: 20px; color: #fbbf24;">Нажмите "Крутить"</div>
 
-        <button class="primary-btn" id="btn-spin" onclick="spinRoulette()" style="background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; justify-content: center;">
+        <button class="primary-btn" id="btn-spin" onclick="spinRoulette()" style="background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; justify-content: center; margin-top: 20px;">
             <span class="btn-text">Крутить (2000 💰)</span>
         </button>
     </div>

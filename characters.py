@@ -150,6 +150,7 @@ CHARACTERS = {
     "Митя": {"region": "snezhnaya", "image": "https://avatars.mds.yandex.net/i?id=0a742c3c56117b4098fb93a80d441418_l-5287068-images-thumbs&n=13"},
     "Даника": {"region": "snezhnaya", "image": "https://genshin.jmp.blue/characters/paimon/portrait"},
     "Ной": {"region": "snezhnaya", "image": "https://genshin.jmp.blue/characters/paimon/portrait"},
+    "Царица": {"region": "snezhnaya", "image": "https://avatars.mds.yandex.net/i?id=2c0fc40018386ef56dac763f803e514c_l-4268172-images-thumbs&n=13"},
 
     # ===== Фатуи =====
     "Арлекино": {"region": "fatui", "image": "https://avatars.mds.yandex.net/i?id=68adc0eb0cf1798a5fdec547049d44dd_l-8797427-images-thumbs&n=13"},

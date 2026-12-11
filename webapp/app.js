@@ -1,10 +1,11 @@
 const tg = window.Telegram?.WebApp;
 let userData = null;
 let allRegionsData = [];
-let allCharsData = null;
+let allCharsData = null; // Кэш для героев
 let selectedCharForReg = "";
 let currentUploadType = "";
 let currentFilter = 'all';
+let wheelRotation = 0; // Для рулетки
 const isTelegram = tg && tg.initData && tg.initData.length > 0;
 
 if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#040b0a'); tg.setBackgroundColor('#040b0a'); }
@@ -13,8 +14,8 @@ function openLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url,
 
 // === ТЕМЫ ===
 function setTheme(theme) {
-    document.body.className = ''; // Сбрасываем старые
-    document.body.classList.add(`theme-${theme}`); // Добавляем новый
+    document.body.className = '';
+    document.body.classList.add(`theme-${theme}`);
     localStorage.setItem('app-theme', theme);
     closeSheets();
     if(tg && tg.HapticFeedback) {
@@ -51,8 +52,7 @@ async function loadProfile() {
     try {
         const res = await fetch(`/api/profile?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
-allCharsData = data;
-allRegionsData = data.regions;
+
         const regBlock = document.getElementById('reg-block');
         const pendingBlock = document.getElementById('pending-block');
         const welcomeBlock = document.getElementById('welcome-block');
@@ -62,6 +62,22 @@ allRegionsData = data.regions;
         [regBlock, pendingBlock, welcomeBlock, acceptedBlock, rejectedBlock].forEach(el => {
             if (el) el.style.display = 'none';
         });
+
+        // === ПРОВЕРКА ОТМЕТКИ НА НЕДЕЛЕ ===
+        const checkinBlock = document.getElementById('checkin-block');
+        if (checkinBlock && data.last_checkin > 0) {
+            const now = new Date();
+            const day = now.getDay() || 7;
+            if (day !== 1) now.setHours(-24 * (day - 1));
+            now.setHours(0,0,0,0);
+            const startTs = Math.floor(now.getTime() / 1000);
+
+            if (data.last_checkin >= startTs) {
+                checkinBlock.style.display = 'none';
+            } else {
+                checkinBlock.style.display = 'block';
+            }
+        }
 
         if (data.status === "no_char") {
             if (data.app_status === 'accepted') {
@@ -129,8 +145,10 @@ allRegionsData = data.regions;
 // === ЧЕКИН ===
 function checkFriday() {
     const today = new Date();
-    if (today.getDay() === 5) { // 5 = Пятница
-        document.getElementById('checkin-block').style.display = 'block';
+    if (today.getDay() === 5) {
+        const block = document.getElementById('checkin-block');
+        if (block && block.style.display === 'none') return; // Если уже отмечен, не показываем
+        if (block) block.style.display = 'block';
     }
 }
 
@@ -142,18 +160,17 @@ async function doCheckIn() {
             body: JSON.stringify({initData: tg.initData, item: 'checkin'})
         });
         const data = await res.json();
-        if(data.status === "ok") {
-            showAlert("Вы успешно отметились!", "✅", "Успех");
-            document.getElementById('checkin-block').style.display = 'none';
-        } else {
-            showAlert(data.message, "❌", "Ошибка");
-        }
+
+        showAlert(data.message, data.status === "ok" ? "✅" : "ℹ️", "Отметка");
+
+        // В любом случае скрываем блок, т.к. если он уже отмечен, повторно не нужно
+        const block = document.getElementById('checkin-block');
+        if (block) block.style.display = 'none';
+
     } catch(e) { showAlert("Ошибка сети", "❌", "Ошибка"); }
 }
 
 // === РУЛЕТКА ===
-let wheelRotation = 0;  // текущий угол поворота
-
 async function spinRoulette() {
     if (!tg) {
         showAlert("Откройте приложение через Telegram.", "⚠️", "Внимание");
@@ -179,23 +196,18 @@ async function spinRoulette() {
             resultText.innerText = data.message || "Ошибка";
             resultText.style.color = "#ef4444";
             showAlert(data.message, "❌", "Ошибка");
+            btn.disabled = false;
+            btn.innerText = "Крутить (2000 💰)";
             return;
         }
 
-        // Расчёт угла для нужного сектора
-        // 8 секторов по 45°, центр сектора i = i*45 + 22.5°
-        // Указатель сверху (0°/360°)
         const prizeIndex = data.prize_index;
         const sectorCenter = (prizeIndex * 45) + 22.5;
 
-        // Нужно повернуть колесо так, чтобы этот сектор оказался наверху.
-        // Т.к. колесо поворачивается по часовой, а сектор на верх — поворот на -(sectorCenter).
-        // Добавляем 5 полных оборотов для красоты + небольшой случайный сдвиг.
         const spins = 5;
-        const randomOffset = (Math.random() - 0.5) * 30;  // ±15°
+        const randomOffset = (Math.random() - 0.5) * 30;
         const targetAngle = (360 * spins) + (360 - sectorCenter + randomOffset);
 
-        // Плавная анимация
         wheel.style.transition = "transform 4.5s cubic-bezier(0.15, 0.9, 0.2, 1)";
         wheel.style.transform = `rotate(${targetAngle}deg)`;
 
@@ -203,7 +215,6 @@ async function spinRoulette() {
             try { tg.HapticFeedback.impactOccurred('medium'); } catch(e) {}
         }
 
-        // Ждём окончания анимации
         await new Promise(resolve => setTimeout(resolve, 4700));
 
         resultText.innerText = data.result.text;
@@ -216,13 +227,11 @@ async function spinRoulette() {
         const balEl = document.getElementById('profile-balance');
         if (balEl) balEl.innerText = data.new_balance.toLocaleString();
 
-        // Сбрасываем угол на 0 для следующего раза, но без анимации
         wheel.style.transition = "none";
         wheel.style.transform = `rotate(0deg)`;
-        void wheel.offsetWidth;  // force reflow
+        void wheel.offsetWidth;
         wheel.style.transition = "transform 4.5s cubic-bezier(0.15, 0.9, 0.2, 1)";
 
-        // Обновляем историю
         loadRouletteHistory();
 
     } catch (e) {
@@ -270,19 +279,24 @@ async function loadRouletteHistory() {
         container.innerHTML = `<p style="font-size: 13px; color: var(--text-muted);">Не удалось загрузить.</p>`;
     }
 }
+
 // === ФИЛЬТРЫ ПЕРСОНАЖЕЙ ===
 function filterChars(type, event) {
     currentFilter = type;
     document.querySelectorAll('.filters .filter-btn').forEach(b => b.classList.remove('active-filter'));
     if(event && event.target) event.target.classList.add('active-filter');
-    if(allRegionsData.length > 0) loadCharacters();
+
+    if (allCharsData) {
+        renderCharacters(allCharsData.regions, allCharsData.admins || [], allCharsData.users || [], 'chars-container', false);
+    } else {
+        loadCharacters();
+    }
 }
 
 // === ГЕНЕРАЦИЯ ССЫЛКИ ===
 async function joinGroup() {
     if (!tg) return;
     showAlert("Генерация ссылки...", "⏳", "Подождите");
-
     try {
         const res = await fetch(`/api/get_invite?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
@@ -336,15 +350,16 @@ async function processBuy(itemId) {
 async function loadCharacters(retry = 0) {
     if (!isTelegram) return;
     const container = document.getElementById('chars-container');
-    if (container && allRegionsData.length === 0) {
-        container.innerHTML = "<p class='loading-text'>Загрузка героев...</p>";
-    }
+    if (container) container.innerHTML = "<p class='loading-text'>Загрузка героев...</p>";
 
     try {
         const res = await fetch(`/api/characters?init_data=${encodeURIComponent(tg.initData)}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+
+        allCharsData = data;
         allRegionsData = data.regions;
+
         renderCharacters(data.regions, data.admins || [], data.users || [], 'chars-container', false);
         renderCharacters(data.regions, [], [], 'reg-chars-container', true);
     } catch (e) {
@@ -357,50 +372,23 @@ async function loadCharacters(retry = 0) {
     }
 }
 
-function filterChars(type, event) {
-    currentFilter = type;
-    document.querySelectorAll('.filters .filter-btn').forEach(b => b.classList.remove('active-filter'));
-    if (event && event.target) event.target.classList.add('active-filter');
-
-    if (allCharsData) {
-        renderCharacters(allCharsData.regions, allCharsData.admins || [], allCharsData.users || [], 'chars-container', false);
-    } else {
-        loadCharacters();
-    }
-}
-
 function renderCharacters(regions, admins, users, containerId, isForReg) {
     const container = document.getElementById(containerId);
     if (!container) return;
     let html = "";
 
-    // === АДМИНЫ (только для основной вкладки и filter=all) ===
     if (!isForReg && admins && admins.length > 0 && currentFilter === 'all') {
-        const rankOrder = {
-            owner: 1, coowner: 2, headadmin: 3,
-            admin: 4, moderator: 5, jrmod: 6, trainee: 7
-        };
+        const rankOrder = { owner: 1, coowner: 2, headadmin: 3, admin: 4, moderator: 5, jrmod: 6, trainee: 7 };
         admins.sort((a, b) => (rankOrder[a.rank] || 99) - (rankOrder[b.rank] || 99));
 
         html += `<div class="chars-region-title" style="color:#fbbf24; border-color: #fbbf24;">★ Администрация (${admins.length})</div>`;
         html += `<div class="admin-list">`;
 
         admins.forEach(a => {
-            const statusHtml = a.is_online
-                ? `<span style="color: #22c55e;">🟢 В сети</span>`
-                : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
-
-            const titleHtml = a.rank_title
-                ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.rank_title}</div>`
-                : "";
-
-            const customTitleHtml = a.title
-                ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.title}</div>`
-                : "";
-
-            const sinceHtml = a.admin_since && a.admin_since !== "Неизвестно"
-                ? `<div><b>В должности с:</b> ${a.admin_since}</div>`
-                : "";
+            const statusHtml = a.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
+            const titleHtml = a.rank_title ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.rank_title}</div>` : "";
+            const customTitleHtml = a.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.title}</div>` : "";
+            const sinceHtml = a.admin_since && a.admin_since !== "Неизвестно" ? `<div><b>В должности с:</b> ${a.admin_since}</div>` : "";
 
             html += `
                 <div class="admin-row-card ${a.rank_css}">
@@ -418,27 +406,17 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
                     </div>
                 </div>`;
         });
-
         html += `</div>`;
     }
 
-    // === ИГРОКИ (только для основной вкладки и filter=all) ===
     if (!isForReg && users && users.length > 0 && currentFilter === 'all') {
         html += `<div class="chars-region-title" style="color:#94a3b8; border-color: #94a3b8;">★ Игроки (${users.length})</div>`;
         html += `<div class="admin-list">`;
 
         users.forEach(u => {
-            const statusHtml = u.is_online
-                ? `<span style="color: #22c55e;">🟢 В сети</span>`
-                : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
-
-            const customTitleHtml = u.title
-                ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${u.title}</div>`
-                : "";
-
-            const partnerHtml = u.partner
-                ? `<div><b>${u.is_married ? '💍' : '❤️'}:</b> ${u.partner}</div>`
-                : "";
+            const statusHtml = u.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
+            const customTitleHtml = u.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${u.title}</div>` : "";
+            const partnerHtml = u.partner ? `<div><b>${u.is_married ? '💍' : '❤️'}:</b> ${u.partner}</div>` : "";
 
             html += `
                 <div class="admin-row-card user-card-glow">
@@ -455,11 +433,9 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
                     </div>
                 </div>`;
         });
-
         html += `</div>`;
     }
 
-    // === ПЕРСОНАЖИ (всегда для основной вкладки, и всегда для регистрации) ===
     if (isForReg || currentFilter === 'all' || currentFilter === 'free' || currentFilter === 'taken') {
         let hasChars = false;
         let charsHtml = "";
@@ -467,7 +443,6 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
         regions.forEach(reg => {
             let chars = reg.chars;
             if (isForReg) {
-                // При регистрации — только свободные
                 chars = chars.filter(c => !c.taken);
             } else if (currentFilter === 'free') {
                 chars = chars.filter(c => !c.taken);
@@ -492,17 +467,14 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
     }
 
     if (html === "") {
-        if (currentFilter === 'free') {
-            html = "<p class='loading-text'>Свободных персонажей нет 😔</p>";
-        } else if (currentFilter === 'taken') {
-            html = "<p class='loading-text'>Занятых персонажей нет.</p>";
-        } else {
-            html = "<p class='loading-text'>Никого не найдено.</p>";
-        }
+        if (currentFilter === 'free') html = "<p class='loading-text'>Свободных персонажей нет 😔</p>";
+        else if (currentFilter === 'taken') html = "<p class='loading-text'>Занятых персонажей нет.</p>";
+        else html = "<p class='loading-text'>Никого не найдено.</p>";
     }
 
     container.innerHTML = html;
 }
+
 function selectChar(charName) {
     if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {} }
     selectedCharForReg = charName;
@@ -516,11 +488,16 @@ const handleSearch = (inputId, containerId, isForReg) => {
     if(!input) return;
     input.addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
-        if (!query) { loadCharacters(); return; }
+        if (!query) {
+            if (allCharsData) renderCharacters(allCharsData.regions, allCharsData.admins || [], allCharsData.users || [], containerId, isForReg);
+            return;
+        }
+
         const filtered = allRegionsData.map(reg => {
             const matched = reg.chars.filter(c => c.name.toLowerCase().includes(query));
             return { ...reg, chars: matched };
         }).filter(reg => reg.chars.length > 0);
+
         renderCharacters(filtered, [], [], containerId, isForReg);
     });
 };
@@ -584,8 +561,15 @@ document.querySelectorAll('.nav-item').forEach(item => {
         if(targetEl) targetEl.classList.add('active');
 
         if (targetId === 'screen-shop') loadShop();
-        if (targetId === 'screen-chars' && allRegionsData.length === 0) loadCharacters();
-        if (targetId === 'screen-roulette') loadRouletteHistory();
+
+        if (targetId === 'screen-roulette') {
+            loadRouletteHistory();
+        }
+
+        // Всегда перезагружаем героев при заходе на вкладку
+        if (targetId === 'screen-chars') {
+            loadCharacters();
+        }
     });
 });
 

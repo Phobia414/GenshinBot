@@ -136,7 +136,8 @@ async def get_profile(init_data: str):
         "joined_date": joined_date,
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
-        "chat_id": user.get("chat_id"), "app_status": app_status
+        "chat_id": user.get("chat_id"), "app_status": app_status,
+        "last_checkin": user.get("last_checkin", 0)
     }
 
 
