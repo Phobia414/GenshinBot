@@ -228,7 +228,66 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
 .color-blue { color: #3b82f6 !important; }
 .color-green { color: #22c55e !important; }
 
-.card-emoji-badge { position: absolute; top: 10px; right: 10px; font-size: 24px; background: rgba(0,0,0,0.5); border-radius: 50%; padding: 5px; z-index: 10; border: 1px solid var(--border-color); }
+/* Эмодзи без кружка */
+.card-emoji-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 26px;
+    z-index: 10;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+}
 
+/* Статусы */
+.status-bold { font-weight: 900; }
+.status-italic { font-style: italic; }
+.status-strike { text-decoration: line-through; }
+
+/* Новые цвета ников */
+.color-purple { color: #a855f7 !important; }
+
+/* Анимации рамок */
+@keyframes fireGlow {
+    0% { box-shadow: 0 0 10px #ef4444, inset 0 0 5px #ef4444; border-color: #ef4444; }
+    50% { box-shadow: 0 0 20px #f97316, inset 0 0 10px #f97316; border-color: #f97316; }
+    100% { box-shadow: 0 0 10px #ef4444, inset 0 0 5px #ef4444; border-color: #ef4444; }
+}
+.frame-fire { border: 2px solid #ef4444 !important; animation: fireGlow 1.5s infinite alternate; }
+
+@keyframes iceGlow {
+    0% { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
+    50% { box-shadow: 0 0 20px #06b6d4, inset 0 0 10px #06b6d4; border-color: #06b6d4; }
+    100% { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
+}
+.frame-ice { border: 2px solid #3b82f6 !important; animation: iceGlow 2s infinite alternate; }
+
+@keyframes voidGlow {
+    0% { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
+    50% { box-shadow: 0 0 20px #d946ef, inset 0 0 10px #d946ef; border-color: #d946ef; }
+    100% { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
+}
+.frame-void { border: 2px solid #a855f7 !important; animation: voidGlow 2.5s infinite alternate; }
+
+@keyframes goldGlow {
+    0% { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
+    50% { box-shadow: 0 0 20px #fde047, inset 0 0 10px #fde047; border-color: #fde047; }
+    100% { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
+}
+.frame-gold { border: 2px solid #fbbf24 !important; animation: goldGlow 2s infinite alternate; }
+
+@keyframes rainbowGlow {
+    0% { box-shadow: 0 0 15px #ef4444; border-color: #ef4444; }
+    33% { box-shadow: 0 0 15px #22c55e; border-color: #22c55e; }
+    66% { box-shadow: 0 0 15px #3b82f6; border-color: #3b82f6; }
+    100% { box-shadow: 0 0 15px #ef4444; border-color: #ef4444; }
+}
+.frame-rainbow { border: 2px solid #ef4444 !important; animation: rainbowGlow 3s infinite linear; }
+
+@keyframes neonGlow {
+    0% { box-shadow: 0 0 5px #22c55e, inset 0 0 2px #22c55e; border-color: #22c55e; }
+    50% { box-shadow: 0 0 25px #4ade80, inset 0 0 15px #4ade80; border-color: #4ade80; }
+    100% { box-shadow: 0 0 5px #22c55e, inset 0 0 2px #22c55e; border-color: #22c55e; }
+}
+.frame-neon { border: 2px solid #22c55e !important; animation: neonGlow 1s infinite alternate; }
 /* Снег на фоне */
 #snow-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }

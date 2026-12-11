@@ -151,7 +151,8 @@ async def get_profile(init_data: str):
         "premium_until": prem_until, "is_premium": prem_until > int(time.time()),
         "card_emoji": user.get("card_emoji", ""), "profile_frame": user.get("profile_frame", ""),
         "profile_color": user.get("profile_color", ""), "custom_status": user.get("custom_status", ""),
-        "username": user.get("username", ""), "card_bg": user.get("card_bg", "")
+        "username": user.get("username", ""), "card_bg": user.get("card_bg", ""),
+        "status_style": user.get("status_style", "normal"),
     }
 
 
@@ -298,8 +299,7 @@ async def customize_profile(data: CustomizeData):
     if (user.get("premium_until") or 0) <= int(time.time()):
         return {"status": "error", "message": "У вас нет активной подписки Premium!"}
 
-    allowed_fields = ["card_emoji", "profile_frame", "profile_color", "custom_status", "web_avatar", "web_banner",
-                      "card_bg"]
+    allowed_fields = ["card_emoji", "profile_frame", "profile_color", "custom_status", "status_style", "web_avatar", "web_banner", "card_bg"]
     if data.item_type not in allowed_fields:
         return {"status": "error", "message": "Недопустимое поле."}
 
@@ -407,6 +407,10 @@ async def get_characters(init_data: str):
             f"/api/get_tg_image/{raw_av}" if raw_av else get_character_image(char))
 
         rank_key = a.get("admin_rank") or ""
+        # ПРИНУДИТЕЛЬНО СТАВИМ ВЛАДЕЛЬЦА
+        if a["user_id"] == OWNER_ID:
+            rank_key = "owner"
+
         rank_info = RANK_DISPLAY.get(rank_key)
         prem_until = a.get("premium_until") or 0
 
@@ -423,7 +427,9 @@ async def get_characters(init_data: str):
             "balance": a.get("balance") or 0, "messages_count": a.get("messages_count") or 0,
             "is_premium": prem_until > now_ts, "card_emoji": a.get("card_emoji", ""),
             "profile_frame": a.get("profile_frame", ""), "profile_color": a.get("profile_color", ""),
-            "custom_status": a.get("custom_status", ""), "username": a.get("username", ""),
+            "custom_status": a.get("custom_status", ""),
+            "status_style": a.get("status_style", "normal"),
+            "username": a.get("username", ""),
             "card_bg": a.get("card_bg", "")
         }
 

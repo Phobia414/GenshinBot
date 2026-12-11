@@ -228,6 +228,7 @@ async def init_db():
             "profile_color TEXT DEFAULT ''",
             "custom_status TEXT DEFAULT ''",
             "card_bg TEXT DEFAULT ''",
+            "status_style TEXT DEFAULT 'normal'",
         ]
         for col in missing_columns:
             try:

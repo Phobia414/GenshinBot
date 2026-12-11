@@ -369,7 +369,13 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
         users.forEach(u => {
             const statusHtml = u.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
             const customTitleHtml = u.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${u.title}</div>` : "";
-            const statusText = u.custom_status ? `<div style="color: #cbd5e1; font-style: italic; font-size: 12px; margin-bottom: 4px;">"${u.custom_status}"</div>` : "";
+            let stClasses = "";
+if (u.profile_color) stClasses += `color-${u.profile_color} `;
+if (u.status_style === 'bold') stClasses += 'status-bold ';
+if (u.status_style === 'italic') stClasses += 'status-italic ';
+if (u.status_style === 'strike') stClasses += 'status-strike ';
+
+const statusText = u.custom_status ? `<div class="${stClasses}" style="font-size: 12px; margin-bottom: 4px;">${u.custom_status}</div>` : "";
             const partnerHtml = u.partner ? `<div><b>${u.is_married ? '💍' : '❤️'}:</b> ${u.partner}</div>` : "";
             const premStar = u.is_premium ? `<span class="tg-premium-star"></span>` : "";
 
@@ -425,10 +431,36 @@ function openFullProfile(userId) {
     const allUsers = [...(allCharsData.admins || []), ...(allCharsData.users || [])];
     const u = allUsers.find(x => x.user_id === userId);
     if (!u) return;
-    currentViewedUser = u;
-    document.getElementById('fp-name').innerText = u.name;
-    document.getElementById('fp-status').innerText = u.custom_status || u.rank_name;
-    document.getElementById('modal-full-profile').classList.add('active');
+
+    // Заполняем баннер и аватарку
+    document.getElementById('vp-banner').style.backgroundImage = `url('${u.image}')`;
+    document.getElementById('vp-avatar').src = u.image;
+
+    // Данные
+    document.getElementById('vp-name').innerText = u.name;
+    document.getElementById('vp-username').innerText = u.username ? `@${u.username}` : "Скрыт";
+    document.getElementById('vp-region').innerText = u.region;
+    document.getElementById('vp-balance').innerText = (u.balance || 0).toLocaleString();
+    document.getElementById('vp-rep').innerText = u.reputation + " очков";
+    document.getElementById('vp-msgs').innerText = u.messages_count || u.msgs_week || 0;
+    document.getElementById('vp-partner').innerText = u.partner || "Нет";
+
+    // Статус
+    let statusText = u.rank_name !== "Игрок" ? u.rank_name : (u.custom_status || "Игрок");
+    let st = document.getElementById('vp-status');
+    st.innerText = statusText;
+    st.className = "";
+    if (u.profile_color) st.classList.add(`color-${u.profile_color}`);
+    if (u.status_style === 'bold') st.classList.add('status-bold');
+    if (u.status_style === 'italic') st.classList.add('status-italic');
+    if (u.status_style === 'strike') st.classList.add('status-strike');
+
+    // Рамка аватарки
+    const av = document.getElementById('vp-avatar');
+    av.className = "profile-avatar-img";
+    if (u.profile_frame) av.classList.add(`frame-${u.profile_frame}`);
+
+    document.getElementById('modal-view-profile').classList.add('active');
 }
 
 function openViewProfile() {

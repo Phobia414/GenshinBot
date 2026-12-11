@@ -195,110 +195,107 @@
         </nav>
     </div>
 
-    <!-- МОДАЛКА ПОЛНОГО ПРОФИЛЯ УЧАСТНИКА -->
     <div class="custom-modal-overlay" id="modal-view-profile">
-        <div class="custom-modal" style="padding: 0; overflow-y: auto; max-height: 90vh; max-width: 400px; text-align: left;">
-            <div id="vp-banner" style="height: 140px; background-size: cover; background-position: center;"></div>
-            <div style="padding: 20px; position: relative;">
-                <img id="vp-avatar" class="profile-avatar-img" style="width: 90px; height: 90px; margin-top: -60px; border-radius: 16px;">
-                <h2 id="vp-name" style="margin-top: 10px; font-size: 24px;"></h2>
+    <div class="custom-modal" style="padding: 0; overflow-y: auto; max-height: 90vh; max-width: 400px; text-align: left;">
+        <div id="vp-banner" style="height: 160px; background-size: cover; background-position: center;"></div>
+        <div style="padding: 20px; position: relative;">
+            <img id="vp-avatar" class="profile-avatar-img" style="width: 86px; height: 86px; margin-top: -43px; border-radius: 16px;">
+            <div style="margin-top: 10px;">
+                <h2 id="vp-name" style="font-size: 24px; margin-bottom: 4px;"></h2>
                 <p id="vp-username" style="color: var(--text-muted); font-size: 14px; margin-bottom: 4px;">@username</p>
-                <p id="vp-status" style="color: var(--accent); font-size: 13px; font-weight: bold; margin-bottom: 15px;"></p>
-
-                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
-                    <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="vp-balance">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="vp-rep">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Сообщений</span><span class="stat-value" id="vp-msgs">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Пара</span><span class="stat-value" id="vp-partner" style="font-size: 14px;">Нет</span></div>
-                </div>
-                <button class="primary-btn" onclick="closeModal('modal-view-profile')" style="justify-content: center;">Закрыть</button>
+                <p id="vp-status" style="font-size: 13px; font-weight: bold; margin-bottom: 15px;"></p>
             </div>
+
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px;">
+                <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="vp-balance">0</span></div>
+                <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="vp-rep">0</span></div>
+                <div class="stat-box"><span class="stat-label">Активность</span><span class="stat-value" id="vp-msgs">0</span></div>
+            </div>
+            <div class="profile-details">
+                <div class="detail-row"><span>Пара</span> <b id="vp-partner">Нет</b></div>
+                <div class="detail-row"><span>Регион</span> <b id="vp-region">Неизвестно</b></div>
+            </div>
+            <button class="primary-btn" onclick="closeModal('modal-view-profile')" style="justify-content: center; margin-top: 15px;">Закрыть</button>
         </div>
     </div>
-
-    <!-- МОДАЛКА МИНИ-ПРОФИЛЯ -->
-    <div class="custom-modal-overlay" id="modal-full-profile">
-        <div class="custom-modal" style="max-width: 340px;">
-            <div class="modal-icon">👤</div>
-            <h3 class="modal-title" id="fp-name"></h3>
-            <p class="modal-desc" id="fp-status"></p>
-            <div class="modal-actions" style="flex-direction: column;">
-                <button class="primary-btn" onclick="openViewProfile()">Перейти в профиль</button>
-                <button class="secondary-btn" onclick="closeModal('modal-full-profile')" style="justify-content: center;">Закрыть</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- МОДАЛКА КАСТОМИЗАЦИИ -->
+</div>
     <div class="custom-modal-overlay" id="modal-customize">
-        <div class="custom-modal" style="max-height: 85vh; overflow-y: auto; text-align: left;">
-            <h2 class="modal-title" style="text-align: center;">🎨 Оформление</h2>
-            <div id="cust-prem-warn" style="display: none; color: #ef4444; margin-bottom: 15px; font-weight: bold; text-align: center;">Требуется Обитель Premium!</div>
+    <div class="custom-modal" style="max-height: 85vh; overflow-y: auto; text-align: left;">
+        <h2 class="modal-title" style="text-align: center;">🎨 Оформление</h2>
+        <div id="cust-prem-warn" style="display: none; color: #ef4444; margin-bottom: 15px; font-weight: bold; text-align: center;">Требуется Обитель Premium!</div>
 
-            <div style="margin-bottom: 15px;">
-                <label style="font-size: 12px; color: var(--text-muted);">Статус (текст под ником)</label>
-                <div style="display: flex; gap: 10px; margin-top: 5px;">
-                    <input type="text" id="cust-status-input" class="search-input" placeholder="Ваш статус..." maxlength="30">
-                    <button class="buy-btn" onclick="applyCustom('custom_status', document.getElementById('cust-status-input').value)">ОК</button>
-                </div>
+        <div style="margin-bottom: 15px;">
+            <label style="font-size: 12px; color: var(--text-muted);">Статус</label>
+            <div style="display: flex; gap: 10px; margin-top: 5px;">
+                <input type="text" id="cust-status-input" class="search-input" placeholder="Ваш статус..." maxlength="30">
+                <button class="buy-btn" onclick="applyCustom('custom_status', document.getElementById('cust-status-input').value)">ОК</button>
             </div>
-
-            <div style="margin-bottom: 15px;">
-                <label style="font-size: 12px; color: var(--text-muted);">Эмодзи в угол</label>
-                <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
-                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🌸')">🌸</button>
-                    <button class="filter-btn" onclick="applyCustom('card_emoji', '⚔️')">⚔️</button>
-                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🔥')">🔥</button>
-                    <button class="filter-btn" onclick="applyCustom('card_emoji', '💎')">💎</button>
-                    <button class="filter-btn" onclick="applyCustom('card_emoji', '👑')">👑</button>
-                    <button class="filter-btn" onclick="applyCustom('card_emoji', '💀')">💀</button>
-                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🐾')">🐾</button>
-                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🍷')">🍷</button>
-                    <button class="filter-btn" onclick="applyCustom('card_emoji', '')">Убрать</button>
-                </div>
+            <div style="display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap;">
+                <button class="filter-btn" onclick="applyCustom('status_style', 'normal')">Обычный</button>
+                <button class="filter-btn" style="font-weight:900;" onclick="applyCustom('status_style', 'bold')">Жирный</button>
+                <button class="filter-btn" style="font-style:italic;" onclick="applyCustom('status_style', 'italic')">Курсив</button>
+                <button class="filter-btn" style="text-decoration:line-through;" onclick="applyCustom('status_style', 'strike')">Зачеркнутый</button>
             </div>
-
-            <div style="margin-bottom: 15px;">
-                <label style="font-size: 12px; color: var(--text-muted);">Рамка аватарки</label>
-                <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
-                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'gold')">Золото</button>
-                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'fire')">Огонь</button>
-                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'ice')">Лёд</button>
-                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'void')">Бездна</button>
-                    <button class="filter-btn" onclick="applyCustom('profile_frame', '')">Убрать</button>
-                </div>
-            </div>
-
-            <div style="margin-bottom: 15px;">
-                <label style="font-size: 12px; color: var(--text-muted);">Цвет ника</label>
-                <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
-                    <button class="filter-btn" onclick="applyCustom('profile_color', 'red')">Красный</button>
-                    <button class="filter-btn" onclick="applyCustom('profile_color', 'gold')">Золотой</button>
-                    <button class="filter-btn" onclick="applyCustom('profile_color', 'blue')">Синий</button>
-                    <button class="filter-btn" onclick="applyCustom('profile_color', 'green')">Зелёный</button>
-                    <button class="filter-btn" onclick="applyCustom('profile_color', '')">Убрать</button>
-                </div>
-            </div>
-
-            <div style="margin-bottom: 15px;">
-                <label style="font-size: 12px; color: var(--text-muted);">Ссылка на аватарку (URL)</label>
-                <div style="display: flex; gap: 10px; margin-top: 5px;">
-                    <input type="text" id="cust-avatar-input" class="search-input" placeholder="https://...">
-                    <button class="buy-btn" onclick="applyCustom('web_avatar', document.getElementById('cust-avatar-input').value)">ОК</button>
-                </div>
-            </div>
-
-            <div style="margin-bottom: 20px;">
-                <label style="font-size: 12px; color: var(--text-muted);">Ссылка на баннер (URL)</label>
-                <div style="display: flex; gap: 10px; margin-top: 5px;">
-                    <input type="text" id="cust-banner-input" class="search-input" placeholder="https://...">
-                    <button class="buy-btn" onclick="applyCustom('web_banner', document.getElementById('cust-banner-input').value)">ОК</button>
-                </div>
-            </div>
-
-            <button class="primary-btn" onclick="closeModal('modal-customize')" style="justify-content: center;">Закрыть</button>
         </div>
+
+        <div style="margin-bottom: 15px;">
+            <label style="font-size: 12px; color: var(--text-muted);">Эмодзи (в углу)</label>
+            <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '🌸')">🌸</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '⚔️')">⚔️</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '🔥')">🔥</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '💎')">💎</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '👑')">👑</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '💀')">💀</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '🐾')">🐾</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '🍷')">🍷</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '⚡')">⚡</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '💖')">💖</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '🎵')">🎵</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '🌙')">🌙</button>
+                <button class="filter-btn" onclick="applyCustom('card_emoji', '')">Убрать</button>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label style="font-size: 12px; color: var(--text-muted);">Рамка (Анимация)</label>
+            <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
+                <button class="filter-btn" onclick="applyCustom('profile_frame', 'gold')">✨ Золото</button>
+                <button class="filter-btn" onclick="applyCustom('profile_frame', 'fire')">🔥 Огонь</button>
+                <button class="filter-btn" onclick="applyCustom('profile_frame', 'ice')">❄️ Лёд</button>
+                <button class="filter-btn" onclick="applyCustom('profile_frame', 'void')">🌌 Бездна</button>
+                <button class="filter-btn" onclick="applyCustom('profile_frame', 'rainbow')">🌈 Радуга</button>
+                <button class="filter-btn" onclick="applyCustom('profile_frame', 'neon')">💚 Неон</button>
+                <button class="filter-btn" onclick="applyCustom('profile_frame', '')">Убрать</button>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label style="font-size: 12px; color: var(--text-muted);">Цвет ника</label>
+            <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
+                <button class="filter-btn" onclick="applyCustom('profile_color', 'red')">Красный</button>
+                <button class="filter-btn" onclick="applyCustom('profile_color', 'gold')">Золотой</button>
+                <button class="filter-btn" onclick="applyCustom('profile_color', 'blue')">Синий</button>
+                <button class="filter-btn" onclick="applyCustom('profile_color', 'green')">Зелёный</button>
+                <button class="filter-btn" onclick="applyCustom('profile_color', 'purple')">Фиолетовый</button>
+                <button class="filter-btn" onclick="applyCustom('profile_color', '')">Убрать</button>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label style="font-size: 12px; color: var(--text-muted);">Фон карточки</label>
+            <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px;">
+                <button class="filter-btn" onclick="applyCustom('card_bg', 'rgba(60, 20, 20, 0.8)')">Багровый</button>
+                <button class="filter-btn" onclick="applyCustom('card_bg', 'rgba(20, 60, 40, 0.8)')">Изумруд</button>
+                <button class="filter-btn" onclick="applyCustom('card_bg', 'rgba(40, 20, 60, 0.8)')">Аметист</button>
+                <button class="filter-btn" onclick="applyCustom('card_bg', 'linear-gradient(45deg, #1e3a8a, #7e22ce)')">Градиент</button>
+                <button class="filter-btn" onclick="applyCustom('card_bg', '')">Убрать</button>
+            </div>
+        </div>
+
+        <button class="primary-btn" onclick="closeModal('modal-customize')" style="justify-content: center;">Закрыть</button>
     </div>
+</div>
 
     <!-- УВЕДОМЛЕНИЯ -->
     <div class="custom-modal-overlay" id="modal-alert">
