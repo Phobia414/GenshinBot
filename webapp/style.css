@@ -24,6 +24,15 @@ body.theme-light .sheet-overlay { background: rgba(255,255,255,0.5); }
 
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 
+#snow-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;   /* клики проходят сквозь снег */
+    z-index: 0;
+}
 html {
     width: 100%;
     overflow-x: hidden;
@@ -45,6 +54,8 @@ body {
     max-width: 480px;
     margin: 0 auto;              /* центрирование вместо flex */
     padding: 24px 20px 90px 20px;
+    position: relative;
+    z-index: 1;
 }
 
 /* ЭКРАНЫ */
@@ -497,4 +508,105 @@ body.theme-light .neon-wave::before { mix-blend-mode: multiply; opacity: .25; }
     .frame-purple, .frame-rainbow {
         animation: none !important;
     }
+}
+/* ===== Недостающие рамки ===== */
+
+/* 👑 Владелец — золотая аура + корона */
+@keyframes ownerGlow {
+    0%, 100% {
+        box-shadow: 0 0 15px #fbbf24, 0 0 30px rgba(251,191,36,.4),
+                    inset 0 0 10px rgba(251,191,36,.3);
+        border-color: #fbbf24;
+    }
+    50% {
+        box-shadow: 0 0 25px #fde68a, 0 0 50px rgba(251,191,36,.6),
+                    inset 0 0 18px rgba(253,230,138,.5);
+        border-color: #fde68a;
+    }
+}
+.frame-owner {
+    border: 2px solid #fbbf24 !important;
+    animation: ownerGlow 2s infinite alternate;
+    position: relative;
+}
+.frame-owner::after {
+    content: '👑';
+    position: absolute;
+    top: -14px;
+    right: -10px;
+    font-size: 18px;
+    filter: drop-shadow(0 0 6px #fbbf24);
+    animation: ownerCrown 3s ease-in-out infinite;
+    z-index: 10;
+    pointer-events: none;
+}
+@keyframes ownerCrown {
+    0%, 100% { transform: translateY(0) rotate(-10deg); }
+    50%      { transform: translateY(-3px) rotate(5deg); }
+}
+
+/* 🌌 Бездна */
+@keyframes voidGlow {
+    0%, 100% { box-shadow: 0 0 10px #4c1d95, inset 0 0 8px #4c1d95; border-color: #4c1d95; }
+    50%      { box-shadow: 0 0 25px #8b5cf6, inset 0 0 15px #8b5cf6; border-color: #8b5cf6; }
+}
+.frame-void { border: 2px solid #4c1d95 !important; animation: voidGlow 2.5s infinite alternate; }
+
+/* 💚 Неон (базовый, accent) */
+@keyframes neonGlow {
+    0%, 100% { box-shadow: 0 0 10px #2dd4bf, inset 0 0 5px #2dd4bf; border-color: #2dd4bf; }
+    50%      { box-shadow: 0 0 25px #5eead4, inset 0 0 12px #5eead4; border-color: #5eead4; }
+}
+.frame-neon { border: 2px solid #2dd4bf !important; animation: neonGlow 1.5s infinite alternate; }
+
+/* 💖 Розовый неон */
+@keyframes pinkNeonGlow {
+    0%, 100% { box-shadow: 0 0 10px #ec4899, inset 0 0 5px #ec4899; border-color: #ec4899; }
+    50%      { box-shadow: 0 0 25px #f9a8d4, inset 0 0 12px #f9a8d4; border-color: #f9a8d4; }
+}
+.frame-neon-pink { border: 2px solid #ec4899 !important; animation: pinkNeonGlow 1.5s infinite alternate; }
+
+/* 💙 Голубой неон */
+@keyframes cyanNeonGlow {
+    0%, 100% { box-shadow: 0 0 10px #06b6d4, inset 0 0 5px #06b6d4; border-color: #06b6d4; }
+    50%      { box-shadow: 0 0 25px #67e8f9, inset 0 0 12px #67e8f9; border-color: #67e8f9; }
+}
+.frame-neon-cyan { border: 2px solid #06b6d4 !important; animation: cyanNeonGlow 1.5s infinite alternate; }
+
+/* 💚 Лаймовый неон */
+@keyframes limeNeonGlow {
+    0%, 100% { box-shadow: 0 0 10px #84cc16, inset 0 0 5px #84cc16; border-color: #84cc16; }
+    50%      { box-shadow: 0 0 25px #bef264, inset 0 0 12px #bef264; border-color: #bef264; }
+}
+.frame-neon-lime { border: 2px solid #84cc16 !important; animation: limeNeonGlow 1.5s infinite alternate; }
+/* Анимированные фоны карточек (из кастомизации) */
+@keyframes bgNeonShift {
+    0%, 100% { background-position: 0% 50%; }
+    50%      { background-position: 100% 50%; }
+}
+@keyframes bgRainbowShift {
+    0%, 100% { background-position: 0% 50%; }
+    50%      { background-position: 100% 50%; }
+}
+
+.card-bg-anim-neon {
+    background: linear-gradient(135deg,
+        rgba(45,212,191,.35),
+        rgba(59,130,246,.35),
+        rgba(168,85,247,.35),
+        rgba(45,212,191,.35)) !important;
+    background-size: 300% 300% !important;
+    animation: bgNeonShift 5s ease infinite !important;
+}
+
+.card-bg-anim-rainbow {
+    background: linear-gradient(135deg,
+        rgba(239,68,68,.35),
+        rgba(234,179,8,.35),
+        rgba(34,197,94,.35),
+        rgba(59,130,246,.35),
+        rgba(168,85,247,.35),
+        rgba(239,68,68,.35)) !important;
+    background-size: 400% 400% !important;
+    animation: bgRainbowShift 8s ease infinite !important;
 }
