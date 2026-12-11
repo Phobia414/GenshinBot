@@ -1,10 +1,11 @@
 import uvicorn
+import random
 import hashlib
 import hmac
 import os
 import asyncio
 import time
-from datetime import timezone, timedelta
+from datetime import datetime, timezone, timedelta
 from urllib.parse import unquote
 from fastapi import FastAPI, HTTPException, File, UploadFile, Form
 from fastapi.staticfiles import StaticFiles
@@ -552,6 +553,7 @@ async def api_checkin(data: BuyData):
 
     await update_user(user["user_id"], user["chat_id"], last_checkin=now)
     return {"status": "ok", "message": "✅ Вы успешно отметились! Защита от чистки активна."}
+
 @app.get("/api/roulette/history")
 async def get_roulette_history_api(init_data: str):
     user_info = verify_telegram_data(init_data)
