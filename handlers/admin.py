@@ -433,10 +433,9 @@ async def cmd_kicklist(message: types.Message):
     checked_in_list = []
 
     for u in users:
-        name = u['character_name']
-        msgs = u['msgs_week'] or 0
         name = esc(u['character_name'])
-        username = esc(u.get('username'))
+        msgs = u['msgs_week'] or 0
+        username = esc(u.get('username')) if u.get('username') else None
         user_link = f"@{username}" if username else f"{name} (ID: {u['user_id']})"
 
         fs = datetime.fromtimestamp(u['first_seen'], timezone.utc) if u['first_seen'] else (now - timedelta(days=30))

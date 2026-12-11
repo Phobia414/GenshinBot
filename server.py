@@ -324,21 +324,26 @@ async def get_characters(init_data: str):
 
     admins_list = []
     users_list = []
-
     now_ts = time.time()
 
     for a in all_users:
         char = a["character_name"]
+
+        # Безопасное получение региона
         reg_info = find_region_by_character(char)
-        if reg_info:
+        reg_name = "Тейват"
+        if reg_info and len(reg_info) > 1:
             parts = reg_info[1].split(" ", 1)
-            reg_name = "Тейват"
-            if reg_info and len(reg_info) > 1:
-                parts = reg_info[1].split(" ", 1)
-                if len(parts) > 1:
-                    reg_name = parts[1]
-                else:
-                    reg_name = parts[0]
+            if len(parts) > 1:
+                reg_name = parts[1]
+            else:
+                reg_name = parts[0]
+
+        # ФИКС КАРТИНОК: Если это file_id, оборачиваем в наш API
+        img_val = get_character_image(char)
+        if img_val and not img_val.startswith("http"):
+            img_val = f"/api/get_tg_image/{img_val}"
+
         rank_key = a.get("admin_rank") or ""
         rank_info = RANK_DISPLAY.get(rank_key)
 
@@ -353,7 +358,7 @@ async def get_characters(init_data: str):
             "title": a.get("title", "") or "",
             "admin_since": format_timestamp(a.get("admin_since")),
             "joined": format_timestamp(a.get("first_seen")),
-            "image": get_character_image(char),
+            "image": img_val,  # <--- ТУТ БУДЕТ РАБОЧАЯ ССЫЛКА
             "is_online": (now_ts - (a.get("last_msg_time") or 0)) < 900,
             "reputation": a.get("reputation") or 0,
             "region": reg_name,
@@ -367,13 +372,17 @@ async def get_characters(init_data: str):
         else:
             users_list.append(user_data)
 
-    # Владелец — если его нет в базе, добавим принудительно
+    # Владелец — если его нет в базе
     if not any(a['user_id'] == OWNER_ID for a in admins_list):
         owner_data = await fetch_all(
             "SELECT character_name, last_msg_time, first_seen FROM users WHERE user_id = ? AND chat_id = ?",
             (OWNER_ID, chat_id))
         if owner_data and owner_data[0]["character_name"]:
             char = owner_data[0]["character_name"]
+            img_val = get_character_image(char)
+            if img_val and not img_val.startswith("http"):
+                img_val = f"/api/get_tg_image/{img_val}"
+
             reg_info = find_region_by_character(char)
             admins_list.append({
                 "name": char,
@@ -386,10 +395,10 @@ async def get_characters(init_data: str):
                 "title": "",
                 "admin_since": format_timestamp(owner_data[0].get("first_seen")),
                 "joined": format_timestamp(owner_data[0].get("first_seen")),
-                "image": get_character_image(char),
+                "image": img_val,
                 "is_online": (now_ts - (owner_data[0].get("last_msg_time") or 0)) < 900,
                 "reputation": 0,
-                "region": reg_info[1].split(" ", 1)[1] if reg_info else "Тейват",
+                "region": reg_info[1].split(" ", 1)[1] if reg_info and len(reg_info) > 1 else "Тейват",
                 "partner": "",
                 "is_married": 0,
                 "msgs_week": 0,
@@ -399,7 +408,10 @@ async def get_characters(init_data: str):
     for reg_key, reg_name in REGIONS.items():
         chars = []
         for name in get_characters_by_region(reg_key):
-            chars.append({"name": name, "taken": name in taken, "image": get_character_image(name)})
+            img_val = get_character_image(name)
+            if img_val and not img_val.startswith("http"):
+                img_val = f"/api/get_tg_image/{img_val}"
+            chars.append({"name": name, "taken": name in taken, "image": img_val})
         if chars:
             result.append({"region": reg_name, "chars": chars})
 
