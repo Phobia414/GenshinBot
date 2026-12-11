@@ -107,7 +107,14 @@ async def get_profile(init_data: str):
     rep = user.get("reputation", 0) or 0
     rep_level, _, _ = get_rep_progress(rep)
     reg_info = find_region_by_character(user.get("character_name"))
-    reg_name = reg_info[1].split(" ", 1)[1] if reg_info else "Тейват"
+    reg_name = "Тейват"
+    if reg_info and len(reg_info) > 1:
+        raw_name = reg_info[1]
+        parts = raw_name.split(" ", 1)
+        if len(parts) > 1:
+            reg_name = parts[1]
+        else:
+            reg_name = raw_name
 
     raw_avatar = user.get("web_avatar")
     raw_banner = user.get("web_banner")
@@ -545,3 +552,12 @@ async def get_roulette_history_api(init_data: str):
             for h in history
         ]
     }
+from fastapi.responses import FileResponse
+
+# Главная страница
+@app.get("/")
+async def serve_index():
+    return FileResponse("webapp/index.html")
+
+# Раздача остальных файлов (css, js)
+app.mount("/", StaticFiles(directory="webapp"), name="webapp")
