@@ -2,7 +2,7 @@ import asyncio
 from aiogram import types, F
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.filters import StateFilter
+from aiogram.filters import StateFilter, Command
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 import time
 
