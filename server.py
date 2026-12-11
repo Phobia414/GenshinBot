@@ -4,7 +4,7 @@ import hmac
 import os
 import asyncio
 import time
-from datetime import datetime
+from datetime import timezone, timedelta
 from urllib.parse import unquote
 from fastapi import FastAPI, HTTPException, File, UploadFile, Form
 from fastapi.staticfiles import StaticFiles
@@ -330,10 +330,13 @@ async def get_characters(init_data: str):
         reg_info = find_region_by_character(char)
         if reg_info:
             parts = reg_info[1].split(" ", 1)
-            reg_name = parts[1] if len(parts) > 1 else parts[0]
-        else:
             reg_name = "Тейват"
-
+            if reg_info and len(reg_info) > 1:
+                parts = reg_info[1].split(" ", 1)
+                if len(parts) > 1:
+                    reg_name = parts[1]
+                else:
+                    reg_name = parts[0]
         rank_key = a.get("admin_rank") or ""
         rank_info = RANK_DISPLAY.get(rank_key)
 
@@ -532,7 +535,23 @@ async def spin_roulette(data: BuyData):
         "new_balance": new_balance
     }
 
+@app.post("/api/checkin")
+async def api_checkin(data: BuyData):
+    user_info = verify_telegram_data(data.initData)
+    if not user_info: raise HTTPException(status_code=403)
 
+    user = await get_active_user_profile(user_info['id'])
+    if not user: return {"status": "error", "message": "Профиль не найден."}
+
+    now = int(time.time())
+    start_of_week = datetime.now(timezone.utc) - timedelta(days=datetime.now(timezone.utc).weekday())
+    start_ts = int(start_of_week.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+
+    if user.get("last_checkin", 0) >= start_ts:
+        return {"status": "error", "message": "Вы уже отметились на этой неделе."}
+
+    await update_user(user["user_id"], user["chat_id"], last_checkin=now)
+    return {"status": "ok", "message": "✅ Вы успешно отметились! Защита от чистки активна."}
 @app.get("/api/roulette/history")
 async def get_roulette_history_api(init_data: str):
     user_info = verify_telegram_data(init_data)
