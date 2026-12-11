@@ -1100,3 +1100,43 @@ async def cmd_send_checkin(message: types.Message):
         reply_markup=b.as_markup(),
         parse_mode="HTML"
     )
+
+
+# ==================== ПРЕМИУМ ПОДПИСКА ====================
+
+@dp.message(Command("givepremium"))
+async def cmd_give_premium(message: types.Message):
+    if message.from_user.id != OWNER_ID: return
+    target_ref, _ = parse_admin_target(message)
+    if not target_ref: return await message.reply("Используй: /givepremium @user 30 (дней)")
+
+    parts = message.text.split()
+    days = 30
+    if parts[-1].isdigit(): days = int(parts[-1])
+
+    target_id = target_ref if isinstance(target_ref, int) else await resolve_user_id(target_ref)
+    if not target_id: return await message.reply("❌ Не найден.")
+
+    user = await get_user(target_id, message.chat.id)
+    if not user: return await message.reply("❌ Нет в базе.")
+
+    now = int(datetime.now(timezone.utc).timestamp())
+    current_prem = user.get("premium_until", 0)
+    if current_prem < now: current_prem = now
+
+    new_prem = current_prem + (days * 86400)
+    await update_user(target_id, message.chat.id, premium_until=new_prem)
+    await message.reply(f"✅ Выдан Premium на {days} дней для {esc(user['character_name'])}.")
+
+
+@dp.message(Command("takepremium"))
+async def cmd_take_premium(message: types.Message):
+    if message.from_user.id != OWNER_ID: return
+    target_ref, _ = parse_admin_target(message)
+    if not target_ref: return await message.reply("Используй: /takepremium @user")
+
+    target_id = target_ref if isinstance(target_ref, int) else await resolve_user_id(target_ref)
+    if not target_id: return await message.reply("❌ Не найден.")
+
+    await update_user(target_id, message.chat.id, premium_until=0)
+    await message.reply("✅ Premium снят.")

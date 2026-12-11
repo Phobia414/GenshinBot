@@ -1,26 +1,27 @@
 import uvicorn
-import random
 import hashlib
 import hmac
 import os
 import asyncio
 import time
+import random
 from datetime import datetime, timezone, timedelta
 from urllib.parse import unquote
 from fastapi import FastAPI, HTTPException, File, UploadFile, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, FileResponse
 from pydantic import BaseModel
 from typing import Optional
 
 from bot_instance import bot
-from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
+from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR, PRICE_PHOTO_CHANGE, \
+    PRICE_PREM_1M, PRICE_PREM_6M, PRICE_PREM_1Y
 from db import (
-    get_user, update_user, fetch_all, get_rep_progress,
+    get_user, create_user, update_user, fetch_all, get_rep_progress,
     get_taken_characters, save_application, get_trusted_admins,
-    get_setting,
-    add_roulette_history, get_roulette_history,   # 👈 ДОБАВИТЬ
+    get_setting, add_roulette_history, get_roulette_history,
+    update_customization
 )
 from helpers import get_reputation_bonuses, get_reputation_title, find_region_by_character
 from characters import REGIONS, get_characters_by_region, get_character_image
@@ -33,11 +34,19 @@ app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
                    allow_headers=["*"])
 
-# ⚠️ ВАЖНО: ID твоего чата (флуда)
-FLUD_CHAT_ID = -1003987325220  # <--- ЗАМЕНИТЕ НА ВАШ ID (если он другой)
-
+FLUD_CHAT_ID = -1003987325220
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
+
+RANK_DISPLAY = {
+    "owner": {"icon": "👑", "name": "Владелец", "css": "owner-card-glow", "title": "Основатель проекта"},
+    "coowner": {"icon": "⭐️", "name": "Совладелец", "css": "coowner-card-glow", "title": "Первый советник"},
+    "headadmin": {"icon": "⚜️", "name": "Гл. Админ", "css": "headadmin-card-glow", "title": "Верховный страж"},
+    "admin": {"icon": "🛡", "name": "Админ", "css": "admin-card-glow", "title": ""},
+    "moderator": {"icon": "🛡", "name": "Модератор", "css": "admin-card-glow", "title": ""},
+    "jrmod": {"icon": "🛡", "name": "Мл. Модератор", "css": "admin-card-glow", "title": ""},
+    "trainee": {"icon": "🎓", "name": "Стажёр", "css": "admin-card-glow", "title": ""},
+}
 
 
 def verify_telegram_data(init_data: str) -> dict:
@@ -63,6 +72,15 @@ async def get_active_user_profile(user_id):
     )
     if user: return user[0]
     return await get_user(user_id, 0)
+
+
+async def transfer_to_owner(user_id, chat_id, amount):
+    if amount <= 0: return
+    owner = await get_user(OWNER_ID, chat_id)
+    if not owner:
+        await create_user(OWNER_ID, chat_id)
+        owner = await get_user(OWNER_ID, chat_id)
+    await update_user(OWNER_ID, chat_id, balance=(owner["balance"] or 0) + amount)
 
 
 def format_timestamp(ts):
@@ -97,25 +115,18 @@ async def get_profile(init_data: str):
 
     user = await get_active_user_profile(user_id)
 
-    # ФИКС: Если у пользователя уже есть персонаж, принудительно ставим статус "accepted"
     user_check = await get_user(user_id, 0)
     if user_check and user_check.get("character_name") and app_status == 'pending':
         app_status = 'accepted'
 
     if not user or not user.get("character_name"):
-        return {"status": "no_char", "name": user_info.get('first_name', 'Игрок'), "app_status": app_status}
+        return {"status": "no_char", "name": user_info.get('first_name', 'Игрок'), "app_status": app_status,
+                "last_checkin": 0}
 
     rep = user.get("reputation", 0) or 0
     rep_level, _, _ = get_rep_progress(rep)
     reg_info = find_region_by_character(user.get("character_name"))
-    reg_name = "Тейват"
-    if reg_info and len(reg_info) > 1:
-        raw_name = reg_info[1]
-        parts = raw_name.split(" ", 1)
-        if len(parts) > 1:
-            reg_name = parts[1]
-        else:
-            reg_name = raw_name
+    reg_name = reg_info[1].split(" ", 1)[1] if reg_info and len(reg_info) > 1 else "Тейват"
 
     raw_avatar = user.get("web_avatar")
     raw_banner = user.get("web_banner")
@@ -126,6 +137,8 @@ async def get_profile(init_data: str):
         f"/api/get_tg_image/{raw_banner}" if raw_banner else get_character_image(user.get("character_name")))
 
     joined_date = format_timestamp(user.get("first_seen"))
+    now_ts = int(time.time())
+    prem_until = user.get("premium_until", 0)
 
     return {
         "status": "ok", "name": user.get("character_name"), "image": char_image, "banner": banner_image,
@@ -137,7 +150,13 @@ async def get_profile(init_data: str):
         "partner": user.get("partner_name") or "Нет",
         "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
         "chat_id": user.get("chat_id"), "app_status": app_status,
-        "last_checkin": user.get("last_checkin", 0)
+        "last_checkin": user.get("last_checkin", 0),
+        "premium_until": prem_until,
+        "is_premium": prem_until > now_ts,
+        "card_emoji": user.get("card_emoji", ""),
+        "profile_frame": user.get("profile_frame", ""),
+        "profile_color": user.get("profile_color", ""),
+        "custom_status": user.get("custom_status", "")
     }
 
 
@@ -145,16 +164,10 @@ async def get_profile(init_data: str):
 async def get_invite(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
-
     try:
-        # Создаем ОДНОРАЗОВУЮ ссылку
-        link = await bot.create_chat_invite_link(
-            chat_id=FLUD_CHAT_ID,
-            member_limit=1
-        )
+        link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, member_limit=1)
         return {"status": "ok", "link": link.invite_link}
     except Exception as e:
-        print(f"Ошибка создания ссылки: {e}")
         return {"status": "error", "message": f"Ошибка Telegram: {str(e)}"}
 
 
@@ -166,12 +179,11 @@ async def get_shop(init_data: str):
     rep = user.get("reputation", 0) if user else 0
     _, _, rep_discount = get_reputation_bonuses(rep)
 
-    # Проверка скидки из рулетки
     roulette_discount = 0
     if user and user.get("discount_expires", 0) > int(time.time()):
         roulette_discount = user.get("discount_percent", 0)
 
-    total_discount = max(rep_discount, roulette_discount)  # Берем лучшую скидку
+    total_discount = max(rep_discount, roulette_discount)
 
     def calc_price(price):
         return int(price * (100 - total_discount) / 100) if total_discount else price
@@ -244,7 +256,83 @@ async def buy_item(data: BuyData):
     elif data.item in ["web_avatar", "web_banner"]:
         return {"status": "upload_ready", "message": "Выберите фото.", "type": data.item}
 
+    await transfer_to_owner(user["user_id"], chat_id, price)
     return {"status": "ok", "message": msg}
+
+
+class PremiumData(BaseModel):
+    initData: str
+    plan: str
+
+
+@app.post("/api/buy_premium")
+async def buy_premium(data: PremiumData):
+    user_info = verify_telegram_data(data.initData)
+    if not user_info: raise HTTPException(status_code=403)
+    user = await get_active_user_profile(user_info['id'])
+    chat_id = user.get("chat_id", 0)
+
+    prices = {"1m": PRICE_PREM_1M, "6m": PRICE_PREM_6M, "1y": PRICE_PREM_1Y}
+    days = {"1m": 30, "6m": 180, "1y": 365}
+
+    price = prices.get(data.plan)
+    if not price: return {"status": "error", "message": "Неверный тариф."}
+    if user["balance"] < price: return {"status": "error", "message": "Недостаточно монет!"}
+
+    await update_user(user["user_id"], chat_id, balance=user["balance"] - price)
+    await transfer_to_owner(user["user_id"], chat_id, price)
+
+    now = int(time.time())
+    curr = user.get("premium_until", 0)
+    if curr < now: curr = now
+    new_until = curr + (days[data.plan] * 86400)
+
+    await update_user(user["user_id"], chat_id, premium_until=new_until)
+    return {"status": "ok", "message": "Обитель Premium успешно активирован!"}
+
+
+class CustomizeData(BaseModel):
+    initData: str
+    item_type: str
+    item_value: str
+
+
+@app.post("/api/customize")
+async def customize_profile(data: CustomizeData):
+    user_info = verify_telegram_data(data.initData)
+    if not user_info: raise HTTPException(status_code=403)
+
+    user = await get_active_user_profile(user_info['id'])
+    if not user: return {"status": "error", "message": "Профиль не найден."}
+
+    if user.get("premium_until", 0) <= int(time.time()):
+        return {"status": "error", "message": "У вас нет активной подписки Premium!"}
+
+    prices = {"emoji": 0, "frame": 0, "color": 0, "status": 0}  # Внутри премиума бесплатно
+    price = prices.get(data.item_type)
+    if price is None: return {"status": "error", "message": "Неизвестный предмет."}
+
+    await update_customization(user["user_id"], user["chat_id"], **{f"{data.item_type}": data.item_value})
+    return {"status": "ok", "message": "Успешно обновлено!"}
+
+
+@app.post("/api/checkin")
+async def api_checkin(data: BuyData):
+    user_info = verify_telegram_data(data.initData)
+    if not user_info: raise HTTPException(status_code=403)
+
+    user = await get_active_user_profile(user_info['id'])
+    if not user: return {"status": "error", "message": "Профиль не найден."}
+
+    now = int(time.time())
+    start_of_week = datetime.now(timezone.utc) - timedelta(days=datetime.now(timezone.utc).weekday())
+    start_ts = int(start_of_week.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+
+    if user.get("last_checkin", 0) >= start_ts:
+        return {"status": "error", "message": "Вы уже отметились на этой неделе."}
+
+    await update_user(user["user_id"], user["chat_id"], last_checkin=now)
+    return {"status": "ok", "message": "✅ Вы успешно отметились! Защита от чистки активна."}
 
 
 @app.post("/api/upload_image")
@@ -277,34 +365,22 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
         field = "web_avatar" if image_type == "web_avatar" else "web_banner"
 
         await update_user(user_id, chat_id, balance=user["balance"] - price, **{field: file_id})
+        await transfer_to_owner(user_id, chat_id, price)
 
         try:
             await asyncio.sleep(3)
             await msg.delete()
-        except Exception as delete_err:
-            print(f"Не удалось удалить сообщение: {delete_err}")
+        except Exception:
+            pass
 
         return {"status": "ok", "message": "Успешно сохранено!"}
 
     except TelegramForbiddenError:
         return {"status": "error", "message": "Бот заблокирован. Разблокируйте его и нажмите /start."}
     except TelegramBadRequest as e:
-        print(f"Ошибка Telegram API: {e}")
         return {"status": "error", "message": f"Ошибка Telegram: {e}"}
     except Exception as e:
-        print(f"Системная ошибка: {e}")
         return {"status": "error", "message": f"Системная ошибка: {str(e)}"}
-
-
-RANK_DISPLAY = {
-    "owner":     {"icon": "👑", "name": "Владелец",       "css": "owner-card-glow",     "title": "Основатель проекта"},
-    "coowner":   {"icon": "⭐️", "name": "Совладелец",     "css": "coowner-card-glow",   "title": "Первый советник"},
-    "headadmin": {"icon": "⚜️", "name": "Гл. Админ",      "css": "headadmin-card-glow", "title": "Верховный страж"},
-    "admin":     {"icon": "🛡", "name": "Админ",          "css": "admin-card-glow",     "title": ""},
-    "moderator": {"icon": "🛡", "name": "Модератор",       "css": "admin-card-glow",     "title": ""},
-    "jrmod":     {"icon": "🛡", "name": "Мл. Модератор",   "css": "admin-card-glow",     "title": ""},
-    "trainee":   {"icon": "🎓", "name": "Стажёр",          "css": "admin-card-glow",     "title": ""},
-}
 
 
 @app.get("/api/characters")
@@ -317,7 +393,8 @@ async def get_characters(init_data: str):
 
     all_users = await fetch_all(
         "SELECT user_id, character_name, admin_rank, admin_since, first_seen, last_msg_time, "
-        "title, reputation, partner_name, is_married, msgs_week "
+        "title, reputation, partner_name, is_married, msgs_week, balance, messages_count, premium_until, "
+        "card_emoji, profile_frame, profile_color, custom_status "
         "FROM users WHERE chat_id = ? AND character_name IS NOT NULL AND character_name != ''",
         (chat_id,)
     )
@@ -328,8 +405,6 @@ async def get_characters(init_data: str):
 
     for a in all_users:
         char = a["character_name"]
-
-        # Безопасное получение региона
         reg_info = find_region_by_character(char)
         reg_name = "Тейват"
         if reg_info and len(reg_info) > 1:
@@ -339,13 +414,13 @@ async def get_characters(init_data: str):
             else:
                 reg_name = parts[0]
 
-        # ФИКС КАРТИНОК: Если это file_id, оборачиваем в наш API
         img_val = get_character_image(char)
         if img_val and not img_val.startswith("http"):
             img_val = f"/api/get_tg_image/{img_val}"
 
         rank_key = a.get("admin_rank") or ""
         rank_info = RANK_DISPLAY.get(rank_key)
+        prem_until = a.get("premium_until", 0)
 
         user_data = {
             "name": char,
@@ -358,13 +433,20 @@ async def get_characters(init_data: str):
             "title": a.get("title", "") or "",
             "admin_since": format_timestamp(a.get("admin_since")),
             "joined": format_timestamp(a.get("first_seen")),
-            "image": img_val,  # <--- ТУТ БУДЕТ РАБОЧАЯ ССЫЛКА
+            "image": img_val,
             "is_online": (now_ts - (a.get("last_msg_time") or 0)) < 900,
             "reputation": a.get("reputation") or 0,
             "region": reg_name,
             "partner": a.get("partner_name") or "",
             "is_married": a.get("is_married", 0),
             "msgs_week": a.get("msgs_week") or 0,
+            "balance": a.get("balance") or 0,
+            "messages_count": a.get("messages_count") or 0,
+            "is_premium": prem_until > now_ts,
+            "card_emoji": a.get("card_emoji", ""),
+            "profile_frame": a.get("profile_frame", ""),
+            "profile_color": a.get("profile_color", ""),
+            "custom_status": a.get("custom_status", ""),
         }
 
         if rank_info:
@@ -372,10 +454,9 @@ async def get_characters(init_data: str):
         else:
             users_list.append(user_data)
 
-    # Владелец — если его нет в базе
     if not any(a['user_id'] == OWNER_ID for a in admins_list):
         owner_data = await fetch_all(
-            "SELECT character_name, last_msg_time, first_seen FROM users WHERE user_id = ? AND chat_id = ?",
+            "SELECT character_name, last_msg_time, first_seen, balance, messages_count FROM users WHERE user_id = ? AND chat_id = ?",
             (OWNER_ID, chat_id))
         if owner_data and owner_data[0]["character_name"]:
             char = owner_data[0]["character_name"]
@@ -402,6 +483,13 @@ async def get_characters(init_data: str):
                 "partner": "",
                 "is_married": 0,
                 "msgs_week": 0,
+                "balance": owner_data[0].get("balance", 0),
+                "messages_count": owner_data[0].get("messages_count", 0),
+                "is_premium": True,
+                "card_emoji": "",
+                "profile_frame": "",
+                "profile_color": "",
+                "custom_status": "",
             })
 
     result = []
@@ -454,8 +542,7 @@ async def apply_form(data: ApplicationData):
     await update_user(user_id, chat_id, first_seen=int(time.time()))
 
     admins = await get_trusted_admins()
-    if OWNER_ID not in admins:
-        admins.append(OWNER_ID)
+    if OWNER_ID not in admins: admins.append(OWNER_ID)
 
     text = (
         f"📥 <b>НОВАЯ АНКЕТА (Mini App)</b>\n\n"
@@ -475,16 +562,10 @@ async def apply_form(data: ApplicationData):
     b.button(text="✍️ Недочеты", callback_data=f"appr_comment_{user_id}_0")
     b.adjust(2, 1)
 
-    for admin in admins:
-        try:
-            await bot.send_message(admin, text, parse_mode="HTML", reply_markup=b.as_markup())
-        except Exception as e:
-            print(f"ОШИБКА ОТПРАВКИ АНКЕТЫ АДМИНУ {admin}: {e}")
+    tasks = [bot.send_message(admin, text, parse_mode="HTML", reply_markup=b.as_markup()) for admin in admins]
+    await asyncio.gather(*tasks, return_exceptions=True)
 
     return {"status": "ok", "message": "Анкета отправлена!"}
-
-
-import random
 
 
 @app.post("/api/roulette/spin")
@@ -501,16 +582,15 @@ async def spin_roulette(data: BuyData):
     new_balance = user["balance"] - 2000
     chat_id = user.get("chat_id", 0)
 
-    # 8 секторов — фиксированный порядок (совпадает с CSS conic-gradient)
     prizes = [
-        {"type": "coins", "val": 500,  "text": "💰 500 монет",          "weight": 20},
-        {"type": "empty",              "text": "😔 Пусто",              "weight": 20},
-        {"type": "coins", "val": 1000, "text": "💰 1000 монет",         "weight": 15},
-        {"type": "empty",              "text": "😔 Пусто",              "weight": 15},
-        {"type": "coins", "val": 5000, "text": "🎉 Джекпот! 5000",      "weight": 3},
-        {"type": "empty",              "text": "😔 Пусто",              "weight": 12},
-        {"type": "discount", "val": 20,"text": "🏷 Скидка 20%",         "weight": 7},
-        {"type": "clean",              "text": "🛡 Защита от чистки 7д", "weight": 8},
+        {"type": "coins", "val": 500, "text": "💰 500 монет", "weight": 20},
+        {"type": "empty", "text": "😔 Пусто", "weight": 20},
+        {"type": "coins", "val": 1000, "text": "💰 1000 монет", "weight": 15},
+        {"type": "empty", "text": "😔 Пусто", "weight": 15},
+        {"type": "coins", "val": 5000, "text": "🎉 Джекпот! 5000", "weight": 3},
+        {"type": "empty", "text": "😔 Пусто", "weight": 12},
+        {"type": "discount", "val": 20, "text": "🏷 Скидка 20%", "weight": 7},
+        {"type": "clean", "text": "🛡 Защита от чистки 7д", "weight": 8},
     ]
 
     choices = []
@@ -525,47 +605,23 @@ async def spin_roulette(data: BuyData):
         new_balance += result["val"]
         await update_user(user["user_id"], chat_id, balance=new_balance)
     elif result["type"] == "discount":
-        await update_user(user["user_id"], chat_id, balance=new_balance,
-                          discount_expires=expires, discount_percent=result["val"])
+        await update_user(user["user_id"], chat_id, balance=new_balance, discount_expires=expires,
+                          discount_percent=result["val"])
     elif result["type"] == "clean":
         prot_expires = int(time.time()) + (86400 * 7)
         await update_user(user["user_id"], chat_id, balance=new_balance, clean_prot_expires=prot_expires)
     else:
         await update_user(user["user_id"], chat_id, balance=new_balance)
 
-    # Сохраняем в историю
+    await transfer_to_owner(user["user_id"], chat_id, 2000)
+
     try:
-        await add_roulette_history(
-            user["user_id"], chat_id, result["text"],
-            result["type"], result.get("val", 0)
-        )
+        await add_roulette_history(user["user_id"], chat_id, result["text"], result["type"], result.get("val", 0))
     except Exception as e:
         print(f"Ошибка сохранения истории рулетки: {e}")
 
-    return {
-        "status": "ok",
-        "prize_index": prize_index,
-        "result": result,
-        "new_balance": new_balance
-    }
+    return {"status": "ok", "prize_index": prize_index, "result": result, "new_balance": new_balance}
 
-@app.post("/api/checkin")
-async def api_checkin(data: BuyData):
-    user_info = verify_telegram_data(data.initData)
-    if not user_info: raise HTTPException(status_code=403)
-
-    user = await get_active_user_profile(user_info['id'])
-    if not user: return {"status": "error", "message": "Профиль не найден."}
-
-    now = int(time.time())
-    start_of_week = datetime.now(timezone.utc) - timedelta(days=datetime.now(timezone.utc).weekday())
-    start_ts = int(start_of_week.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
-
-    if user.get("last_checkin", 0) >= start_ts:
-        return {"status": "error", "message": "Вы уже отметились на этой неделе."}
-
-    await update_user(user["user_id"], user["chat_id"], last_checkin=now)
-    return {"status": "ok", "message": "✅ Вы успешно отметились! Защита от чистки активна."}
 
 @app.get("/api/roulette/history")
 async def get_roulette_history_api(init_data: str):
@@ -586,12 +642,11 @@ async def get_roulette_history_api(init_data: str):
             for h in history
         ]
     }
-from fastapi.responses import FileResponse
 
-# Главная страница
+
 @app.get("/")
 async def serve_index():
     return FileResponse("webapp/index.html")
 
-# Раздача остальных файлов (css, js)
+
 app.mount("/", StaticFiles(directory="webapp"), name="webapp")

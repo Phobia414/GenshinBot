@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Обитель Ветра</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💠</text></svg>">
-    <link rel="stylesheet" href="style.css?v=3">
-    <script src="https://telegram.org/js/telegram-web-app.js?v=3"></script>
+    <link rel="stylesheet" href="style.css?v=2">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
+    <canvas id="snow-canvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9999;"></canvas>
+
     <div class="app-container">
         <!-- ГЛАВНАЯ -->
         <main id="screen-home" class="screen active">
@@ -62,10 +64,7 @@
                 <div class="card-label" style="color: #22c55e;">УСПЕХ</div>
                 <h2 style="color: #4ade80;">Ваша анкета принята!</h2>
                 <p>Добро пожаловать в Обитель Ветра. Нажмите кнопку ниже, чтобы войти в группу и начать играть.</p>
-                <button class="primary-btn" id="btn-join-group-accepted" style="background: linear-gradient(135deg, #22c55e, #166534); color: #fff;">
-                    <span class="btn-text">Войти в группу</span>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </button>
+                <!-- Кнопка убрана -->
             </div>
 
             <div class="glass-card" id="rejected-block" style="display: none; border-color: #ef4444; background: linear-gradient(145deg, rgba(60, 20, 20, 0.7), rgba(20, 5, 5, 0.8));">
@@ -78,13 +77,6 @@
             </div>
 
             <div class="links-grid">
-                <button class="secondary-btn" id="btn-join-group" style="border-color: var(--accent);">
-                    <div class="icon-box" style="background: var(--accent); color: #000;">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                    </div>
-                    <div class="text-content"><h3>Вход в флуд</h3><p>Перейти в основной чат</p></div>
-                </button>
-
                 <button class="secondary-btn" onclick="openSheet('rules-sheet')">
                     <div class="icon-box">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
@@ -125,9 +117,8 @@
                     <div class="detail-row"><span>В проекте с</span> <b id="profile-joined">Неизвестно</b></div>
                 </div>
 
-                <button class="primary-btn" style="margin-top: 16px; padding: 14px;" id="btn-join-group-profile">
-                    <span class="btn-text" style="font-size: 14px;">Перейти в чат</span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                <button class="secondary-btn" onclick="openSheet('modal-customize')" style="margin-top: 10px; width: 100%; border-color: #a855f7;">
+                    <div class="text-content" style="text-align: center;"><h3 style="color: #d8b4fe;">🎨 Редактировать профиль</h3></div>
                 </button>
             </div>
         </main>
@@ -136,6 +127,27 @@
         <main id="screen-shop" class="screen">
             <h1 class="page-title">Лавка</h1>
             <p class="page-subtitle" id="shop-discount">Загрузка...</p>
+
+            <div class="glass-card" style="margin-bottom: 20px; background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(0,0,0,0.5)); border: 1px solid #a855f7;">
+                <div class="card-label" style="color: #d8b4fe;">👑 ОБИТЕЛЬ PREMIUM</div>
+                <h2>Станьте легендой</h2>
+                <p>Доступ ко всей кастомизации профиля, уникальные рамки и цвета.</p>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button class="secondary-btn" onclick="buyPrem('1m')" style="border-color: #a855f7;">
+                        <div class="text-content"><h3>1 Месяц</h3><p>30 000 монет</p></div>
+                    </button>
+                    <button class="secondary-btn" onclick="buyPrem('6m')" style="border-color: #a855f7; position: relative;">
+                        <div class="text-content"><h3>6 Месяцев</h3><p>180 000 монет</p></div>
+                        <div class="discount-badge">-10%</div>
+                    </button>
+                    <button class="secondary-btn" onclick="buyPrem('1y')" style="border-color: #fbbf24; background: rgba(251, 191, 36, 0.1); position: relative;">
+                        <div class="text-content"><h3 style="color:#fbbf24;">1 Год 👑</h3><p>300 000 монет</p></div>
+                        <div class="discount-badge" style="background:#fbbf24; color:#000;">-20%</div>
+                    </button>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 10px; color: var(--text-main);">🛒 Товары</h3>
             <div class="shop-list" id="shop-list"></div>
         </main>
 
@@ -154,36 +166,35 @@
         </main>
 
         <!-- РУЛЕТКА -->
-<main id="screen-roulette" class="screen">
-    <h1 class="page-title">Рулетка</h1>
-    <p class="page-subtitle">Испытай удачу! Стоимость прокрута: 2000 монет.</p>
+        <main id="screen-roulette" class="screen">
+            <h1 class="page-title">Рулетка</h1>
+            <p class="page-subtitle">Испытай удачу! Стоимость прокрута: 2000 монет.</p>
 
-    <div class="glass-card" style="text-align: center;">
-        <!-- Результат рулетки теперь НАД колесом и всегда виден -->
-        <div class="roulette-result" id="roulette-result" style="font-size: 22px; font-weight: 900; color: #fbbf24; text-shadow: 0 0 15px #fbbf24; min-height: 30px; margin-bottom: 20px;">
-            Нажмите "Крутить"
-        </div>
+            <div class="glass-card" style="text-align: center;">
+                <div class="roulette-result" id="roulette-result" style="font-size: 22px; font-weight: 900; color: #fbbf24; text-shadow: 0 0 15px #fbbf24; min-height: 30px; margin-bottom: 20px;">
+                    Нажмите "Крутить"
+                </div>
 
-        <div class="wheel-container" style="margin-top: 0;">
-            <div class="wheel-pointer"></div>
-            <div class="wheel" id="roulette-wheel">
-                <div class="wheel-inner">🎰</div>
+                <div class="wheel-container" style="margin-top: 0;">
+                    <div class="wheel-pointer"></div>
+                    <div class="wheel" id="roulette-wheel">
+                        <div class="wheel-inner">🎰</div>
+                    </div>
+                </div>
+
+                <button class="primary-btn" id="btn-spin" onclick="spinRoulette()" style="background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; justify-content: center; margin-top: 20px;">
+                    <span class="btn-text">Крутить (2000 💰)</span>
+                </button>
             </div>
-        </div>
 
-        <button class="primary-btn" id="btn-spin" onclick="spinRoulette()" style="background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; justify-content: center; margin-top: 20px;">
-            <span class="btn-text">Крутить (2000 💰)</span>
-        </button>
-    </div>
-
-    <div class="glass-card">
-        <div class="card-label">ИСТОРИЯ</div>
-        <h2 style="font-size: 18px; margin-bottom: 12px;">📜 Недавние крутки</h2>
-        <div id="roulette-history-list" class="roulette-history-list">
-            <p style="font-size: 13px; color: var(--text-muted);">Загрузка...</p>
-        </div>
-    </div>
-</main>
+            <div class="glass-card">
+                <div class="card-label">ИСТОРИЯ</div>
+                <h2 style="font-size: 18px; margin-bottom: 12px;">📜 Недавние крутки</h2>
+                <div id="roulette-history-list" class="roulette-history-list">
+                    <p style="font-size: 13px; color: var(--text-muted);">Загрузка...</p>
+                </div>
+            </div>
+        </main>
 
         <!-- НАВИГАЦИЯ -->
         <nav class="bottom-nav">
@@ -210,20 +221,101 @@
         </nav>
     </div>
 
-    <!-- ШТОРКИ -->
+    <!-- МОДАЛКИ -->
+    <div class="custom-modal-overlay" id="modal-full-profile">
+        <div class="custom-modal" style="padding: 0; overflow: hidden; max-width: 380px;">
+            <div id="fp-banner" style="height: 120px; background-size: cover; background-position: center;"></div>
+            <div style="padding: 20px; position: relative;">
+                <img id="fp-avatar" class="profile-avatar-img" style="width: 80px; height: 80px; margin-top: -60px; border-radius: 16px; border: 3px solid var(--accent);">
+                <h2 id="fp-name" style="margin-top: 10px; font-size: 24px;"></h2>
+                <p id="fp-status" style="color: var(--accent); font-size: 13px; font-weight: bold; margin-bottom: 15px;"></p>
+
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                    <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="fp-balance">0</span></div>
+                    <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="fp-rep">0</span></div>
+                    <div class="stat-box"><span class="stat-label">Сообщений</span><span class="stat-value" id="fp-msgs">0</span></div>
+                    <div class="stat-box"><span class="stat-label">Пара</span><span class="stat-value" id="fp-partner" style="font-size: 14px;">Нет</span></div>
+                </div>
+                <button class="primary-btn" onclick="closeModal('modal-full-profile')" style="justify-content: center;">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="custom-modal-overlay" id="modal-customize">
+        <div class="custom-modal" style="max-height: 80vh; overflow-y: auto;">
+            <h2 class="modal-title">🎨 Кастомизация</h2>
+            <div id="cust-prem-warn" style="display: none; color: #ef4444; margin-bottom: 15px; font-weight: bold;">Требуется подписка Обитель Premium!</div>
+
+            <div style="text-align: left; margin-bottom: 20px;">
+                <label style="font-size: 12px; color: var(--text-muted);">Кастомный статус</label>
+                <div style="display: flex; gap: 10px; margin-top: 5px;">
+                    <input type="text" id="cust-status-input" class="search-input" placeholder="Ваш статус..." maxlength="20">
+                    <button class="buy-btn" onclick="buyCustom('status', document.getElementById('cust-status-input').value)">ОК</button>
+                </div>
+            </div>
+
+            <div style="text-align: left; margin-bottom: 20px;">
+                <label style="font-size: 12px; color: var(--text-muted);">Эмодзи в угол</label>
+                <div class="emoji-picker" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px;">
+                    <button class="filter-btn" onclick="buyCustom('emoji', '🌸')">🌸</button>
+                    <button class="filter-btn" onclick="buyCustom('emoji', '⚔️')">⚔️</button>
+                    <button class="filter-btn" onclick="buyCustom('emoji', '🔥')">🔥</button>
+                    <button class="filter-btn" onclick="buyCustom('emoji', '💎')">💎</button>
+                    <button class="filter-btn" onclick="buyCustom('emoji', '')">Убрать</button>
+                </div>
+            </div>
+
+            <div style="text-align: left; margin-bottom: 20px;">
+                <label style="font-size: 12px; color: var(--text-muted);">Рамка профиля</label>
+                <div class="emoji-picker" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px;">
+                    <button class="filter-btn" onclick="buyCustom('frame', 'gold')">Золото</button>
+                    <button class="filter-btn" onclick="buyCustom('frame', 'fire')">Огонь</button>
+                    <button class="filter-btn" onclick="buyCustom('frame', 'ice')">Лёд</button>
+                    <button class="filter-btn" onclick="buyCustom('frame', 'void')">Бездна</button>
+                    <button class="filter-btn" onclick="buyCustom('frame', '')">Убрать</button>
+                </div>
+            </div>
+
+            <button class="primary-btn" onclick="closeModal('modal-customize')" style="justify-content: center; margin-top: 10px;">Закрыть</button>
+        </div>
+    </div>
+
+    <div class="custom-modal-overlay" id="modal-alert">
+        <div class="custom-modal">
+            <div class="modal-icon" id="modal-alert-icon">ℹ️</div>
+            <h3 class="modal-title" id="modal-alert-title">Уведомление</h3>
+            <p class="modal-desc" id="modal-alert-desc"></p>
+            <div class="modal-actions">
+                <button class="primary-btn" onclick="closeModal('modal-alert')">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="custom-modal-overlay" id="modal-confirm">
+        <div class="custom-modal">
+            <div class="modal-icon">⚠️</div>
+            <h3 class="modal-title">Подтверждение</h3>
+            <p class="modal-desc" id="modal-confirm-desc"></p>
+            <div class="modal-actions">
+                <button class="primary-btn" id="btn-confirm-yes" style="background: #22c55e;">Да</button>
+                <button class="secondary-btn" onclick="closeModal('modal-confirm')" style="justify-content: center;">Отмена</button>
+            </div>
+        </div>
+    </div>
+
     <div class="sheet-overlay" id="sheet-overlay" onclick="closeSheets()"></div>
 
-        <div class="bottom-sheet" id="settings-sheet">
+    <div class="bottom-sheet" id="settings-sheet">
         <div class="sheet-handle"></div>
         <h2 class="sheet-title">Настройки</h2>
         <p class="sheet-desc">Выберите цветовую тему приложения.</p>
         <div class="theme-picker">
+            <div onclick="setTheme('winter')" class="theme-circle" style="background:#e0f2fe; display:flex; align-items:center; justify-content:center; font-size:20px;">❄️</div>
             <div onclick="setTheme('green')" class="theme-circle" style="background:#2dd4bf;"></div>
             <div onclick="setTheme('purple')" class="theme-circle" style="background:#a855f7;"></div>
             <div onclick="setTheme('red')" class="theme-circle" style="background:#ef4444;"></div>
             <div onclick="setTheme('blue')" class="theme-circle" style="background:#3b82f6;"></div>
             <div onclick="setTheme('yellow')" class="theme-circle" style="background:#eab308;"></div>
-            <div onclick="setTheme('light')" class="theme-circle" style="background:#ffffff;"></div> <!-- Светлая тема как кружок -->
         </div>
         <button class="primary-btn" style="margin-top: 20px;" onclick="closeSheets()">Закрыть</button>
     </div>
@@ -258,11 +350,22 @@
         <div class="rules-content" id="rules-content">
             <div class="rule-item"><b>I. ОБЩИЕ ПОЛОЖЕНИЯ</b><p>1.1. Настоящий регламент обязателен для всех участников флуда без исключений...</p></div>
             <div class="rule-item"><b>II. ПРАВИЛА ОБЩЕНИЯ</b><p>2.1. Запрещаются любые формы оскорбления, унижения, травли...</p></div>
-            <!-- Вставь сюда полный текст правил, который мы делали ранее -->
         </div>
         <button class="primary-btn" style="margin-top: 24px;" onclick="closeSheets()">Понятно</button>
     </div>
 
-    <script src="app.js?v=3"></script>
+    <div class="bottom-sheet" id="upload-image-sheet">
+        <div class="sheet-handle"></div>
+        <h2 class="sheet-title" id="upload-title">Загрузка фото</h2>
+        <div class="upload-preview-container">
+            <img id="upload-preview" src="" style="display: none;">
+            <div id="upload-placeholder">Нажмите, чтобы выбрать фото</div>
+            <input type="file" id="file-input" accept="image/*" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
+        </div>
+        <button class="primary-btn" id="btn-save-image" onclick="saveImage()" style="display: none; margin-top: 20px;">Сохранить</button>
+        <button class="secondary-btn" onclick="closeSheets()" style="margin-top: 10px; justify-content: center;">Отмена</button>
+    </div>
+
+    <script src="app.js?v=2"></script>
 </body>
 </html>

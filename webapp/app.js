@@ -1,11 +1,10 @@
 const tg = window.Telegram?.WebApp;
 let userData = null;
 let allRegionsData = [];
-let allCharsData = null; // Кэш для героев
+let allCharsData = null;
 let selectedCharForReg = "";
 let currentUploadType = "";
 let currentFilter = 'all';
-let wheelRotation = 0; // Для рулетки
 const isTelegram = tg && tg.initData && tg.initData.length > 0;
 
 if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#040b0a'); tg.setBackgroundColor('#040b0a'); }
@@ -23,7 +22,8 @@ function setTheme(theme) {
     }
 }
 
-const savedTheme = localStorage.getItem('app-theme') || 'green';
+// По умолчанию ставим winter
+const savedTheme = localStorage.getItem('app-theme') || 'winter';
 document.body.classList.add(`theme-${savedTheme}`);
 
 // === МОДАЛКИ ===
@@ -81,7 +81,16 @@ async function loadProfile() {
 
         if (data.status === "no_char") {
             if (data.app_status === 'accepted') {
-                if(acceptedBlock) acceptedBlock.style.display = 'block';
+                if(acceptedBlock) {
+                    const seenTime = localStorage.getItem('app_accepted_seen');
+                    if (!seenTime) {
+                        localStorage.setItem('app_accepted_seen', Date.now());
+                        acceptedBlock.style.display = 'block';
+                        setTimeout(() => { acceptedBlock.style.display = 'none'; }, 5 * 60 * 1000);
+                    } else if (Date.now() - parseInt(seenTime) < 5 * 60 * 1000) {
+                        acceptedBlock.style.display = 'block';
+                    }
+                }
             } else if (data.app_status === 'pending') {
                 if(pendingBlock) pendingBlock.style.display = 'block';
             } else if (data.app_status === 'rejected') {
@@ -147,7 +156,7 @@ function checkFriday() {
     const today = new Date();
     if (today.getDay() === 5) {
         const block = document.getElementById('checkin-block');
-        if (block && block.style.display === 'none') return; // Если уже отмечен, не показываем
+        if (block && block.style.display === 'none') return;
         if (block) block.style.display = 'block';
     }
 }
@@ -163,7 +172,6 @@ async function doCheckIn() {
 
         showAlert(data.message, data.status === "ok" ? "✅" : "ℹ️", "Отметка");
 
-        // В любом случае скрываем блок, т.к. если он уже отмечен, повторно не нужно
         const block = document.getElementById('checkin-block');
         if (block) block.style.display = 'none';
 
@@ -172,10 +180,7 @@ async function doCheckIn() {
 
 // === РУЛЕТКА ===
 async function spinRoulette() {
-    if (!tg) {
-        showAlert("Откройте приложение через Telegram.", "⚠️", "Внимание");
-        return;
-    }
+    if (!tg) return;
     const btn = document.getElementById('btn-spin');
     const wheel = document.getElementById('roulette-wheel');
     const resultText = document.getElementById('roulette-result');
@@ -293,29 +298,13 @@ function filterChars(type, event) {
     }
 }
 
-// === ГЕНЕРАЦИЯ ССЫЛКИ ===
-async function joinGroup() {
-    if (!tg) return;
-    showAlert("Генерация ссылки...", "⏳", "Подождите");
-    try {
-        const res = await fetch(`/api/get_invite?init_data=${encodeURIComponent(tg.initData)}`);
-        const data = await res.json();
-        if (data.status === "ok") {
-            showAlert(`Нажмите на ссылку ниже, чтобы войти в группу:\n\n<a href="${data.link}" target="_blank" style="color: #2dd4bf; font-weight: bold; text-decoration: underline;">ВОЙТИ В ГРУППУ</a>`, "🔗", "Вход в чат");
-            setTimeout(() => { if (tg.openTelegramLink) tg.openTelegramLink(data.link); }, 500);
-        } else {
-            showAlert(data.message, "❌", "Ошибка доступа");
-        }
-    } catch(e) { showAlert("Ошибка сети. Проверьте интернет.", "❌", "Ошибка"); }
-}
-
 // === МАГАЗИН ===
 async function loadShop() {
     if (!isTelegram) return;
     try {
         const res = await fetch(`/api/shop?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
-        document.getElementById('shop-discount').innerText = data.discount > 0 ? `Скидка от репутации: -${data.discount}%` : "Ассортимент лавки";
+        document.getElementById('shop-discount').innerText = data.discount > 0 ? `Скидка: -${data.discount}%` : "Ассортимент лавки";
         document.getElementById('shop-list').innerHTML = data.items.map(item => `
             <div class="shop-item">
                 <div class="shop-info"><h3>${item.name}</h3><p>${item.desc}</p></div>
@@ -344,6 +333,38 @@ async function processBuy(itemId) {
             loadProfile(); loadShop(); openUploadSheet(result.type);
         } else { showAlert(result.message, "❌", "Ошибка"); }
     } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
+}
+
+async function buyPrem(plan) {
+    if (!tg) return;
+    try {
+        const res = await fetch('/api/buy_premium', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg.initData, plan: plan})
+        });
+        const data = await res.json();
+        showAlert(data.message, data.status === "ok" ? "✅" : "❌", "Обитель Premium");
+        if (data.status === "ok") { loadProfile(); loadShop(); }
+    } catch (e) { showAlert("Ошибка сети", "❌", "Ошибка"); }
+}
+
+async function buyCustom(type, value) {
+    if (!tg) return;
+    try {
+        const res = await fetch('/api/customize', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg.initData, item_type: type, item_value: value})
+        });
+        const data = await res.json();
+        if (data.status === "ok") {
+            showAlert(data.message, "✅", "Успешно");
+            loadProfile();
+            if (allCharsData) loadCharacters();
+            closeModal('modal-customize');
+        } else {
+            showAlert(data.message, "❌", "Ошибка");
+        }
+    } catch (e) { showAlert("Ошибка сети", "❌", "Ошибка"); }
 }
 
 // === ПЕРСОНАЖИ ===
@@ -388,15 +409,32 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
             const statusHtml = a.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
             const titleHtml = a.rank_title ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.rank_title}</div>` : "";
             const customTitleHtml = a.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.title}</div>` : "";
+            const statusText = a.custom_status ? `<div style="color: #cbd5e1; font-style: italic; font-size: 12px; margin-bottom: 4px;">"${a.custom_status}"</div>` : "";
             const sinceHtml = a.admin_since && a.admin_since !== "Неизвестно" ? `<div><b>В должности с:</b> ${a.admin_since}</div>` : "";
+            const premStar = a.is_premium ? `<span class="tg-premium-star"></span>` : "";
+
+            let frameClass = "";
+            if (a.profile_frame === "gold") frameClass = "frame-gold";
+            if (a.profile_frame === "fire") frameClass = "frame-fire";
+            if (a.profile_frame === "ice") frameClass = "frame-ice";
+            if (a.profile_frame === "void") frameClass = "frame-void";
+
+            let colorClass = "";
+            if (a.profile_color === "red") colorClass = "color-red";
+            if (a.profile_color === "gold") colorClass = "color-gold";
+            if (a.profile_color === "blue") colorClass = "color-blue";
+
+            let emojiHtml = a.card_emoji ? `<div class="card-emoji-badge">${a.card_emoji}</div>` : "";
 
             html += `
-                <div class="admin-row-card ${a.rank_css}">
+                <div class="admin-row-card ${a.rank_css} ${frameClass}" style="position: relative; cursor: pointer;" onclick="openFullProfile(${a.user_id})">
+                    ${emojiHtml}
                     <img src="${a.image}" class="admin-row-img" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%238294a5\'><path d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/></svg>'">
                     <div class="admin-row-info">
-                        <div class="admin-row-name">${a.rank_icon} ${a.name}</div>
+                        <div class="admin-row-name ${colorClass}">${a.rank_icon} ${a.name} ${premStar}</div>
                         ${titleHtml}
                         ${customTitleHtml}
+                        ${statusText}
                         <div class="admin-row-details">
                             <div><b>Должность:</b> ${a.rank_name}</div>
                             <div><b>Регион:</b> ${a.region}</div>
@@ -416,14 +454,31 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
         users.forEach(u => {
             const statusHtml = u.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
             const customTitleHtml = u.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${u.title}</div>` : "";
+            const statusText = u.custom_status ? `<div style="color: #cbd5e1; font-style: italic; font-size: 12px; margin-bottom: 4px;">"${u.custom_status}"</div>` : "";
             const partnerHtml = u.partner ? `<div><b>${u.is_married ? '💍' : '❤️'}:</b> ${u.partner}</div>` : "";
+            const premStar = u.is_premium ? `<span class="tg-premium-star"></span>` : "";
+
+            let frameClass = "";
+            if (u.profile_frame === "gold") frameClass = "frame-gold";
+            if (u.profile_frame === "fire") frameClass = "frame-fire";
+            if (u.profile_frame === "ice") frameClass = "frame-ice";
+            if (u.profile_frame === "void") frameClass = "frame-void";
+
+            let colorClass = "";
+            if (u.profile_color === "red") colorClass = "color-red";
+            if (u.profile_color === "gold") colorClass = "color-gold";
+            if (u.profile_color === "blue") colorClass = "color-blue";
+
+            let emojiHtml = u.card_emoji ? `<div class="card-emoji-badge">${u.card_emoji}</div>` : "";
 
             html += `
-                <div class="admin-row-card user-card-glow">
+                <div class="admin-row-card ${frameClass}" style="position: relative; cursor: pointer;" onclick="openFullProfile(${u.user_id})">
+                    ${emojiHtml}
                     <img src="${u.image}" class="admin-row-img" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%238294a5\'><path d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/></svg>'">
                     <div class="admin-row-info">
-                        <div class="admin-row-name">👤 ${u.name}</div>
+                        <div class="admin-row-name ${colorClass}">👤 ${u.name} ${premStar}</div>
                         ${customTitleHtml}
+                        ${statusText}
                         <div class="admin-row-details">
                             <div><b>Регион:</b> ${u.region}</div>
                             <div><b>Репутация:</b> ${u.reputation} очков</div>
@@ -473,6 +528,33 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
     }
 
     container.innerHTML = html;
+}
+
+// === ПОЛНЫЙ ПРОФИЛЬ ===
+function openFullProfile(userId) {
+    if (!allCharsData) return;
+    const allUsers = [...(allCharsData.admins || []), ...(allCharsData.users || [])];
+    const u = allUsers.find(x => x.user_id === userId);
+    if (!u) return;
+
+    document.getElementById('fp-banner').style.backgroundImage = `url('${u.image}')`;
+    document.getElementById('fp-avatar').src = u.image;
+    document.getElementById('fp-name').innerText = u.name;
+
+    let statusText = u.rank_name !== "Игрок" ? u.rank_name : (u.custom_status || "Игрок");
+    if (u.is_premium) statusText += " 👑";
+    document.getElementById('fp-status').innerText = statusText;
+
+    document.getElementById('fp-balance').innerText = (u.balance || 0).toLocaleString();
+    document.getElementById('fp-rep').innerText = u.reputation + " очков";
+    document.getElementById('fp-msgs').innerText = u.messages_count || u.msgs_week || 0;
+    document.getElementById('fp-partner').innerText = u.partner || "Нет";
+
+    const av = document.getElementById('fp-avatar');
+    av.className = "profile-avatar-img";
+    if (u.profile_frame) av.classList.add(`frame-${u.profile_frame}`);
+
+    document.getElementById('modal-full-profile').classList.add('active');
 }
 
 function selectChar(charName) {
@@ -561,15 +643,8 @@ document.querySelectorAll('.nav-item').forEach(item => {
         if(targetEl) targetEl.classList.add('active');
 
         if (targetId === 'screen-shop') loadShop();
-
-        if (targetId === 'screen-roulette') {
-            loadRouletteHistory();
-        }
-
-        // Всегда перезагружаем героев при заходе на вкладку
-        if (targetId === 'screen-chars') {
-            loadCharacters();
-        }
+        if (targetId === 'screen-roulette') loadRouletteHistory();
+        if (targetId === 'screen-chars') loadCharacters();
     });
 });
 
@@ -581,6 +656,7 @@ function openSheet(id) {
 }
 function closeSheets() {
     document.querySelectorAll('.bottom-sheet').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.custom-modal-overlay').forEach(m => m.classList.remove('active'));
     document.getElementById('sheet-overlay').classList.remove('active');
 }
 
@@ -622,9 +698,36 @@ async function submitApplication() {
     } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
 }
 
-if (document.getElementById('btn-join-group')) document.getElementById('btn-join-group').onclick = joinGroup;
-if (document.getElementById('btn-join-group-profile')) document.getElementById('btn-join-group-profile').onclick = joinGroup;
-if (document.getElementById('btn-join-group-accepted')) document.getElementById('btn-join-group-accepted').onclick = joinGroup;
+// === СНЕГОПАД ===
+const canvas = document.getElementById('snow-canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+let flakes = [];
+for (let i = 0; i < 50; i++) {
+    flakes.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2 + 1, d: Math.random() * 1 + 0.5 });
+}
+function drawSnow() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+    ctx.beginPath();
+    for (let i = 0; i < flakes.length; i++) {
+        let f = flakes[i];
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
+        f.y += f.d;
+        f.x += Math.sin(f.y / 30) * 0.5;
+        if (f.y > canvas.height) { f.y = 0; f.x = Math.random() * canvas.width; }
+    }
+    ctx.fill();
+    requestAnimationFrame(drawSnow);
+}
+drawSnow();
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
 
 if (isTelegram) {
     loadProfile();
