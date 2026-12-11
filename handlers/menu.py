@@ -171,6 +171,8 @@ async def cmd_checkin(message: types.Message):
     await message.answer(
         f"✅ <b>{esc(user['character_name'])}</b> успешно отметился! Ты защищен от чистки на этой неделе.",
         parse_mode="HTML")
+
+
 @dp.callback_query(F.data == "do_checkin")
 async def cb_do_checkin(query: types.CallbackQuery):
     chat_id = query.message.chat.id if query.message else query.from_user.id
@@ -187,12 +189,6 @@ async def cb_do_checkin(query: types.CallbackQuery):
         return await query.answer("✅ Ты уже отметился на этой неделе.", show_alert=True)
 
     await update_user(query.from_user.id, chat_id, last_checkin=int(now.timestamp()))
-    await query.answer("✅ Отмечено! Ты защищён от чистки.", show_alert=True)
 
-    try:
-        await query.message.edit_text(
-            f"✅ <b>{esc(user['character_name'])}</b> отметился на этой неделе!",
-            parse_mode="HTML"
-        )
-    except Exception:
-        pass
+    # Показываем всплывающее окно. Само сообщение с кнопкой НЕ трогаем!
+    await query.answer(f"✅ {user['character_name']}, ты отметился! Ты защищён от чистки.", show_alert=True)

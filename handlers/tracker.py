@@ -185,12 +185,13 @@ async def track_text(message: types.Message, user: dict, chat_id: int):
             await message.answer(f"💰 Твой баланс: <b>{user['balance']}</b> монет.",
                                  reply_markup=back_kb(message.from_user.id))
             return
+    # Ферма
     if text_lower == "ферма":
         import time
         from handlers.farm import FARM_COOLDOWN, _roll_reward
-        now = int(time.time())
+        now_ts = int(time.time())
         last = user.get("farm_last_click") or 0
-        cd_left = last + FARM_COOLDOWN - now
+        cd_left = last + FARM_COOLDOWN - now_ts
 
         if cd_left > 0:
             minutes = max(1, cd_left // 60)
@@ -204,7 +205,7 @@ async def track_text(message: types.Message, user: dict, chat_id: int):
             await update_user(
                 message.from_user.id, chat_id,
                 balance=(user["balance"] or 0) + reward,
-                farm_last_click=now,
+                farm_last_click=now_ts,
             )
             await message.answer(
                 f"🌾 <b>Урожай собран!</b>\nТы получил <b>{reward}</b> монет!",

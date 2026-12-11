@@ -321,7 +321,11 @@ async def get_characters(init_data: str):
     for a in all_users:
         char = a["character_name"]
         reg_info = find_region_by_character(char)
-        reg_name = reg_info[1].split(" ", 1)[1] if reg_info else "Тейват"
+        if reg_info:
+            parts = reg_info[1].split(" ", 1)
+            reg_name = parts[1] if len(parts) > 1 else parts[0]
+        else:
+            reg_name = "Тейват"
 
         rank_key = a.get("admin_rank") or ""
         rank_info = RANK_DISPLAY.get(rank_key)
