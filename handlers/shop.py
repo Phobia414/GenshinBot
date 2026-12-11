@@ -5,12 +5,14 @@ from aiogram.fsm.state import State, StatesGroup
 
 from bot_instance import dp
 from callbacks import MenuCB, ShopCB
-from config import PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR
+from config import PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR, PRICE_PHOTO_CHANGE
 from constants import DIV, XP_PER_LEVEL, MAX_LEVEL
 from db import get_user, update_user, get_local_setting
 from helpers import esc, get_reputation_bonuses, edit_or_send, get_section_image, inject_user, format_text
 from keyboards import shop_kb
 
+class ShopStates(StatesGroup):
+    waiting_for_photo = State()
 
 @dp.callback_query(MenuCB.filter(F.action == "shop"))
 @inject_user
@@ -64,6 +66,8 @@ async def cb_shop_buy(query: types.CallbackQuery, callback_data: ShopCB, user: d
         price = PRICE_CLEAN
     elif callback_data.item == "elixir":
         price = PRICE_ELIXIR
+    elif callback_data.item == "photo":
+        price = PRICE_PHOTO_CHANGE
 
     # ОБРАБОТКА КАСТОМНЫХ ДЕЙСТВИЙ
     if callback_data.item in ["create_public", "create_private"]:
@@ -98,6 +102,40 @@ async def cb_shop_buy(query: types.CallbackQuery, callback_data: ShopCB, user: d
 
         # 4. Обязательно отвечаем на коллбэк, чтобы кнопка перестала грузиться
         await query.answer("Оплата прошла успешно!")
+        return
+    # ОБРАБОТКА СМЕНЫ ФОТО ПЕРСОНАЖА
+    if callback_data.item == "photo":
+        if user["balance"] < price:
+            await query.answer(f"❌ Нужно {price} монет", show_alert=True)
+            return
+
+        if not user.get("character_name"):
+            await query.answer("❌ Сначала выбери персонажа.", show_alert=True)
+            return
+
+        # Списываем
+        await update_user(query.from_user.id, chat_id, balance=user["balance"] - price)
+        await state.set_state(ShopStates.waiting_for_photo)
+
+        b = InlineKeyboardBuilder()
+        b.button(text="⊱ ❌ Отмена ⊰", callback_data=MenuCB(action="shop", owner_id=query.from_user.id))
+        b.adjust(1)
+
+        try:
+            await query.message.edit_text(
+                f"🖼 <b>СМЕНА ФОТО ПЕРСОНАЖА</b>\n\n"
+                f"Отправь новое фото для <b>{esc(user['character_name'])}</b>.\n"
+                f"Оно заменит текущее фото в профиле и карточке.",
+                reply_markup=b.as_markup(),
+                parse_mode="HTML"
+            )
+        except Exception:
+            await query.message.answer(
+                f"🖼 <b>СМЕНА ФОТО ПЕРСОНАЖА</b>\n\nОтправь новое фото для <b>{esc(user['character_name'])}</b>.",
+                reply_markup=b.as_markup(),
+                parse_mode="HTML"
+            )
+        await query.answer("Оплата прошла! Отправь фото.")
         return
 
     nb = user["balance"] - price
@@ -143,3 +181,30 @@ async def cb_shop_buy(query: types.CallbackQuery, callback_data: ShopCB, user: d
 
     text = f"─ [ ✅ ПОКУПКА ] ─\n\n{msg}\n\n💰 Остаток: {nb}"
     await edit_or_send(query, text, b.as_markup(), image_url="")
+@dp.message(ShopStates.waiting_for_photo, F.photo)
+async def process_photo_change(message: types.Message, state: FSMContext):
+    user = await get_user(message.from_user.id, message.chat.id)
+    if not user or not user.get("character_name"):
+        await state.clear()
+        return await message.answer("❌ Ошибка: персонаж не найден.")
+
+    file_id = message.photo[-1].file_id
+
+    from db import save_char_photo
+    await save_char_photo(user["character_name"], file_id)
+
+    import state as bot_state
+    bot_state._char_photos[user["character_name"]] = file_id
+
+    await state.clear()
+
+    b = InlineKeyboardBuilder()
+    b.button(text="⊱ 🛒 В лавку ⊰", callback_data=MenuCB(action="shop", owner_id=message.from_user.id))
+    b.button(text="⊱ ‹ В меню ⊰", callback_data=MenuCB(action="menu", owner_id=message.from_user.id))
+    b.adjust(1)
+
+    await message.answer(
+        f"✅ Фото персонажа <b>{esc(user['character_name'])}</b> обновлено!",
+        reply_markup=b.as_markup(),
+        parse_mode="HTML"
+    )

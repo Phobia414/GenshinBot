@@ -106,11 +106,34 @@ async def init_db():
             CREATE TABLE IF NOT EXISTS complaints (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 chat_id INTEGER,
+                message_text TEXT,
                 reporter_id INTEGER,
                 target_id INTEGER,
                 target_name TEXT,
                 reason TEXT,
                 is_anonymous INTEGER,
+                created_at INTEGER
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS apply_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                chat_id INTEGER,
+                admin_id INTEGER,
+                message_text TEXT,
+                is_from_admin INTEGER,
+                created_at INTEGER
+            )
+        """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS roulette_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                chat_id INTEGER,
+                prize_text TEXT,
+                prize_type TEXT,
+                prize_value INTEGER DEFAULT 0,
                 created_at INTEGER
             )
         """)
@@ -701,3 +724,36 @@ async def reset_user_applications(user_id):
     # ПОЛНОСТЬЮ УДАЛЯЕМ анкету, чтобы в Mini App был статус 'none' (плашка регистрации)
     await execute("DELETE FROM applications WHERE user_id = ?", (user_id,))
     await execute("DELETE FROM admin_applications WHERE user_id = ?", (user_id,))
+# ================= СООБЩЕНИЯ ДИАЛОГА АНКЕТ =================
+async def save_apply_message(user_id, chat_id, admin_id, text, is_from_admin):
+    now = int(datetime.now(timezone.utc).timestamp())
+    await execute(
+        "INSERT INTO apply_messages (user_id, chat_id, admin_id, message_text, is_from_admin, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (user_id, chat_id, admin_id, text, is_from_admin, now)
+    )
+# ================= СООБЩЕНИЯ ДИАЛОГА АНКЕТ =================
+async def save_apply_message(user_id, chat_id, admin_id, text, is_from_admin):
+    now = int(datetime.now(timezone.utc).timestamp())
+    await execute(
+        "INSERT INTO apply_messages (user_id, chat_id, admin_id, message_text, is_from_admin, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (user_id, chat_id, admin_id, text, is_from_admin, now)
+    )
+# ================= ИСТОРИЯ РУЛЕТКИ =================
+async def add_roulette_history(user_id, chat_id, prize_text, prize_type, prize_value=0):
+    now = int(datetime.now(timezone.utc).timestamp())
+    await execute(
+        "INSERT INTO roulette_history (user_id, chat_id, prize_text, prize_type, prize_value, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (user_id, chat_id, prize_text, prize_type, prize_value, now)
+    )
+
+
+async def get_roulette_history(chat_id, limit=10):
+    return await fetch_all(
+        "SELECT rh.*, u.character_name FROM roulette_history rh "
+        "LEFT JOIN users u ON u.user_id = rh.user_id AND u.chat_id = rh.chat_id "
+        "WHERE rh.chat_id = ? ORDER BY rh.id DESC LIMIT ?",
+        (chat_id, limit)
+    )

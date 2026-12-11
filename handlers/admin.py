@@ -467,9 +467,11 @@ async def cmd_kicklist(message: types.Message):
     if checked_in_list:
         text += f"📅 Отметились на этой неделе ({len(checked_in_list)}):\n" + "\n".join(checked_in_list[:15]) + "\n\n"
     if protected_list:
-        text += f"🛡 Защищенные от чистки ({len(protected_list)}):\n" + "\n".join(protected_list[:15]) + "\n\n"
+        text += f"🛡 Защищённые от чистки ({len(protected_list)}):\n" + "\n".join(protected_list[:15]) + "\n\n"
     if newbie_list:
         text += f"🛡 Новички (< 4 дней):\n" + "\n".join(newbie_list[:10]) + "\n\n"
+    if norm_list:
+        text += f"✅ Норма ({len(norm_list)}):\n" + "\n".join(norm_list[:15]) + "\n\n"
 
     text += f"❌ Кандидаты на исключение ({len(kick_list)}):\n"
     text += "\n".join(kick_list[:30]) + ("\n... и еще" if len(kick_list) > 30 else "")
@@ -1006,3 +1008,91 @@ async def cmd_set_title(message: types.Message):
 
     await update_user(target_id, message.chat.id, title=text_args[:30])
     await message.reply(f"✅ Игроку выдан титул: <b>{esc(text_args[:30])}</b>", parse_mode="HTML")
+# ==================== ОБНОВЛЕНИЕ ОТНОШЕНИЙ ====================
+
+@dp.message(Command("fix_relations"))
+async def cmd_fix_relations(message: types.Message):
+    if message.from_user.id != OWNER_ID:
+        return await message.answer("❌ Только владелец.")
+
+    chat_id = message.chat.id
+    status_msg = await message.answer("🔄 Обновляю систему отношений...")
+
+    users = await fetch_all(
+        "SELECT user_id, partner_id, partner_name, is_married, married_at, "
+        "child_id, child_name, rel_xp, rel_started, rel_image "
+        "FROM users WHERE chat_id = ? AND partner_id > 0",
+        (chat_id,)
+    )
+
+    fixed_partner = 0
+    broken = 0
+    fixed_children = 0
+
+    for u in users:
+        partner = await get_user(u["partner_id"], chat_id)
+
+        # Партнёр удалён / не взаимный / не зарегистрирован
+        if (not partner
+                or not partner.get("character_name")
+                or partner.get("partner_id") != u["user_id"]):
+            await update_user(
+                u["user_id"], chat_id,
+                partner_id=0, partner_name="", rel_xp=0, rel_started=0,
+                is_married=0, married_at=0,
+                child_id="", child_name="", rel_image="",
+            )
+            broken += 1
+            continue
+
+        # Обновляем имя партнёра если он сменил персонажа
+        if u["partner_name"] != partner["character_name"]:
+            await update_user(u["user_id"], chat_id, partner_name=partner["character_name"])
+            fixed_partner += 1
+
+        # Чистим детей (ушли / без персонажа)
+        child_ids = [i for i in str(u["child_id"] or "").split(",") if i and i != "0"]
+        if child_ids:
+            new_ids, new_names = [], []
+            for cid in child_ids:
+                try:
+                    child = await get_user(int(cid), chat_id)
+                except ValueError:
+                    continue
+                if child and child.get("character_name"):
+                    new_ids.append(cid)
+                    new_names.append(child["character_name"])
+
+            new_id_str = ",".join(new_ids)
+            new_name_str = ",".join(new_names)
+
+            if new_id_str != (u["child_id"] or ""):
+                await update_user(
+                    u["user_id"], chat_id,
+                    child_id=new_id_str, child_name=new_name_str,
+                )
+                fixed_children += 1
+
+    await status_msg.edit_text(
+        f"✅ <b>Система отношений обновлена</b>\n\n"
+        f"💕 Исправлено имён партнёров: <b>{fixed_partner}</b>\n"
+        f"💔 Разорвано отношений: <b>{broken}</b>\n"
+        f"👶 Обновлено списков детей: <b>{fixed_children}</b>",
+        parse_mode="HTML"
+    )
+@dp.message(Command("send_checkin"))
+async def cmd_send_checkin(message: types.Message):
+    if message.from_user.id != OWNER_ID:
+        return await message.answer("❌ Только владелец.")
+
+    b = InlineKeyboardBuilder()
+    b.button(text="✅ Отметиться", callback_data="do_checkin")
+    b.adjust(1)
+
+    await message.answer(
+        "📅 <b>ОТМЕТКА НА НЕДЕЛЕ</b>\n\n"
+        "Нажмите кнопку ниже, чтобы подтвердить активность "
+        "и защитить себя от чистки на этой неделе.",
+        reply_markup=b.as_markup(),
+        parse_mode="HTML"
+    )

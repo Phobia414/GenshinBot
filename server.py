@@ -18,7 +18,8 @@ from config import BOT_TOKEN, OWNER_ID, PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLE
 from db import (
     get_user, update_user, fetch_all, get_rep_progress,
     get_taken_characters, save_application, get_trusted_admins,
-    get_setting
+    get_setting,
+    add_roulette_history, get_roulette_history,   # 👈 ДОБАВИТЬ
 )
 from helpers import get_reputation_bonuses, get_reputation_title, find_region_by_character
 from characters import REGIONS, get_characters_by_region, get_character_image
@@ -286,56 +287,96 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
         return {"status": "error", "message": f"Системная ошибка: {str(e)}"}
 
 
+RANK_DISPLAY = {
+    "owner":     {"icon": "👑", "name": "Владелец",       "css": "owner-card-glow",     "title": "Основатель проекта"},
+    "coowner":   {"icon": "⭐️", "name": "Совладелец",     "css": "coowner-card-glow",   "title": "Первый советник"},
+    "headadmin": {"icon": "⚜️", "name": "Гл. Админ",      "css": "headadmin-card-glow", "title": "Верховный страж"},
+    "admin":     {"icon": "🛡", "name": "Админ",          "css": "admin-card-glow",     "title": ""},
+    "moderator": {"icon": "🛡", "name": "Модератор",       "css": "admin-card-glow",     "title": ""},
+    "jrmod":     {"icon": "🛡", "name": "Мл. Модератор",   "css": "admin-card-glow",     "title": ""},
+    "trainee":   {"icon": "🎓", "name": "Стажёр",          "css": "admin-card-glow",     "title": ""},
+}
+
+
 @app.get("/api/characters")
 async def get_characters(init_data: str):
     user_info = verify_telegram_data(init_data)
     if not user_info: raise HTTPException(status_code=403)
-    user = await get_active_user_profile(user_info['id'])
 
-    # Принудительно используем ID основного чата для сбора статистики
     chat_id = FLUD_CHAT_ID
-
     taken = await get_taken_characters(chat_id)
 
     all_users = await fetch_all(
-        "SELECT user_id, character_name, admin_rank, admin_since, first_seen, last_msg_time, title FROM users WHERE chat_id = ? AND character_name IS NOT NULL AND character_name != ''",
+        "SELECT user_id, character_name, admin_rank, admin_since, first_seen, last_msg_time, "
+        "title, reputation, partner_name, is_married, msgs_week "
+        "FROM users WHERE chat_id = ? AND character_name IS NOT NULL AND character_name != ''",
         (chat_id,)
     )
 
     admins_list = []
     users_list = []
 
+    now_ts = time.time()
+
     for a in all_users:
+        char = a["character_name"]
+        reg_info = find_region_by_character(char)
+        reg_name = reg_info[1].split(" ", 1)[1] if reg_info else "Тейват"
+
+        rank_key = a.get("admin_rank") or ""
+        rank_info = RANK_DISPLAY.get(rank_key)
+
         user_data = {
-            "name": a["character_name"],
+            "name": char,
             "user_id": a["user_id"],
-            "rank": a["admin_rank"],
-            "title": a.get("title", ""),
+            "rank": rank_key,
+            "rank_name": rank_info["name"] if rank_info else "Игрок",
+            "rank_icon": rank_info["icon"] if rank_info else "👤",
+            "rank_css": rank_info["css"] if rank_info else "user-card-glow",
+            "rank_title": rank_info["title"] if rank_info else "",
+            "title": a.get("title", "") or "",
             "admin_since": format_timestamp(a.get("admin_since")),
-            "image": get_character_image(a["character_name"]),
-            "is_online": (time.time() - (a.get("last_msg_time") or 0)) < 900
+            "joined": format_timestamp(a.get("first_seen")),
+            "image": get_character_image(char),
+            "is_online": (now_ts - (a.get("last_msg_time") or 0)) < 900,
+            "reputation": a.get("reputation") or 0,
+            "region": reg_name,
+            "partner": a.get("partner_name") or "",
+            "is_married": a.get("is_married", 0),
+            "msgs_week": a.get("msgs_week") or 0,
         }
 
-        if a["admin_rank"] in ('owner', 'coowner', 'headadmin', 'admin', 'moderator', 'jrmod', 'trainee'):
+        if rank_info:
             admins_list.append(user_data)
         else:
             users_list.append(user_data)
 
-    owner_in_list = any(a['user_id'] == OWNER_ID for a in admins_list)
-    if not owner_in_list:
+    # Владелец — если его нет в базе, добавим принудительно
+    if not any(a['user_id'] == OWNER_ID for a in admins_list):
         owner_data = await fetch_all(
             "SELECT character_name, last_msg_time, first_seen FROM users WHERE user_id = ? AND chat_id = ?",
             (OWNER_ID, chat_id))
         if owner_data and owner_data[0]["character_name"]:
-            is_online = (time.time() - owner_data[0].get("last_msg_time", 0)) < 900
-            owner_date = format_timestamp(owner_data[0].get("first_seen"))
+            char = owner_data[0]["character_name"]
+            reg_info = find_region_by_character(char)
             admins_list.append({
-                "name": owner_data[0]["character_name"],
+                "name": char,
                 "user_id": OWNER_ID,
                 "rank": "owner",
-                "image": get_character_image(owner_data[0]["character_name"]),
-                "admin_since": owner_date,
-                "is_online": is_online
+                "rank_name": "Владелец",
+                "rank_icon": "👑",
+                "rank_css": "owner-card-glow",
+                "rank_title": "Основатель проекта",
+                "title": "",
+                "admin_since": format_timestamp(owner_data[0].get("first_seen")),
+                "joined": format_timestamp(owner_data[0].get("first_seen")),
+                "image": get_character_image(char),
+                "is_online": (now_ts - (owner_data[0].get("last_msg_time") or 0)) < 900,
+                "reputation": 0,
+                "region": reg_info[1].split(" ", 1)[1] if reg_info else "Тейват",
+                "partner": "",
+                "is_married": 0,
+                "msgs_week": 0,
             })
 
     result = []
@@ -343,7 +384,8 @@ async def get_characters(init_data: str):
         chars = []
         for name in get_characters_by_region(reg_key):
             chars.append({"name": name, "taken": name in taken, "image": get_character_image(name)})
-        if chars: result.append({"region": reg_name, "chars": chars})
+        if chars:
+            result.append({"region": reg_name, "chars": chars})
 
     return {"regions": result, "admins": admins_list, "users": users_list}
 
@@ -428,40 +470,74 @@ async def spin_roulette(data: BuyData):
     if user["balance"] < 2000:
         return {"status": "error", "message": "Недостаточно монет! Нужно 2000."}
 
-    # Списываем
     new_balance = user["balance"] - 2000
     chat_id = user.get("chat_id", 0)
 
-    # Крутим
+    # 8 секторов — фиксированный порядок (совпадает с CSS conic-gradient)
     prizes = [
-        {"type": "empty", "text": "Пусто", "weight": 35},
-        {"type": "coins", "val": 500, "text": "500 монет", "weight": 25},
-        {"type": "coins", "val": 1000, "text": "1000 монет", "weight": 15},
-        {"type": "coins", "val": 5000, "text": "Джекпот! 5000 монет", "weight": 5},
-        {"type": "discount", "val": 20, "text": "Скидка 20% на 1 день", "weight": 10},
-        {"type": "discount", "val": 50, "text": "Скидка 50% на 1 день", "weight": 5},
-        {"type": "clean", "text": "Защита от чистки на 7 дней", "weight": 5}
+        {"type": "coins", "val": 500,  "text": "💰 500 монет",          "weight": 20},
+        {"type": "empty",              "text": "😔 Пусто",              "weight": 20},
+        {"type": "coins", "val": 1000, "text": "💰 1000 монет",         "weight": 15},
+        {"type": "empty",              "text": "😔 Пусто",              "weight": 15},
+        {"type": "coins", "val": 5000, "text": "🎉 Джекпот! 5000",      "weight": 3},
+        {"type": "empty",              "text": "😔 Пусто",              "weight": 12},
+        {"type": "discount", "val": 20,"text": "🏷 Скидка 20%",         "weight": 7},
+        {"type": "clean",              "text": "🛡 Защита от чистки 7д", "weight": 8},
     ]
 
     choices = []
-    for p in prizes:
-        choices.extend([p] * p["weight"])
+    for i, p in enumerate(prizes):
+        choices.extend([i] * p["weight"])
 
-    result = random.choice(choices)
-    expires = int(time.time()) + 86400  # 1 день
+    prize_index = random.choice(choices)
+    result = prizes[prize_index]
+    expires = int(time.time()) + 86400
 
     if result["type"] == "coins":
         new_balance += result["val"]
         await update_user(user["user_id"], chat_id, balance=new_balance)
     elif result["type"] == "discount":
-        await update_user(user["user_id"], chat_id, balance=new_balance, discount_expires=expires,
-                          discount_percent=result["val"])
+        await update_user(user["user_id"], chat_id, balance=new_balance,
+                          discount_expires=expires, discount_percent=result["val"])
     elif result["type"] == "clean":
         prot_expires = int(time.time()) + (86400 * 7)
         await update_user(user["user_id"], chat_id, balance=new_balance, clean_prot_expires=prot_expires)
     else:
         await update_user(user["user_id"], chat_id, balance=new_balance)
 
-    return {"status": "ok", "result": result, "new_balance": new_balance}
+    # Сохраняем в историю
+    try:
+        await add_roulette_history(
+            user["user_id"], chat_id, result["text"],
+            result["type"], result.get("val", 0)
+        )
+    except Exception as e:
+        print(f"Ошибка сохранения истории рулетки: {e}")
 
-app.mount("/", StaticFiles(directory="webapp", html=True), name="webapp")
+    return {
+        "status": "ok",
+        "prize_index": prize_index,
+        "result": result,
+        "new_balance": new_balance
+    }
+
+
+@app.get("/api/roulette/history")
+async def get_roulette_history_api(init_data: str):
+    user_info = verify_telegram_data(init_data)
+    if not user_info: raise HTTPException(status_code=403)
+
+    chat_id = FLUD_CHAT_ID
+    history = await get_roulette_history(chat_id, limit=10)
+
+    return {
+        "items": [
+            {
+                "name": h.get("character_name") or "Игрок",
+                "text": h["prize_text"],
+                "type": h["prize_type"],
+                "time": datetime.fromtimestamp(h["created_at"]).strftime("%H:%M"),
+            }
+            for h in history
+        ]
+    }

@@ -1,6 +1,7 @@
 const tg = window.Telegram?.WebApp;
 let userData = null;
 let allRegionsData = [];
+let allCharsData = null;
 let selectedCharForReg = "";
 let currentUploadType = "";
 let currentFilter = 'all';
@@ -50,7 +51,8 @@ async function loadProfile() {
     try {
         const res = await fetch(`/api/profile?init_data=${encodeURIComponent(tg.initData)}`);
         const data = await res.json();
-
+allCharsData = data;
+allRegionsData = data.regions;
         const regBlock = document.getElementById('reg-block');
         const pendingBlock = document.getElementById('pending-block');
         const welcomeBlock = document.getElementById('welcome-block');
@@ -150,9 +152,11 @@ async function doCheckIn() {
 }
 
 // === РУЛЕТКА ===
+let wheelRotation = 0;  // текущий угол поворота
+
 async function spinRoulette() {
     if (!tg) {
-        showAlert("Откройте приложение через Telegram, чтобы крутить рулетку.", "⚠️", "Внимание");
+        showAlert("Откройте приложение через Telegram.", "⚠️", "Внимание");
         return;
     }
     const btn = document.getElementById('btn-spin');
@@ -161,36 +165,110 @@ async function spinRoulette() {
 
     btn.disabled = true;
     btn.innerText = "Крутим...";
-    resultText.innerText = "";
+    resultText.innerText = "🎲 Крутим...";
+    resultText.style.color = "#94a3b8";
 
-    // Запускаем анимацию (добавляем класс, который крутит колесо)
-    wheel.classList.add('spinning');
-    // Ждем 3 секунды (пока идет анимация), затем делаем запрос к серверу
-    setTimeout(async () => {
-        try {
-            const res = await fetch('/api/roulette/spin', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({initData: tg.initData, item: 'spin'})
-            });
-            const data = await res.json();
+    try {
+        const res = await fetch('/api/roulette/spin', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg.initData, item: 'spin'})
+        });
+        const data = await res.json();
 
-            if(data.status === 'ok') {
-                resultText.innerText = data.result.text;
-                if(tg) tg.HapticFeedback.notificationOccurred('success');
-                userData.balance = data.new_balance;
-                document.getElementById('profile-balance').innerText = data.new_balance.toLocaleString();
-            } else {
-                showAlert(data.message, "❌", "Ошибка");
-            }
-        } catch(e) {
-            showAlert("Ошибка сети", "❌", "Ошибка");
-        } finally {
-            // Возвращаем колесо в исходное положение
-            wheel.classList.remove('spinning');
-            btn.disabled = false;
-            btn.innerText = "Крутить (2000 💰)";
+        if (data.status !== 'ok') {
+            resultText.innerText = data.message || "Ошибка";
+            resultText.style.color = "#ef4444";
+            showAlert(data.message, "❌", "Ошибка");
+            return;
         }
-    }, 3000); // Задержка совпадает с временем анимации
+
+        // Расчёт угла для нужного сектора
+        // 8 секторов по 45°, центр сектора i = i*45 + 22.5°
+        // Указатель сверху (0°/360°)
+        const prizeIndex = data.prize_index;
+        const sectorCenter = (prizeIndex * 45) + 22.5;
+
+        // Нужно повернуть колесо так, чтобы этот сектор оказался наверху.
+        // Т.к. колесо поворачивается по часовой, а сектор на верх — поворот на -(sectorCenter).
+        // Добавляем 5 полных оборотов для красоты + небольшой случайный сдвиг.
+        const spins = 5;
+        const randomOffset = (Math.random() - 0.5) * 30;  // ±15°
+        const targetAngle = (360 * spins) + (360 - sectorCenter + randomOffset);
+
+        // Плавная анимация
+        wheel.style.transition = "transform 4.5s cubic-bezier(0.15, 0.9, 0.2, 1)";
+        wheel.style.transform = `rotate(${targetAngle}deg)`;
+
+        if (tg && tg.HapticFeedback) {
+            try { tg.HapticFeedback.impactOccurred('medium'); } catch(e) {}
+        }
+
+        // Ждём окончания анимации
+        await new Promise(resolve => setTimeout(resolve, 4700));
+
+        resultText.innerText = data.result.text;
+        resultText.style.color = "#fbbf24";
+        if (tg && tg.HapticFeedback) {
+            try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {}
+        }
+
+        userData.balance = data.new_balance;
+        const balEl = document.getElementById('profile-balance');
+        if (balEl) balEl.innerText = data.new_balance.toLocaleString();
+
+        // Сбрасываем угол на 0 для следующего раза, но без анимации
+        wheel.style.transition = "none";
+        wheel.style.transform = `rotate(0deg)`;
+        void wheel.offsetWidth;  // force reflow
+        wheel.style.transition = "transform 4.5s cubic-bezier(0.15, 0.9, 0.2, 1)";
+
+        // Обновляем историю
+        loadRouletteHistory();
+
+    } catch (e) {
+        console.error("Ошибка рулетки:", e);
+        resultText.innerText = "Ошибка сети";
+        resultText.style.color = "#ef4444";
+        showAlert("Ошибка сети", "❌", "Ошибка");
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "Крутить (2000 💰)";
+    }
+}
+
+async function loadRouletteHistory() {
+    if (!isTelegram) return;
+    const container = document.getElementById('roulette-history-list');
+    if (!container) return;
+
+    try {
+        const res = await fetch(`/api/roulette/history?init_data=${encodeURIComponent(tg.initData)}`);
+        const data = await res.json();
+        const items = data.items || [];
+
+        if (items.length === 0) {
+            container.innerHTML = `<p style="font-size: 13px; color: var(--text-muted);">Пока никто не крутил.</p>`;
+            return;
+        }
+
+        container.innerHTML = items.map(h => {
+            let cls = "history-item";
+            if (h.type === "empty") cls += " hist-empty";
+            if (h.type === "coins" && h.text.includes("5000")) cls += " hist-jackpot";
+
+            return `
+                <div class="${cls}">
+                    <div>
+                        <span class="hist-name">${h.name}</span>
+                        <span class="hist-time">${h.time}</span>
+                    </div>
+                    <span class="hist-prize">${h.text}</span>
+                </div>`;
+        }).join('');
+    } catch (e) {
+        console.error("Ошибка истории:", e);
+        container.innerHTML = `<p style="font-size: 13px; color: var(--text-muted);">Не удалось загрузить.</p>`;
+    }
 }
 // === ФИЛЬТРЫ ПЕРСОНАЖЕЙ ===
 function filterChars(type, event) {
@@ -255,15 +333,40 @@ async function processBuy(itemId) {
 }
 
 // === ПЕРСОНАЖИ ===
-async function loadCharacters() {
+async function loadCharacters(retry = 0) {
     if (!isTelegram) return;
+    const container = document.getElementById('chars-container');
+    if (container && allRegionsData.length === 0) {
+        container.innerHTML = "<p class='loading-text'>Загрузка героев...</p>";
+    }
+
     try {
         const res = await fetch(`/api/characters?init_data=${encodeURIComponent(tg.initData)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         allRegionsData = data.regions;
-        renderCharacters(data.regions, data.admins, data.users, 'chars-container', false);
+        renderCharacters(data.regions, data.admins || [], data.users || [], 'chars-container', false);
         renderCharacters(data.regions, [], [], 'reg-chars-container', true);
-    } catch (e) { console.error("Ошибка персонажей", e); }
+    } catch (e) {
+        console.error("Ошибка загрузки персонажей", e);
+        if (retry < 2) {
+            setTimeout(() => loadCharacters(retry + 1), 1000);
+        } else if (container) {
+            container.innerHTML = "<p class='loading-text'>❌ Не удалось загрузить. Потяните вниз для повтора.</p>";
+        }
+    }
+}
+
+function filterChars(type, event) {
+    currentFilter = type;
+    document.querySelectorAll('.filters .filter-btn').forEach(b => b.classList.remove('active-filter'));
+    if (event && event.target) event.target.classList.add('active-filter');
+
+    if (allCharsData) {
+        renderCharacters(allCharsData.regions, allCharsData.admins || [], allCharsData.users || [], 'chars-container', false);
+    } else {
+        loadCharacters();
+    }
 }
 
 function renderCharacters(regions, admins, users, containerId, isForReg) {
@@ -271,69 +374,135 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
     if (!container) return;
     let html = "";
 
-    if (!isForReg && admins && admins.length > 0) {
-        const rankOrder = { owner: 1, coowner: 2, headadmin: 3, admin: 4, moderator: 5, jrmod: 6, trainee: 7 };
+    // === АДМИНЫ (только для основной вкладки и filter=all) ===
+    if (!isForReg && admins && admins.length > 0 && currentFilter === 'all') {
+        const rankOrder = {
+            owner: 1, coowner: 2, headadmin: 3,
+            admin: 4, moderator: 5, jrmod: 6, trainee: 7
+        };
         admins.sort((a, b) => (rankOrder[a.rank] || 99) - (rankOrder[b.rank] || 99));
-        html += `<div class="chars-region-title" style="color:#fbbf24; border-color: #fbbf24;">★ Администрация</div><div class="admin-list">`;
+
+        html += `<div class="chars-region-title" style="color:#fbbf24; border-color: #fbbf24;">★ Администрация (${admins.length})</div>`;
+        html += `<div class="admin-list">`;
+
         admins.forEach(a => {
-            let cardClass = "admin-card-glow"; let icon = "🛡"; let position = "Администратор"; let title = "";
-            if (a.rank === "owner") { cardClass = "owner-card-glow"; icon = "👑"; position = "Владелец"; title = "Основатель проекта"; }
-            else if (a.rank === "coowner") { cardClass = "coowner-card-glow"; icon = "⭐️"; position = "Совладелец"; title = "Первый советник"; }
-            else if (a.rank === "headadmin") { cardClass = "headadmin-card-glow"; icon = "⚜️"; position = "Главный администратор"; title = "Верховный страж"; }
-            else if (a.rank === "trainee") { cardClass = "admin-card-glow"; icon = "🎓"; position = "Стажер"; }
-            let statusHtml = a.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
-            let titleHtml = title ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px; font-size: 12px;">${title}</div>` : "";
+            const statusHtml = a.is_online
+                ? `<span style="color: #22c55e;">🟢 В сети</span>`
+                : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
+
+            const titleHtml = a.rank_title
+                ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.rank_title}</div>`
+                : "";
+
+            const customTitleHtml = a.title
+                ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.title}</div>`
+                : "";
+
+            const sinceHtml = a.admin_since && a.admin_since !== "Неизвестно"
+                ? `<div><b>В должности с:</b> ${a.admin_since}</div>`
+                : "";
+
             html += `
-                <div class="admin-row-card ${cardClass}">
-                    <img src="${a.image}" class="admin-row-img" loading="lazy">
+                <div class="admin-row-card ${a.rank_css}">
+                    <img src="${a.image}" class="admin-row-img" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%238294a5\'><path d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/></svg>'">
                     <div class="admin-row-info">
-                        <div class="admin-row-name">${icon} ${a.name}</div>${titleHtml}
-                        <div class="admin-row-details"><div><b>Должность:</b> ${position}</div><div>${statusHtml}</div></div>
+                        <div class="admin-row-name">${a.rank_icon} ${a.name}</div>
+                        ${titleHtml}
+                        ${customTitleHtml}
+                        <div class="admin-row-details">
+                            <div><b>Должность:</b> ${a.rank_name}</div>
+                            <div><b>Регион:</b> ${a.region}</div>
+                            ${sinceHtml}
+                            <div>${statusHtml}</div>
+                        </div>
                     </div>
                 </div>`;
         });
+
         html += `</div>`;
     }
 
-    if (!isForReg && users && users.length > 0) {
-        let filteredUsers = users.filter(u => currentFilter !== 'free');
-        if (filteredUsers.length > 0 && currentFilter !== 'free') {
-            html += `<div class="chars-region-title" style="color:#94a3b8; border-color: #94a3b8;">★ Игроки</div><div class="admin-list">`;
-            filteredUsers.forEach(u => {
-                let titleHtml = u.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${u.title}</div>` : "";
-                let sinceHtml = a.admin_since ? `<div><b>В должности с:</b> ${a.admin_since}</div>` : "";
-                let statusHtml = u.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
-                html += `
-                    <div class="admin-row-card user-card-glow">
-                        <img src="${u.image}" class="admin-row-img" loading="lazy">
-                        <div class="admin-row-info"><div class="admin-row-name">👤 ${u.name}</div>${titleHtml}<div class="admin-row-details"><div>${statusHtml}</div></div></div>
-                    </div>`;
-            });
-            html += `</div>`;
-        }
+    // === ИГРОКИ (только для основной вкладки и filter=all) ===
+    if (!isForReg && users && users.length > 0 && currentFilter === 'all') {
+        html += `<div class="chars-region-title" style="color:#94a3b8; border-color: #94a3b8;">★ Игроки (${users.length})</div>`;
+        html += `<div class="admin-list">`;
+
+        users.forEach(u => {
+            const statusHtml = u.is_online
+                ? `<span style="color: #22c55e;">🟢 В сети</span>`
+                : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
+
+            const customTitleHtml = u.title
+                ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${u.title}</div>`
+                : "";
+
+            const partnerHtml = u.partner
+                ? `<div><b>${u.is_married ? '💍' : '❤️'}:</b> ${u.partner}</div>`
+                : "";
+
+            html += `
+                <div class="admin-row-card user-card-glow">
+                    <img src="${u.image}" class="admin-row-img" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%238294a5\'><path d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/></svg>'">
+                    <div class="admin-row-info">
+                        <div class="admin-row-name">👤 ${u.name}</div>
+                        ${customTitleHtml}
+                        <div class="admin-row-details">
+                            <div><b>Регион:</b> ${u.region}</div>
+                            <div><b>Репутация:</b> ${u.reputation} очков</div>
+                            ${partnerHtml}
+                            <div>${statusHtml}</div>
+                        </div>
+                    </div>
+                </div>`;
+        });
+
+        html += `</div>`;
     }
 
-    if (isForReg || currentFilter !== 'all') {
-        let hasChars = false; let charsHtml = "";
+    // === ПЕРСОНАЖИ (всегда для основной вкладки, и всегда для регистрации) ===
+    if (isForReg || currentFilter === 'all' || currentFilter === 'free' || currentFilter === 'taken') {
+        let hasChars = false;
+        let charsHtml = "";
+
         regions.forEach(reg => {
             let chars = reg.chars;
-            if (currentFilter === 'free') chars = chars.filter(c => !c.taken);
-            if (currentFilter === 'taken') chars = chars.filter(c => c.taken);
+            if (isForReg) {
+                // При регистрации — только свободные
+                chars = chars.filter(c => !c.taken);
+            } else if (currentFilter === 'free') {
+                chars = chars.filter(c => !c.taken);
+            } else if (currentFilter === 'taken') {
+                chars = chars.filter(c => c.taken);
+            }
+
             if (chars.length > 0) {
                 hasChars = true;
-                charsHtml += `<div class="chars-region-title">${reg.region}</div><div class="chars-grid">${chars.map(c => `
+                charsHtml += `<div class="chars-region-title">${reg.region}</div><div class="chars-grid">`;
+                charsHtml += chars.map(c => `
                     <div class="char-card ${c.taken ? 'taken' : ''}" ${!c.taken && isForReg ? `onclick="selectChar('${c.name}')"` : ''}>
-                        <img src="${c.image}" class="char-img" loading="lazy"><div class="char-name">${c.name}</div>
-                    </div>`).join('')}</div>`;
+                        <img src="${c.image}" class="char-img" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%238294a5\'><path d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/></svg>'">
+                        <div class="char-name">${c.name}</div>
+                    </div>
+                `).join('');
+                charsHtml += `</div>`;
             }
         });
+
         if (hasChars) html += charsHtml;
     }
 
-    if (html === "") html = "<p class='loading-text'>Никого не найдено.</p>";
+    if (html === "") {
+        if (currentFilter === 'free') {
+            html = "<p class='loading-text'>Свободных персонажей нет 😔</p>";
+        } else if (currentFilter === 'taken') {
+            html = "<p class='loading-text'>Занятых персонажей нет.</p>";
+        } else {
+            html = "<p class='loading-text'>Никого не найдено.</p>";
+        }
+    }
+
     container.innerHTML = html;
 }
-
 function selectChar(charName) {
     if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {} }
     selectedCharForReg = charName;
@@ -416,6 +585,7 @@ document.querySelectorAll('.nav-item').forEach(item => {
 
         if (targetId === 'screen-shop') loadShop();
         if (targetId === 'screen-chars' && allRegionsData.length === 0) loadCharacters();
+        if (targetId === 'screen-roulette') loadRouletteHistory();
     });
 });
 
@@ -472,4 +642,8 @@ if (document.getElementById('btn-join-group')) document.getElementById('btn-join
 if (document.getElementById('btn-join-group-profile')) document.getElementById('btn-join-group-profile').onclick = joinGroup;
 if (document.getElementById('btn-join-group-accepted')) document.getElementById('btn-join-group-accepted').onclick = joinGroup;
 
-if (isTelegram) { loadProfile(); checkFriday(); }
+if (isTelegram) {
+    loadProfile();
+    checkFriday();
+    loadRouletteHistory();
+}

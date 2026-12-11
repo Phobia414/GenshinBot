@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from aiogram import types, F
 from aiogram.filters import Command
 from aiogram.utils.keyboard import InlineKeyboardBuilder  # <--- ДОБАВЛЕНО ДЛЯ КНОПОК
@@ -157,10 +157,6 @@ async def cmd_checkin(message: types.Message):
     chat_id = message.chat.id
     now = datetime.now(timezone.utc)
 
-    # Проверка, что сегодня пятница (weekday == 4)
-    if now.weekday() != 4:
-        return await message.answer("📅 Отметиться можно только в пятницу!")
-
     user = await get_user(message.from_user.id, chat_id)
     if not user or not user["character_name"]:
         return await message.answer("❌ Сначала выберите персонажа.")
@@ -175,3 +171,28 @@ async def cmd_checkin(message: types.Message):
     await message.answer(
         f"✅ <b>{esc(user['character_name'])}</b> успешно отметился! Ты защищен от чистки на этой неделе.",
         parse_mode="HTML")
+@dp.callback_query(F.data == "do_checkin")
+async def cb_do_checkin(query: types.CallbackQuery):
+    chat_id = query.message.chat.id if query.message else query.from_user.id
+    now = datetime.now(timezone.utc)
+
+    user = await get_user(query.from_user.id, chat_id)
+    if not user or not user["character_name"]:
+        return await query.answer("❌ Сначала выберите персонажа.", show_alert=True)
+
+    start_of_week = now - timedelta(days=now.weekday())
+    start_ts = int(start_of_week.replace(hour=0, minute=0, second=0).timestamp())
+
+    if user.get("last_checkin", 0) >= start_ts:
+        return await query.answer("✅ Ты уже отметился на этой неделе.", show_alert=True)
+
+    await update_user(query.from_user.id, chat_id, last_checkin=int(now.timestamp()))
+    await query.answer("✅ Отмечено! Ты защищён от чистки.", show_alert=True)
+
+    try:
+        await query.message.edit_text(
+            f"✅ <b>{esc(user['character_name'])}</b> отметился на этой неделе!",
+            parse_mode="HTML"
+        )
+    except Exception:
+        pass

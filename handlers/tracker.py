@@ -185,7 +185,33 @@ async def track_text(message: types.Message, user: dict, chat_id: int):
             await message.answer(f"💰 Твой баланс: <b>{user['balance']}</b> монет.",
                                  reply_markup=back_kb(message.from_user.id))
             return
+    if text_lower == "ферма":
+        import time
+        from handlers.farm import FARM_COOLDOWN, _roll_reward
+        now = int(time.time())
+        last = user.get("farm_last_click") or 0
+        cd_left = last + FARM_COOLDOWN - now
 
+        if cd_left > 0:
+            minutes = max(1, cd_left // 60)
+            await message.answer(
+                f"⏳ Ферма отдыхает... Возвращайся через <b>{minutes} мин.</b>",
+                parse_mode="HTML",
+                reply_markup=back_kb(message.from_user.id)
+            )
+        else:
+            reward = _roll_reward()
+            await update_user(
+                message.from_user.id, chat_id,
+                balance=(user["balance"] or 0) + reward,
+                farm_last_click=now,
+            )
+            await message.answer(
+                f"🌾 <b>Урожай собран!</b>\nТы получил <b>{reward}</b> монет!",
+                parse_mode="HTML",
+                reply_markup=back_kb(message.from_user.id)
+            )
+        return
     # ===== СТАРЫЕ ТЕКСТОВЫЕ КОМАНДЫ (кто я / кто ты) =====
     if text_lower == "кто я":
         await show_user_card(message, user, message.from_user, chat_id)

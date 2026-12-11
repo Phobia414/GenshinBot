@@ -36,7 +36,7 @@
                 <div class="card-label">С ВОЗВРАЩЕНИЕМ</div>
                 <h2>Рады видеть вас снова!</h2>
                 <p>Ваш персонаж успешно зарегистрирован. Вы можете перейти в чат или посмотреть свой профиль.</p>
-                <button class="primary-btn" onclick="document.querySelector('[data-target=\'screen-profile\']').click()" style="background: linear-gradient(135deg, rgb(36 251 97 / 0.94), rgb(6 217 168 / 0.94)); color: #000; box-shadow: 0 5px 15px rgb(36 251 72 / 0.2);">
+                <button class="primary-btn btn-accent" onclick="document.querySelector('[data-target=\'screen-profile\']').click()">
                     <span class="btn-text">Открыть профиль</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </button>
@@ -154,24 +154,32 @@
         </main>
 
         <!-- РУЛЕТКА -->
-                <main id="screen-roulette" class="screen">
-            <h1 class="page-title">Рулетка</h1>
-            <p class="page-subtitle">Испытай удачу! Стоимость прокрута: 2000 монет.</p>
+<main id="screen-roulette" class="screen">
+    <h1 class="page-title">Рулетка</h1>
+    <p class="page-subtitle">Испытай удачу! Стоимость прокрута: 2000 монет.</p>
 
-            <div class="glass-card" style="text-align: center;">
-                <!-- Новое красивое колесо -->
-                <div class="wheel-container">
-                    <div class="wheel" id="roulette-wheel">
-                        <div class="wheel-inner">🎰</div>
-                    </div>
-                </div>
-                <div class="roulette-result" id="roulette-result" style="font-size: 20px; font-weight: bold; margin-bottom: 20px; color: #fbbf24;">Нажмите "Крутить"</div>
-
-                <button class="primary-btn" id="btn-spin" onclick="spinRoulette()" style="background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; justify-content: center;">
-                    <span class="btn-text">Крутить (2000 💰)</span>
-                </button>
+    <div class="glass-card" style="text-align: center;">
+        <div class="wheel-container">
+            <div class="wheel-pointer"></div>
+            <div class="wheel" id="roulette-wheel">
+                <div class="wheel-inner">🎰</div>
             </div>
-        </main>
+        </div>
+        <div class="roulette-result" id="roulette-result">Нажмите "Крутить"</div>
+
+        <button class="primary-btn" id="btn-spin" onclick="spinRoulette()" style="background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; justify-content: center;">
+            <span class="btn-text">Крутить (2000 💰)</span>
+        </button>
+    </div>
+
+    <div class="glass-card">
+        <div class="card-label">ИСТОРИЯ</div>
+        <h2 style="font-size: 18px; margin-bottom: 12px;">📜 Недавние крутки</h2>
+        <div id="roulette-history-list" class="roulette-history-list">
+            <p style="font-size: 13px; color: var(--text-muted);">Загрузка...</p>
+        </div>
+    </div>
+</main>
 
         <!-- НАВИГАЦИЯ -->
         <nav class="bottom-nav">

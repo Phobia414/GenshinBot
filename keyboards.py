@@ -12,7 +12,7 @@ from constants import (
     XP_PER_LEVEL, MAX_LEVEL, WEDDING_LEVEL,
 )
 from config import (
-    PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR, OWNER_ID,
+    PRICE_ROLE_CHANGE, PRICE_REST, PRICE_CLEAN, PRICE_ELIXIR, PRICE_PHOTO_CHANGE, OWNER_ID,
 )
 
 def main_menu_kb(uid):
@@ -20,7 +20,6 @@ def main_menu_kb(uid):
     b.button(text="⊱ 👤 Профиль ⊰", callback_data=MenuCB(action="profile", owner_id=uid))
     b.button(text="⊱ 💕 Отношения ⊰", callback_data=MenuCB(action="relations", owner_id=uid))
     b.button(text="⊱ 🏆 Топы ⊰", callback_data=MenuCB(action="tops", owner_id=uid))
-    b.button(text="⊱ 🌾 Ферма ⊰", callback_data=MenuCB(action="farm", owner_id=uid))
     b.button(text="⊱ 📖 Списки ⊰", callback_data=MenuCB(action="lists", owner_id=uid))
     b.button(text="⊱ 🛒 Лавка Тейвата ⊰", callback_data=MenuCB(action="shop", owner_id=uid))
     b.button(text="⊱ 🚨 Написать жалобу ⊰", callback_data=MenuCB(action="report_start", owner_id=uid))
@@ -74,6 +73,8 @@ def shop_kb(uid, discount=0):
     b.button(text=f"⊱ 😴 Рест · {p(PRICE_REST)} ⊰", callback_data=ShopCB(item="rest", owner_id=uid))
     b.button(text=f"⊱ 🧹 Освобождение от чистки · {p(PRICE_CLEAN)} ⊰", callback_data=ShopCB(item="clean", owner_id=uid))
     b.button(text=f"⊱ 🧪 Эликсир Любви · {p(PRICE_ELIXIR)} ⊰", callback_data=ShopCB(item="elixir", owner_id=uid))
+    b.button(text=f"⊱ 🖼 Сменить фото персонажа · {p(PRICE_PHOTO_CHANGE)} ⊰",
+             callback_data=ShopCB(item="photo", owner_id=uid))
 
     b.button(text="⊱ ➕ Создать общее действие · 4000 ⊰", callback_data=ShopCB(item="create_public", owner_id=uid))
     b.button(text="⊱ 🔒 Создать личное действие · 8000 ⊰", callback_data=ShopCB(item="create_private", owner_id=uid))
