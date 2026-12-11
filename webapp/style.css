@@ -149,8 +149,8 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
 
 .admin-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
 .admin-row-card { display: flex; align-items: center; padding: 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; gap: 15px; position: relative; overflow: hidden; transition: 0.2s; }
-.admin-row-img { width: 65px; height: 65px; border-radius: 12px; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-.admin-row-info { display: flex; flex-direction: column; text-align: left; flex-grow: 1; }
+.admin-row-img { width: 65px; height: 65px; border-radius: 12px; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 10px rgba(0,0,0,0.3); z-index: 2; }
+.admin-row-info { display: flex; flex-direction: column; text-align: left; flex-grow: 1; z-index: 2; }
 .admin-row-name { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
 .admin-row-details { font-size: 11px; color: var(--text-muted); line-height: 1.5; display: flex; flex-direction: column; margin-top: 4px; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 8px; }
 .admin-row-details b { color: #e2e8f0; font-weight: 600; }
@@ -218,17 +218,20 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
 /* КАСТОМИЗАЦИЯ И ПРЕМИУМ */
 .tg-premium-star { display: inline-block; width: 16px; height: 16px; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23eab308"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>'); background-size: cover; vertical-align: middle; margin-left: 4px; filter: drop-shadow(0 0 5px rgba(234, 179, 8, 0.8)); }
 
-.frame-gold { border: 2px solid #fbbf24 !important; box-shadow: 0 0 10px rgba(251, 191, 36, 0.4) !important; }
-.frame-fire { border: 2px solid #ef4444 !important; box-shadow: 0 0 15px rgba(239, 68, 68, 0.6) !important; }
-.frame-ice { border: 2px solid #3b82f6 !important; box-shadow: 0 0 15px rgba(59, 130, 246, 0.6) !important; }
-.frame-void { border: 2px solid #a855f7 !important; box-shadow: 0 0 15px rgba(168, 85, 247, 0.6) !important; }
+/* СТАТУСЫ */
+.status-bold { font-weight: 900; }
+.status-italic { font-style: italic; }
+.status-strike { text-decoration: line-through; }
 
+/* ЦВЕТА */
 .color-red { color: #ef4444 !important; }
 .color-gold { color: #fbbf24 !important; }
 .color-blue { color: #3b82f6 !important; }
 .color-green { color: #22c55e !important; }
+.color-purple { color: #a855f7 !important; }
+.color-pink { color: #ec4899 !important; }
 
-/* Эмодзи без кружка */
+/* ЭМОДЗИ БЕЗ КРУЖКА */
 .card-emoji-badge {
     position: absolute;
     top: 10px;
@@ -238,56 +241,248 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
 }
 
-/* Статусы */
-.status-bold { font-weight: 900; }
-.status-italic { font-style: italic; }
-.status-strike { text-decoration: line-through; }
-
-/* Новые цвета ников */
-.color-purple { color: #a855f7 !important; }
-
-/* Анимации рамок */
-@keyframes fireGlow {
-    0% { box-shadow: 0 0 10px #ef4444, inset 0 0 5px #ef4444; border-color: #ef4444; }
-    50% { box-shadow: 0 0 20px #f97316, inset 0 0 10px #f97316; border-color: #f97316; }
-    100% { box-shadow: 0 0 10px #ef4444, inset 0 0 5px #ef4444; border-color: #ef4444; }
-}
-.frame-fire { border: 2px solid #ef4444 !important; animation: fireGlow 1.5s infinite alternate; }
+/* ============================================================
+   1. ДОПИСЫВАЕМ ОБОРВАННЫЕ АНИМАЦИИ РАМОК
+   ============================================================ */
 
 @keyframes iceGlow {
-    0% { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
-    50% { box-shadow: 0 0 20px #06b6d4, inset 0 0 10px #06b6d4; border-color: #06b6d4; }
+    0%   { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
+    50%  { box-shadow: 0 0 22px #7dd3fc, inset 0 0 12px #7dd3fc; border-color: #7dd3fc; }
     100% { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
 }
-.frame-ice { border: 2px solid #3b82f6 !important; animation: iceGlow 2s infinite alternate; }
-
-@keyframes voidGlow {
-    0% { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
-    50% { box-shadow: 0 0 20px #d946ef, inset 0 0 10px #d946ef; border-color: #d946ef; }
-    100% { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
-}
-.frame-void { border: 2px solid #a855f7 !important; animation: voidGlow 2.5s infinite alternate; }
-
 @keyframes goldGlow {
-    0% { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
-    50% { box-shadow: 0 0 20px #fde047, inset 0 0 10px #fde047; border-color: #fde047; }
+    0%   { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
+    50%  { box-shadow: 0 0 24px #fde68a, inset 0 0 12px #fde68a; border-color: #fde68a; }
     100% { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
 }
-.frame-gold { border: 2px solid #fbbf24 !important; animation: goldGlow 2s infinite alternate; }
-
+@keyframes purpleGlow {
+    0%   { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
+    50%  { box-shadow: 0 0 24px #d8b4fe, inset 0 0 12px #d8b4fe; border-color: #d8b4fe; }
+    100% { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
+}
 @keyframes rainbowGlow {
-    0% { box-shadow: 0 0 15px #ef4444; border-color: #ef4444; }
-    33% { box-shadow: 0 0 15px #22c55e; border-color: #22c55e; }
-    66% { box-shadow: 0 0 15px #3b82f6; border-color: #3b82f6; }
-    100% { box-shadow: 0 0 15px #ef4444; border-color: #ef4444; }
+    0%   { border-color:#ef4444; box-shadow: 0 0 15px #ef4444; }
+    20%  { border-color:#eab308; box-shadow: 0 0 15px #eab308; }
+    40%  { border-color:#22c55e; box-shadow: 0 0 15px #22c55e; }
+    60%  { border-color:#3b82f6; box-shadow: 0 0 15px #3b82f6; }
+    80%  { border-color:#a855f7; box-shadow: 0 0 15px #a855f7; }
+    100% { border-color:#ef4444; box-shadow: 0 0 15px #ef4444; }
 }
-.frame-rainbow { border: 2px solid #ef4444 !important; animation: rainbowGlow 3s infinite linear; }
 
-@keyframes neonGlow {
-    0% { box-shadow: 0 0 5px #22c55e, inset 0 0 2px #22c55e; border-color: #22c55e; }
-    50% { box-shadow: 0 0 25px #4ade80, inset 0 0 15px #4ade80; border-color: #4ade80; }
-    100% { box-shadow: 0 0 5px #22c55e, inset 0 0 2px #22c55e; border-color: #22c55e; }
+.frame-fire    { border: 2px solid #ef4444 !important; animation: fireGlow 1.5s infinite alternate; }
+.frame-ice     { border: 2px solid #3b82f6 !important; animation: iceGlow 2s infinite alternate; }
+.frame-gold    { border: 2px solid #fbbf24 !important; animation: goldGlow 1.8s infinite alternate; }
+.frame-purple  { border: 2px solid #a855f7 !important; animation: purpleGlow 1.8s infinite alternate; }
+.frame-rainbow { border: 2px solid #ef4444 !important; animation: rainbowGlow 3s linear infinite; }
+
+
+/* ============================================================
+   2. НЕОНОВАЯ ВОЛНА — проскакивает по карточке
+   ============================================================ */
+
+.neon-wave {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;            /* свой контекст наложения */
 }
-.frame-neon { border: 2px solid #22c55e !important; animation: neonGlow 1s infinite alternate; }
-/* Снег на фоне */
-#snow-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+.neon-wave::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(115deg,
+        transparent 35%,
+        rgba(255,255,255,0.06) 42%,
+        var(--accent, #2dd4bf) 50%,
+        rgba(255,255,255,0.06) 58%,
+        transparent 65%);
+    background-size: 250% 100%;
+    background-repeat: no-repeat;
+    mix-blend-mode: screen;
+    opacity: .45;
+    animation: neonSweep 4s cubic-bezier(.4, 0, .2, 1) infinite;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* контент карточки поверх волны */
+.neon-wave > * { position: relative; z-index: 1; }
+
+@keyframes neonSweep {
+    0%   { background-position: 220% 0; }
+    55%  { background-position: -120% 0; }
+    100% { background-position: -120% 0; }
+}
+
+/* вариации */
+.neon-wave--slow::before { animation-duration: 7s; }
+.neon-wave--fast::before { animation-duration: 2.4s; }
+.neon-wave--gold::before {
+    background: linear-gradient(115deg,
+        transparent 35%,
+        rgba(255,255,255,0.08) 42%,
+        #fbbf24 50%,
+        rgba(255,255,255,0.08) 58%,
+        transparent 65%);
+    background-size: 250% 100%;
+    opacity: .55;
+}
+
+/* для светлой темы блик делаем мягче */
+body.theme-light .neon-wave::before { mix-blend-mode: multiply; opacity: .25; }
+
+
+/* ============================================================
+   3. ПУЛЬСИРУЮЩЕЕ СВЕЧЕНИЕ КАРТОЧКИ
+   ============================================================ */
+
+.neon-pulse {
+    animation: neonPulse 2.4s ease-in-out infinite;
+}
+@keyframes neonPulse {
+    0%, 100% { box-shadow: 0 10px 30px rgba(0,0,0,.4),
+                           0 0 0 0 var(--accent-glow, rgba(45,212,191,.4)); }
+    50%      { box-shadow: 0 10px 30px rgba(0,0,0,.4),
+                           0 0 28px 2px var(--accent-glow, rgba(45,212,191,.4)); }
+}
+
+
+/* ============================================================
+   4. AURORA-ФОН ВНУТРИ КАРТОЧКИ (медленное переливание)
+   ============================================================ */
+
+.card-aurora {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+.card-aurora::before {
+    content: '';
+    position: absolute;
+    inset: -40%;
+    background:
+        radial-gradient(circle at 30% 30%, var(--accent, #2dd4bf) 0%, transparent 45%),
+        radial-gradient(circle at 70% 70%, #a855f7 0%, transparent 45%),
+        radial-gradient(circle at 70% 30%, #3b82f6 0%, transparent 45%);
+    filter: blur(45px);
+    opacity: .18;
+    animation: auroraShift 12s ease-in-out infinite;
+    z-index: -1;
+    pointer-events: none;
+}
+.card-aurora > * { position: relative; z-index: 1; }
+
+@keyframes auroraShift {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg)   scale(1);   }
+    33%      { transform: translate3d(6%, -4%, 0) rotate(60deg) scale(1.15); }
+    66%      { transform: translate3d(-5%, 5%, 0) rotate(-40deg) scale(1.1); }
+}
+
+
+/* ============================================================
+   5. ПРЕМИУМ-АУРА — вращающееся кольцо вокруг карточки
+      (тот самый «прайм» из Brawl Stars)
+   ============================================================ */
+
+.premium-aura {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 20px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: 0 0 30px var(--accent-glow, rgba(45,212,191,.35));
+}
+
+/* внешнее вращающееся кольцо */
+.premium-aura::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 200%; aspect-ratio: 1;
+    translate: -50% -50%;
+    background: conic-gradient(from 0deg,
+        #2dd4bf 0deg,
+        #fbbf24 70deg,
+        #ef4444 140deg,
+        #a855f7 210deg,
+        #3b82f6 280deg,
+        #2dd4bf 360deg);
+    animation: auraRotate 6s linear infinite;
+    z-index: -2;
+    filter: blur(2px);
+}
+
+/* внутренняя «подложка» карточки */
+.premium-aura::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: inherit;
+    background: var(--bg-card, #0d2623);
+    backdrop-filter: blur(15px);
+    z-index: -1;
+}
+
+.premium-aura > * { position: relative; z-index: 1; }
+
+@keyframes auraRotate { to { rotate: 360deg; } }
+
+/* ускоренный вариант для особо редких карточек */
+.premium-aura--fast::before { animation-duration: 2.5s; }
+
+
+/* ============================================================
+   6. МЕРЦАЮЩИЕ ИСКРЫ (звёздочки как в Brawl Stars)
+   ============================================================ */
+
+.sparkle-field {
+    position: relative;
+    isolation: isolate;
+}
+.sparkle-field::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image:
+        radial-gradient(2px 2px at 15% 25%, #fff 50%, transparent 51%),
+        radial-gradient(2px 2px at 80% 15%, var(--accent, #2dd4bf) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 60% 80%, #fff 50%, transparent 51%),
+        radial-gradient(2px 2px at 30% 70%, #fbbf24 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 88% 60%, var(--accent, #2dd4bf) 50%, transparent 51%);
+    background-repeat: no-repeat;
+    opacity: 0;
+    animation: sparkleTwinkle 3.5s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 2;
+}
+@keyframes sparkleTwinkle {
+    0%, 100% { opacity: 0;   transform: scale(.9); }
+    50%      { opacity: .9;  transform: scale(1); }
+}
+
+/* готовые комбо-классы — просто вешай на карточку */
+.card-prime {
+    /* волна + пульс + искры */
+    animation: neonPulse 2.4s ease-in-out infinite;
+}
+.card-prime::before { /* сюда подтянется волна, если класс neon-wave тоже стоит */ }
+
+
+/* ============================================================
+   7. УВАЖАЕМ reduced-motion
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+    .neon-wave::before,
+    .neon-pulse,
+    .card-aurora::before,
+    .premium-aura::before,
+    .sparkle-field::after,
+    .frame-fire, .frame-ice, .frame-gold,
+    .frame-purple, .frame-rainbow {
+        animation: none !important;
+    }
+}

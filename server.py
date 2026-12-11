@@ -38,7 +38,6 @@ FLUD_CHAT_ID = -1003987325220
 PRICE_AVATAR = 5000
 PRICE_BANNER = 10000
 
-# Цены на премиум
 PRICE_PREM_1M = 30000
 PRICE_PREM_6M = 180000
 PRICE_PREM_1Y = 300000
@@ -151,8 +150,8 @@ async def get_profile(init_data: str):
         "premium_until": prem_until, "is_premium": prem_until > int(time.time()),
         "card_emoji": user.get("card_emoji", ""), "profile_frame": user.get("profile_frame", ""),
         "profile_color": user.get("profile_color", ""), "custom_status": user.get("custom_status", ""),
-        "username": user.get("username", ""), "card_bg": user.get("card_bg", ""),
         "status_style": user.get("status_style", "normal"),
+        "username": user.get("username", ""), "card_bg": user.get("card_bg", "")
     }
 
 
@@ -299,7 +298,8 @@ async def customize_profile(data: CustomizeData):
     if (user.get("premium_until") or 0) <= int(time.time()):
         return {"status": "error", "message": "У вас нет активной подписки Premium!"}
 
-    allowed_fields = ["card_emoji", "profile_frame", "profile_color", "custom_status", "status_style", "web_avatar", "web_banner", "card_bg"]
+    allowed_fields = ["card_emoji", "profile_frame", "profile_color", "custom_status", "status_style", "web_avatar",
+                      "web_banner", "card_bg"]
     if data.item_type not in allowed_fields:
         return {"status": "error", "message": "Недопустимое поле."}
 
@@ -337,11 +337,17 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
     if not user: return {"status": "error", "message": "Профиль не найден."}
 
     chat_id = user.get("chat_id", 0)
-    rep = user.get("reputation", 0)
-    _, _, discount = get_reputation_bonuses(rep)
-    price = PRICE_PHOTO_CHANGE
-    if discount: price = int(price * (100 - discount) / 100)
-    if user["balance"] < price: return {"status": "error", "message": "Недостаточно монет!"}
+    prem_until = user.get("premium_until") or 0
+
+    # Если есть Premium, то бесплатно. Иначе списываем монеты.
+    if prem_until <= int(time.time()):
+        rep = user.get("reputation", 0)
+        _, _, discount = get_reputation_bonuses(rep)
+        price = PRICE_PHOTO_CHANGE
+        if discount: price = int(price * (100 - discount) / 100)
+        if user["balance"] < price: return {"status": "error", "message": "Недостаточно монет!"}
+        await update_user(user_id, chat_id, balance=user["balance"] - price)
+        await transfer_to_owner(user_id, chat_id, price)
 
     if len(content) > 5 * 1024 * 1024:
         return {"status": "error", "message": "Файл слишком большой! Максимум 5 МБ."}
@@ -350,18 +356,18 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
         msg = await bot.send_photo(
             chat_id=user_id,
             photo=BufferedInputFile(content, filename="image.jpg"),
-            caption="✅ Фото персонажа сохранено!"
+            caption="✅ Изображение сохранено!"
         )
         file_id = msg.photo[-1].file_id
+        field = "web_avatar" if image_type == "web_avatar" else "web_banner"
 
-        # Обновляем фото в базе (char_photos), чтобы бот тоже видел
-        await save_char_photo(user["character_name"], file_id)
+        if image_type in ["web_avatar", "avatar"]:
+            await save_char_photo(user["character_name"], file_id)
+            import state as bot_state
+            bot_state._char_photos[user["character_name"]] = file_id
+            field = "web_avatar"
 
-        import state as bot_state
-        bot_state._char_photos[user["character_name"]] = file_id
-
-        await update_user(user_id, chat_id, balance=user["balance"] - price)
-        await transfer_to_owner(user_id, chat_id, price)
+        await update_user(user_id, chat_id, **{field: file_id})
 
         try:
             await asyncio.sleep(3)
@@ -372,7 +378,7 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
         return {"status": "ok", "message": "Успешно сохранено!"}
 
     except Exception as e:
-        return {"status": "error", "message": f"Системная ошибка: {str(e)}"}
+        return {"status": "error", "message": f"Ошибка: {str(e)}"}
 
 
 @app.get("/api/characters")
@@ -386,7 +392,7 @@ async def get_characters(init_data: str):
     all_users = await fetch_all(
         "SELECT user_id, character_name, admin_rank, admin_since, first_seen, last_msg_time, "
         "title, reputation, partner_name, is_married, msgs_week, balance, messages_count, premium_until, "
-        "card_emoji, profile_frame, profile_color, custom_status, username, web_avatar, web_banner, card_bg "
+        "card_emoji, profile_frame, profile_color, custom_status, status_style, username, web_avatar, web_banner, card_bg "
         "FROM users WHERE chat_id = ? AND character_name IS NOT NULL AND character_name != ''",
         (chat_id,)
     )
@@ -407,7 +413,6 @@ async def get_characters(init_data: str):
             f"/api/get_tg_image/{raw_av}" if raw_av else get_character_image(char))
 
         rank_key = a.get("admin_rank") or ""
-        # ПРИНУДИТЕЛЬНО СТАВИМ ВЛАДЕЛЬЦА
         if a["user_id"] == OWNER_ID:
             rank_key = "owner"
 
@@ -427,10 +432,8 @@ async def get_characters(init_data: str):
             "balance": a.get("balance") or 0, "messages_count": a.get("messages_count") or 0,
             "is_premium": prem_until > now_ts, "card_emoji": a.get("card_emoji", ""),
             "profile_frame": a.get("profile_frame", ""), "profile_color": a.get("profile_color", ""),
-            "custom_status": a.get("custom_status", ""),
-            "status_style": a.get("status_style", "normal"),
-            "username": a.get("username", ""),
-            "card_bg": a.get("card_bg", "")
+            "custom_status": a.get("custom_status", ""), "status_style": a.get("status_style", "normal"),
+            "username": a.get("username", ""), "card_bg": a.get("card_bg", "")
         }
 
         if rank_info:

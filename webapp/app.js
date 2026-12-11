@@ -5,7 +5,6 @@ let allCharsData = null;
 let selectedCharForReg = "";
 let currentUploadType = "";
 let currentFilter = 'all';
-let currentViewedUser = null;
 const isTelegram = tg && tg.initData && tg.initData.length > 0;
 
 if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#040b0a'); tg.setBackgroundColor('#040b0a'); }
@@ -18,7 +17,6 @@ function setTheme(theme) {
     document.body.classList.add(`theme-${theme}`);
     localStorage.setItem('app-theme', theme);
     closeSheets();
-    if(tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {} }
 }
 const savedTheme = localStorage.getItem('app-theme') || 'winter';
 document.body.classList.add(`theme-${savedTheme}`);
@@ -29,7 +27,6 @@ function showAlert(desc, icon = 'ℹ️', title = 'Уведомление') {
     document.getElementById('modal-alert-title').innerText = title;
     document.getElementById('modal-alert-desc').innerHTML = desc.replace(/\n/g, '<br>');
     document.getElementById('modal-alert').classList.add('active');
-    if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred(icon === '✅' ? 'success' : 'warning'); } catch(e) {} }
 }
 function closeModal(id) {
     document.getElementById(id).classList.remove('active');
@@ -187,12 +184,10 @@ async function spinRoulette() {
         wheel.style.transition = "transform 4.5s cubic-bezier(0.15, 0.9, 0.2, 1)";
         wheel.style.transform = `rotate(${targetAngle}deg)`;
 
-        if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred('medium'); } catch(e) {} }
         await new Promise(resolve => setTimeout(resolve, 4700));
 
         resultText.innerText = data.result.text;
         resultText.style.color = "#fbbf24";
-        if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {} }
 
         userData.balance = data.new_balance;
         const balEl = document.getElementById('profile-balance');
@@ -295,14 +290,20 @@ async function executeBuyPrem(plan) {
 async function applyCustom(type, value) {
     if (!tg) return;
     try {
-        const res = await fetch('/api/customize', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({initData: tg.initData, item_type: type, item_value: value}) });
+        const res = await fetch('/api/customize', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg.initData, item_type: type, item_value: value})
+        });
         const data = await res.json();
+
         if (data.status === "ok") {
             showAlert(data.message, "✅", "Успешно");
             loadProfile();
             if (allCharsData) loadCharacters();
-            closeModal('modal-customize');
-        } else { showAlert(data.message, "❌", "Ошибка"); }
+            // Окно кастомизации больше не закрывается
+        } else {
+            showAlert(data.message, "❌", "Ошибка");
+        }
     } catch (e) { showAlert("Ошибка сети", "❌", "Ошибка"); }
 }
 
@@ -338,17 +339,31 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
             const statusHtml = a.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
             const titleHtml = a.rank_title ? `<div style="color: #fbbf24; font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.rank_title}</div>` : "";
             const customTitleHtml = a.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${a.title}</div>` : "";
-            const statusText = a.custom_status ? `<div style="color: #cbd5e1; font-style: italic; font-size: 12px; margin-bottom: 4px;">"${a.custom_status}"</div>` : "";
+
+            let stClasses = "";
+            if (a.profile_color) stClasses += `color-${a.profile_color} `;
+            if (a.status_style === 'bold') stClasses += 'status-bold ';
+            if (a.status_style === 'italic') stClasses += 'status-italic ';
+            if (a.status_style === 'strike') stClasses += 'status-strike ';
+            const statusText = a.custom_status ? `<div class="${stClasses}" style="font-size: 12px; margin-bottom: 4px;">${a.custom_status}</div>` : "";
+
             const sinceHtml = a.admin_since && a.admin_since !== "Неизвестно" ? `<div><b>В должности с:</b> ${a.admin_since}</div>` : "";
             const premStar = a.is_premium ? `<span class="tg-premium-star"></span>` : "";
 
             let frameClass = a.profile_frame ? `frame-${a.profile_frame}` : "";
             let colorClass = a.profile_color ? `color-${a.profile_color}` : "";
             let emojiHtml = a.card_emoji ? `<div class="card-emoji-badge">${a.card_emoji}</div>` : "";
-            let bgStyle = a.card_bg ? `background: ${a.card_bg};` : "";
+
+            // Проверка фона
+            let bgClass = "";
+            let bgStyle = "";
+            if (a.card_bg) {
+                if (a.card_bg.startsWith("card-bg-")) bgClass = a.card_bg;
+                else bgStyle = `background: ${a.card_bg};`;
+            }
 
             html += `
-                <div class="admin-row-card ${a.rank_css} ${frameClass}" style="position: relative; cursor: pointer; ${bgStyle}" onclick="openFullProfile(${a.user_id})">
+                <div class="admin-row-card ${a.rank_css} ${frameClass} ${bgClass}" style="position: relative; cursor: pointer; ${bgStyle}" onclick="openFullProfile(${a.user_id})">
                     ${emojiHtml}
                     <img src="${a.image}" class="admin-row-img" loading="lazy">
                     <div class="admin-row-info">
@@ -369,23 +384,31 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
         users.forEach(u => {
             const statusHtml = u.is_online ? `<span style="color: #22c55e;">🟢 В сети</span>` : `<span style="color: #ef4444;">🔴 Не в сети</span>`;
             const customTitleHtml = u.title ? `<div style="color: var(--accent); font-weight: 700; margin-bottom: 4px; font-size: 12px;">${u.title}</div>` : "";
-            let stClasses = "";
-if (u.profile_color) stClasses += `color-${u.profile_color} `;
-if (u.status_style === 'bold') stClasses += 'status-bold ';
-if (u.status_style === 'italic') stClasses += 'status-italic ';
-if (u.status_style === 'strike') stClasses += 'status-strike ';
 
-const statusText = u.custom_status ? `<div class="${stClasses}" style="font-size: 12px; margin-bottom: 4px;">${u.custom_status}</div>` : "";
+            let stClasses = "";
+            if (u.profile_color) stClasses += `color-${u.profile_color} `;
+            if (u.status_style === 'bold') stClasses += 'status-bold ';
+            if (u.status_style === 'italic') stClasses += 'status-italic ';
+            if (u.status_style === 'strike') stClasses += 'status-strike ';
+            const statusText = u.custom_status ? `<div class="${stClasses}" style="font-size: 12px; margin-bottom: 4px;">${u.custom_status}</div>` : "";
+
             const partnerHtml = u.partner ? `<div><b>${u.is_married ? '💍' : '❤️'}:</b> ${u.partner}</div>` : "";
             const premStar = u.is_premium ? `<span class="tg-premium-star"></span>` : "";
 
             let frameClass = u.profile_frame ? `frame-${u.profile_frame}` : "";
             let colorClass = u.profile_color ? `color-${u.profile_color}` : "";
             let emojiHtml = u.card_emoji ? `<div class="card-emoji-badge">${u.card_emoji}</div>` : "";
-            let bgStyle = u.card_bg ? `background: ${u.card_bg};` : "";
+
+            // Проверка фона
+            let bgClass = "";
+            let bgStyle = "";
+            if (u.card_bg) {
+                if (u.card_bg.startsWith("card-bg-")) bgClass = u.card_bg;
+                else bgStyle = `background: ${u.card_bg};`;
+            }
 
             html += `
-                <div class="admin-row-card user-card-glow ${frameClass}" style="position: relative; cursor: pointer; ${bgStyle}" onclick="openFullProfile(${u.user_id})">
+                <div class="admin-row-card user-card-glow ${frameClass} ${bgClass}" style="position: relative; cursor: pointer; ${bgStyle}" onclick="openFullProfile(${u.user_id})">
                     ${emojiHtml}
                     <img src="${u.image}" class="admin-row-img" loading="lazy">
                     <div class="admin-row-info">
@@ -432,11 +455,9 @@ function openFullProfile(userId) {
     const u = allUsers.find(x => x.user_id === userId);
     if (!u) return;
 
-    // Заполняем баннер и аватарку
     document.getElementById('vp-banner').style.backgroundImage = `url('${u.image}')`;
     document.getElementById('vp-avatar').src = u.image;
 
-    // Данные
     document.getElementById('vp-name').innerText = u.name;
     document.getElementById('vp-username').innerText = u.username ? `@${u.username}` : "Скрыт";
     document.getElementById('vp-region').innerText = u.region;
@@ -445,7 +466,6 @@ function openFullProfile(userId) {
     document.getElementById('vp-msgs').innerText = u.messages_count || u.msgs_week || 0;
     document.getElementById('vp-partner').innerText = u.partner || "Нет";
 
-    // Статус
     let statusText = u.rank_name !== "Игрок" ? u.rank_name : (u.custom_status || "Игрок");
     let st = document.getElementById('vp-status');
     st.innerText = statusText;
@@ -455,33 +475,6 @@ function openFullProfile(userId) {
     if (u.status_style === 'italic') st.classList.add('status-italic');
     if (u.status_style === 'strike') st.classList.add('status-strike');
 
-    // Рамка аватарки
-    const av = document.getElementById('vp-avatar');
-    av.className = "profile-avatar-img";
-    if (u.profile_frame) av.classList.add(`frame-${u.profile_frame}`);
-
-    document.getElementById('modal-view-profile').classList.add('active');
-}
-
-function openViewProfile() {
-    if (!currentViewedUser) return;
-    const u = currentViewedUser;
-    closeModal('modal-full-profile');
-
-    document.getElementById('vp-banner').style.backgroundImage = `url('${u.image}')`;
-    document.getElementById('vp-avatar').src = u.image;
-    document.getElementById('vp-name').innerText = u.name;
-    document.getElementById('vp-username').innerText = u.username ? `@${u.username}` : "Скрыт";
-
-    let statusText = u.rank_name !== "Игрок" ? u.rank_name : (u.custom_status || "Игрок");
-    if (u.is_premium) statusText += " 👑";
-    document.getElementById('vp-status').innerText = statusText;
-
-    document.getElementById('vp-balance').innerText = (u.balance || 0).toLocaleString();
-    document.getElementById('vp-rep').innerText = u.reputation + " очков";
-    document.getElementById('vp-msgs').innerText = u.messages_count || u.msgs_week || 0;
-    document.getElementById('vp-partner').innerText = u.partner || "Нет";
-
     const av = document.getElementById('vp-avatar');
     av.className = "profile-avatar-img";
     if (u.profile_frame) av.classList.add(`frame-${u.profile_frame}`);
@@ -490,7 +483,6 @@ function openViewProfile() {
 }
 
 function selectChar(charName) {
-    if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {} }
     selectedCharForReg = charName;
     document.getElementById('form-char-name').value = charName;
     closeSheets();
@@ -564,7 +556,6 @@ async function saveImage() {
 // === НАВИГАЦИЯ ===
 document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', () => {
-        if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {} }
         document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
         document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
         item.classList.add('active');
@@ -580,7 +571,6 @@ document.querySelectorAll('.nav-item').forEach(item => {
 
 // === ШТОРКИ ===
 function openSheet(id) {
-    if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.impactOccurred('medium'); } catch(e) {} }
     document.getElementById(id).classList.add('active');
     document.getElementById('sheet-overlay').classList.add('active');
 }
