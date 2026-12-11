@@ -435,6 +435,7 @@ async def cmd_kicklist(message: types.Message):
     for u in users:
         name = esc(u['character_name'])
         msgs = u['msgs_week'] or 0
+        # Экранируем юзернейм, чтобы символы вроде _ или < не ломали HTML
         username = esc(u.get('username')) if u.get('username') else None
         user_link = f"@{username}" if username else f"{name} (ID: {u['user_id']})"
 
@@ -442,7 +443,7 @@ async def cmd_kicklist(message: types.Message):
 
         # Проверка защиты
         has_clean_prot = u.get('clean_exempt') == 1 or (
-                    u.get('clean_prot_expires') and u['clean_prot_expires'] > now_ts)
+                u.get('clean_prot_expires') and u['clean_prot_expires'] > now_ts)
 
         # Проверка чекина (отметился ли на этой неделе)
         checked_in = u.get('last_checkin') and u['last_checkin'] >= start_of_week_ts
@@ -462,23 +463,26 @@ async def cmd_kicklist(message: types.Message):
             days_inactive = (now_ts - last_time) // 86400
             kick_list.append(f"❌ {user_link} — {msgs} сообщ. (Неактив: {days_inactive} дн.)")
 
-    text = f"📋 СПИСОК ДЛЯ РУЧНОЙ ЧИСТКИ\nНорма: {NORM_MSGS} сообщ. за неделю.\n\n"
+    text = f"📋 <b>СПИСОК ДЛЯ РУЧНОЙ ЧИСТКИ</b>\nНорма: {NORM_MSGS} сообщ. за неделю.\n\n"
 
     if checked_in_list:
-        text += f"📅 Отметились на этой неделе ({len(checked_in_list)}):\n" + "\n".join(checked_in_list[:15]) + "\n\n"
+        text += f"📅 <b>Отметились на этой неделе ({len(checked_in_list)}):</b>\n" + "\n".join(
+            checked_in_list[:15]) + "\n\n"
     if protected_list:
-        text += f"🛡 Защищённые от чистки ({len(protected_list)}):\n" + "\n".join(protected_list[:15]) + "\n\n"
+        text += f"🛡 <b>Защищенные от чистки ({len(protected_list)}):</b>\n" + "\n".join(protected_list[:15]) + "\n\n"
     if newbie_list:
-        text += f"🛡 Новички (< 4 дней):\n" + "\n".join(newbie_list[:10]) + "\n\n"
+        # ЗАМЕНИЛИ "< 4" на "менее 4", чтобы Telegram не сходил с ума
+        text += f"🛡 <b>Новички (менее 4 дней) ({len(newbie_list)}):</b>\n" + "\n".join(newbie_list[:10]) + "\n\n"
     if norm_list:
-        text += f"✅ Норма ({len(norm_list)}):\n" + "\n".join(norm_list[:15]) + "\n\n"
+        text += f"✅ <b>Норма ({len(norm_list)}):</b>\n" + "\n".join(norm_list[:15]) + "\n\n"
 
-    text += f"❌ Кандидаты на исключение ({len(kick_list)}):\n"
+    text += f"❌ <b>Кандидаты на исключение ({len(kick_list)}):</b>\n"
     text += "\n".join(kick_list[:30]) + ("\n... и еще" if len(kick_list) > 30 else "")
 
-    if len(text) > 4000: text = text[:4000] + "\n\n... (обрезано)"
-    await message.answer(text, parse_mode="HTML")
+    if len(text) > 4000:
+        text = text[:4000] + "\n\n... (обрезано)"
 
+    await message.answer(text, parse_mode="HTML")
 
 @dp.message(Command("resetstats"))
 async def cmd_reset_stats(message: types.Message):
