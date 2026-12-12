@@ -174,7 +174,7 @@ function renderRouletteWheel() {
     const N = ROULETTE_PRIZES.length;
     const sectorAngle = 360 / N;
 
-    // 1. Рисуем цветные сектора
+    // Рисуем цветные сектора (0 градусов = верх)
     const stops = ROULETTE_PRIZES.map((p, i) => {
         const start = i * sectorAngle;
         const end = (i + 1) * sectorAngle;
@@ -183,23 +183,19 @@ function renderRouletteWheel() {
 
     wheel.style.background = `conic-gradient(from ${-sectorAngle / 2}deg, ${stops})`;
 
-    // 2. Удаляем старые подписи
+    // Удаляем старые подписи
     wheel.querySelectorAll('.wheel-label').forEach(el => el.remove());
 
-    // 3. Добавляем новые подписи
-    const radius = 105; // Расстояние от центра до текста
+    // Добавляем подписи строго горизонтально
+    const radius = 105; // Отступ от центра
     ROULETTE_PRIZES.forEach((p, i) => {
-        // Центр сектора (для 0-го сектора это 0 градусов)
-        const centerAngle = i * sectorAngle;
+        const centerAngle = i * sectorAngle; // Угол середины сектора
         const label = document.createElement('div');
         label.className = 'wheel-label';
         label.textContent = p.text;
-        label.style.left = '50%';
-        label.style.top = '50%';
-        label.style.transformOrigin = '0 0';
 
-        // Поворачиваем на угол сектора, сдвигаем к краю и разворачиваем текст вдоль радиуса
-        label.style.transform = `rotate(${centerAngle - 90}deg) translateX(${radius}px) rotate(90deg) translate(-50%, -50%)`;
+        // Ставим в центр -> крутим на угол сектора -> отодвигаем к краю -> разворачиваем обратно (чтобы текст был ровным)
+        label.style.transform = `translate(-50%, -50%) rotate(${centerAngle}deg) translateY(-${radius}px) rotate(-${centerAngle}deg)`;
 
         wheel.appendChild(label);
     });
@@ -243,15 +239,16 @@ async function spinRoulette() {
             return;
         }
 
-        const prizeIndex = data.prize_index;
+                const prizeIndex = data.prize_index;
         const N = ROULETTE_PRIZES.length;
         const sectorAngle = 360 / N;
-        const sectorCenter = (prizeIndex * sectorAngle) + sectorAngle / 2;
+        const sectorCenter = (prizeIndex * sectorAngle);
 
-        // Крутим так, чтобы центр нужного сектора оказался под указателем (0°)
+        // Стрелка теперь справа (это 90 градусов по циферблату)
         const spins = 8;
-        const randomOffset = (Math.random() - 0.5) * sectorAngle * 0.5;
-        const targetAngle = (360 * spins) + (360 - sectorCenter + randomOffset);
+        const randomOffset = (Math.random() - 0.5) * (sectorAngle - 4); // Чтобы не выходило за края
+        // Вычисляем угол так, чтобы центр выигрышного сектора встал ровно на 90 градусов (под стрелку)
+        const targetAngle = (360 * spins) + (90 - sectorCenter + randomOffset);
 
         wheel.classList.add('spinning');
         wheel.style.transition = "transform 7s cubic-bezier(0.2, 0.85, 0.15, 1)";
