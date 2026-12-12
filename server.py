@@ -152,7 +152,14 @@ async def get_profile(init_data: str):
         "profile_color": user.get("profile_color", ""), "custom_status": user.get("custom_status", ""),
         "status_style": user.get("status_style", "normal"),
         "username": user.get("username", ""), "card_bg": user.get("card_bg", ""),
-        "last_chest": user.get("last_chest", 0)
+        "last_chest": user.get("last_chest", 0),
+        "about_me": user.get("about_me", ""),
+        "quote": user.get("quote", ""),
+        "free_spins": user.get("free_spins", 0),
+        "roulette_discount_until": user.get("roulette_discount_until", 0),
+        "roulette_discount_percent": user.get("roulette_discount_percent", 0),
+        "discount_expires": user.get("discount_expires", 0),
+        "discount_percent": user.get("discount_percent", 0),
     }
 
 
@@ -730,3 +737,32 @@ async def serve_index():
 
 
 app.mount("/", StaticFiles(directory="webapp"), name="webapp")
+
+
+# ================= ПРОФИЛЬ И СОЮЗЫ =================
+class ProfileUpdateData(BaseModel):
+    initData: str
+    about_me: str = None
+    quote: str = None
+
+
+@app.post("/api/profile/update")
+async def update_profile_text(data: ProfileUpdateData):
+    user_info = verify_telegram_data(data.initData)
+    if not user_info: raise HTTPException(status_code=403)
+    user = await get_active_user_profile(user_info['id'])
+    if not user: return {"status": "error", "message": "Профиль не найден."}
+
+    updates = {}
+    if data.about_me is not None: updates["about_me"] = data.about_me[:200]
+    if data.quote is not None: updates["quote"] = data.quote[:120]
+
+    if updates:
+        await update_user(user["user_id"], user["chat_id"], **updates)
+    return {"status": "ok", "message": "Профиль обновлён!"}
+
+
+@app.get("/api/unions")
+async def get_unions():
+    unions = await fetch_all("SELECT * FROM unions ORDER BY sort_order ASC")
+    return {"unions": unions}

@@ -102,7 +102,7 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     display: flex; align-items: center; gap: 16px; color: var(--text-main); cursor: pointer; backdrop-filter: blur(10px); transition: 0.2s;
 }
 .secondary-btn:active { background: rgba(20, 60, 55, 0.8); transform: scale(0.98); }
-.secondary-btn .icon-box { width: 44px; height: 44px; background: rgba(45, 212, 191, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--accent); }
+.secondary-btn .icon-box { width: 44px; height: 44px; background: rgba(45, 212, 191, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--accent); flex-shrink: 0;}
 .secondary-btn h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; text-align: left;}
 .secondary-btn p { font-size: 12px; color: var(--text-muted); text-align: left; }
 
@@ -187,16 +187,15 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
 /* КОЛЕСО РУЛЕТКИ */
 .wheel-wrap {
     position: relative;
-    width: 320px;
+    width: 300px;
+    height: 300px;
     max-width: 100%;
-    height: 320px;
+    aspect-ratio: 1 / 1;
     margin: 10px auto 20px;
     display: flex;
     justify-content: center;
     align-items: center;
 }
-
-/* Стрелка справа */
 .wheel-pointer {
     position: absolute;
     right: -15px;
@@ -211,12 +210,10 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     z-index: 20;
     animation: pointerBounceRight 1.5s ease-in-out infinite;
 }
-
 @keyframes pointerBounceRight {
     0%, 100% { transform: translateY(-50%) translateX(0); }
     50% { transform: translateY(-50%) translateX(-4px); }
 }
-
 .wheel-disc {
     position: relative;
     width: 100%;
@@ -227,16 +224,13 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     transition: transform 7s cubic-bezier(0.2, 0.85, 0.15, 1);
     will-change: transform;
 }
-
 .wheel-disc.spinning {
     animation: wheelPulse 0.8s ease-in-out infinite;
 }
-
 @keyframes wheelPulse {
     0%, 100% { box-shadow: 0 0 40px rgba(251, 191, 36, 0.6), inset 0 0 30px rgba(0,0,0,0.5); }
     50% { box-shadow: 0 0 70px rgba(251, 191, 36, 0.9), inset 0 0 40px rgba(0,0,0,0.5); }
 }
-
 .wheel-disc::before {
     content: '';
     position: absolute;
@@ -246,7 +240,6 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     pointer-events: none;
     z-index: 2;
 }
-
 .wheel-center {
     position: absolute;
     top: 50%;
@@ -264,7 +257,6 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     z-index: 10;
     box-shadow: 0 0 25px rgba(251, 191, 36, 0.6);
 }
-
 .wheel-label {
     position: absolute;
     top: 50%;
@@ -288,7 +280,6 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
 .history-item.hist-empty .hist-prize { color: var(--text-muted); }
 .history-item.hist-jackpot { border-left-color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
 .history-item.hist-jackpot .hist-prize { color: #fbbf24; }
-
 .roulette-prizes-list { display: flex; flex-direction: column; gap: 4px; }
 .prize-row { transition: 0.2s; }
 .prize-row:hover { background: rgba(255,255,255,0.05); }
@@ -321,13 +312,7 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
 .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
 .form-group textarea { resize: none; height: 100px; }
 
-.field-hint {
-    font-size: 11px;
-    color: #ef4444;
-    margin-top: 4px;
-    min-height: 14px;
-    padding-left: 4px;
-}
+.field-hint { font-size: 11px; color: #ef4444; margin-top: 4px; min-height: 14px; padding-left: 4px; }
 
 .upload-preview-container { position: relative; width: 100%; height: 200px; background: rgba(0,0,0,0.4); border: 2px dashed var(--border-color); border-radius: 16px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 10px; }
 #upload-preview { width: 100%; height: 100%; object-fit: cover; }
@@ -451,35 +436,11 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     animation: bgRainbowShift 8s ease infinite !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .neon-wave::before, .neon-pulse, .card-aurora::before,
-    .premium-aura::before, .sparkle-field::after,
-    .frame-fire, .frame-ice, .frame-gold, .frame-purple, .frame-rainbow,
-    .frame-owner, .frame-void, .frame-neon, .frame-neon-pink,
-    .frame-neon-cyan, .frame-neon-lime,
-    .card-bg-anim-neon, .card-bg-anim-rainbow,
-    .wheel-pointer, .wheel-disc.spinning {
-        animation: none !important;
-    }
-}
-/* ===== АНИМАЦИЯ СУНДУКА ===== */
-.chest-animation-container {
-    margin: 20px auto;
-    cursor: pointer;
-    transition: 0.2s;
-}
-.chest-animation-container:active {
-    transform: scale(0.95);
-}
-.chest-icon {
-    font-size: 64px;
-    display: inline-block;
-    filter: drop-shadow(0 5px 15px rgba(251, 191, 36, 0.4));
-    transition: 0.3s;
-}
-.chest-icon.shake {
-    animation: chestShake 0.4s infinite;
-}
+/* Сундук */
+.chest-animation-container { margin: 10px auto 0; cursor: pointer; transition: 0.2s; }
+.chest-animation-container:active { transform: scale(0.95); }
+.chest-icon { font-size: 48px; display: inline-block; filter: drop-shadow(0 5px 15px rgba(251, 191, 36, 0.4)); transition: 0.3s; }
+.chest-icon.shake { animation: chestShake 0.4s infinite; }
 @keyframes chestShake {
     0% { transform: rotate(0deg) scale(1); }
     25% { transform: rotate(-10deg) scale(1.05); }
@@ -488,9 +449,14 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     100% { transform: rotate(0deg) scale(1); }
 }
 
-/* Фикс, чтобы сетка персонажей всегда работала */
-.chars-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 10px !important;
+@media (prefers-reduced-motion: reduce) {
+    .neon-wave::before, .neon-pulse, .card-aurora::before,
+    .premium-aura::before, .sparkle-field::after,
+    .frame-fire, .frame-ice, .frame-gold, .frame-purple, .frame-rainbow,
+    .frame-owner, .frame-void, .frame-neon, .frame-neon-pink,
+    .frame-neon-cyan, .frame-neon-lime,
+    .card-bg-anim-neon, .card-bg-anim-rainbow,
+    .wheel-pointer, .wheel-disc.spinning, .chest-icon.shake {
+        animation: none !important;
+    }
 }

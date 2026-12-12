@@ -114,6 +114,14 @@ async function loadProfile() {
         document.getElementById('profile-joined').innerText = data.joined_date || "Неизвестно";
         document.getElementById('profile-partner').innerText = data.partner || "Нет";
 
+        if (data.about_me || data.quote) {
+            document.getElementById('profile-extra-info').style.display = 'block';
+            document.getElementById('profile-about-text').innerHTML = data.about_me ? `<b>📝 О себе:</b> ${data.about_me}` : '';
+            document.getElementById('profile-quote-text').innerHTML = data.quote ? `«${data.quote}»` : '';
+        } else {
+            document.getElementById('profile-extra-info').style.display = 'none';
+        }
+
         const warnBlock = document.getElementById('profile-warn');
         if (data.warns > 0) {
             warnBlock.innerText = `⚠️ Предупреждения: ${data.warns}`;
@@ -130,6 +138,8 @@ async function loadProfile() {
         if (data.banner) bannerImg.style.backgroundImage = `url('${data.banner}')`;
         else bannerImg.style.backgroundImage = "linear-gradient(145deg, #0f2823, #050f0c)";
 
+        checkChestStatus();
+        updateSpinButton();
     } catch (e) { console.error("Ошибка профиля", e); }
 }
 
@@ -174,7 +184,6 @@ function renderRouletteWheel() {
     const N = ROULETTE_PRIZES.length;
     const sectorAngle = 360 / N;
 
-    // Рисуем цветные сектора (0 градусов = верх)
     const stops = ROULETTE_PRIZES.map((p, i) => {
         const start = i * sectorAngle;
         const end = (i + 1) * sectorAngle;
@@ -183,18 +192,15 @@ function renderRouletteWheel() {
 
     wheel.style.background = `conic-gradient(from ${-sectorAngle / 2}deg, ${stops})`;
 
-    // Удаляем старые подписи
     wheel.querySelectorAll('.wheel-label').forEach(el => el.remove());
 
-    // Добавляем подписи строго горизонтально
-    const radius = 105; // Отступ от центра
+    const radius = 105;
     ROULETTE_PRIZES.forEach((p, i) => {
-        const centerAngle = i * sectorAngle; // Угол середины сектора
+        const centerAngle = i * sectorAngle;
         const label = document.createElement('div');
         label.className = 'wheel-label';
         label.textContent = p.text;
 
-        // Ставим в центр -> крутим на угол сектора -> отодвигаем к краю -> разворачиваем обратно (чтобы текст был ровным)
         label.style.transform = `translate(-50%, -50%) rotate(${centerAngle}deg) translateY(-${radius}px) rotate(-${centerAngle}deg)`;
 
         wheel.appendChild(label);
@@ -213,6 +219,22 @@ function loadRoulettePrizes() {
     `).join('');
 }
 
+function updateSpinButton() {
+    const btn = document.getElementById('btn-spin');
+    if (!btn) return;
+    const fs = userData?.free_spins || 0;
+
+    if (fs > 0) {
+        btn.innerHTML = `<span class="btn-text">Крутить (Бесплатно: ${fs} 🎁)</span>`;
+        btn.style.background = "linear-gradient(135deg, #a855f7, #7e22ce)";
+        btn.style.color = "#fff";
+    } else {
+        btn.innerHTML = `<span class="btn-text">Крутить (2000 💰)</span>`;
+        btn.style.background = "linear-gradient(135deg, #fbbf24, #b45309)";
+        btn.style.color = "#000";
+    }
+}
+
 async function spinRoulette() {
     if (!tg) return;
     const btn = document.getElementById('btn-spin');
@@ -220,7 +242,8 @@ async function spinRoulette() {
     const resultText = document.getElementById('roulette-result');
 
     btn.disabled = true;
-    btn.innerText = "Крутим...";
+    const oldText = btn.innerHTML;
+    btn.innerHTML = `<span class="btn-text">Крутим...</span>`;
     resultText.innerText = "🎲 Крутим...";
     resultText.style.color = "#94a3b8";
 
@@ -229,47 +252,41 @@ async function spinRoulette() {
             method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({initData: tg.initData, item: 'spin'})
         });
+
+        if (!res.ok) throw new Error("Ошибка сервера");
         const data = await res.json();
 
         if (data.status !== 'ok') {
             resultText.innerText = data.message || "Ошибка";
             resultText.style.color = "#ef4444";
             showAlert(data.message, "❌", "Ошибка");
-            btn.disabled = false; btn.innerText = "Крутить (2000 💰)";
+            updateSpinButton();
+            btn.disabled = false;
             return;
         }
 
-                const prizeIndex = data.prize_index;
+        const prizeIndex = data.prize_index;
         const N = ROULETTE_PRIZES.length;
         const sectorAngle = 360 / N;
         const sectorCenter = (prizeIndex * sectorAngle);
 
-        // Стрелка теперь справа (это 90 градусов по циферблату)
         const spins = 8;
-        const randomOffset = (Math.random() - 0.5) * (sectorAngle - 4); // Чтобы не выходило за края
-        // Вычисляем угол так, чтобы центр выигрышного сектора встал ровно на 90 градусов (под стрелку)
+        const randomOffset = (Math.random() - 0.5) * (sectorAngle - 4);
         const targetAngle = (360 * spins) + (90 - sectorCenter + randomOffset);
 
         wheel.classList.add('spinning');
         wheel.style.transition = "transform 7s cubic-bezier(0.2, 0.85, 0.15, 1)";
         wheel.style.transform = `rotate(${targetAngle}deg)`;
 
-        // Haptic feedback каждые 300 мс во время спина
-        let hapticCount = 0;
-        const hapticInterval = setInterval(() => {
-            try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {}
-            hapticCount++;
-        }, 300);
+        try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {}
 
         await new Promise(resolve => setTimeout(resolve, 7200));
 
-        clearInterval(hapticInterval);
         try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {}
 
         resultText.innerText = data.result.text;
         resultText.style.color = "#fbbf24";
 
-        // Сброс колеса в исходное положение через полсекунды
         setTimeout(() => {
             wheel.classList.remove('spinning');
             wheel.style.transition = "none";
@@ -279,16 +296,25 @@ async function spinRoulette() {
 
         if (data.new_balance !== undefined) {
             userData.balance = data.new_balance;
+            userData.free_spins = data.free_spins;
             const balEl = document.getElementById('profile-balance');
             if (balEl) balEl.innerText = data.new_balance.toLocaleString();
         }
+
+        loadProfile();
         loadRouletteHistory();
+
     } catch (e) {
+        console.error(e);
         resultText.innerText = "Ошибка сети";
         resultText.style.color = "#ef4444";
-        showAlert("Ошибка сети", "❌", "Ошибка");
+        showAlert("Ошибка соединения с сервером.", "❌", "Ошибка");
     } finally {
-        btn.disabled = false; btn.innerText = "Крутить (2000 💰)";
+        btn.disabled = false;
+        if (btn.innerHTML.includes("Крутим")) {
+            btn.innerHTML = oldText;
+            updateSpinButton();
+        }
     }
 }
 
@@ -515,7 +541,6 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
 
             if (chars.length > 0) {
                 hasChars = true;
-                // Жестко задаем сетку в стилях, чтобы карточки шли в 2 колонки
                 charsHtml += `<div class="chars-region-title">${reg.region}</div><div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">`;
                 charsHtml += chars.map(c => `
                     <div class="char-card ${c.taken ? 'taken' : ''}" ${!c.taken && isForReg ? `onclick="selectChar('${c.name}')"` : ''}>
@@ -563,6 +588,30 @@ function openFullProfile(userId) {
     if (u.profile_frame) av.classList.add(`frame-${u.profile_frame}`);
 
     document.getElementById('modal-view-profile').classList.add('active');
+}
+
+async function startRegistration() {
+    selectedCharForReg = "";
+    document.getElementById('form-char-name').value = "";
+    document.getElementById('form-age').value = "";
+    document.getElementById('form-exp').value = "";
+    document.getElementById('form-about').value = "";
+    document.getElementById('form-tz').value = "";
+    document.getElementById('form-source').value = "";
+    document.getElementById('form-activity').value = "";
+
+    ['age','exp','about','tz','source','activity'].forEach(k => {
+        const h = document.getElementById('hint-' + k);
+        if (h) h.innerText = '';
+    });
+
+    if (!allCharsData || !allCharsData.regions) {
+        await loadCharacters();
+    } else {
+        renderCharacters(allCharsData.regions, [], [], 'reg-chars-container', true);
+    }
+
+    openSheet('select-char-sheet');
 }
 
 function selectChar(charName) {
@@ -666,32 +715,6 @@ function closeSheets() {
     document.getElementById('sheet-overlay').classList.remove('active');
 }
 
-// === РЕГИСТРАЦИЯ ===
-async function startRegistration() {
-    selectedCharForReg = "";
-    document.getElementById('form-char-name').value = "";
-    document.getElementById('form-age').value = "";
-    document.getElementById('form-exp').value = "";
-    document.getElementById('form-about').value = "";
-    document.getElementById('form-tz').value = "";
-    document.getElementById('form-source').value = "";
-    document.getElementById('form-activity').value = "";
-
-    ['age','exp','about','tz','source','activity'].forEach(k => {
-        const h = document.getElementById('hint-' + k);
-        if (h) h.innerText = '';
-    });
-
-    // ГАРАНТИРОВАННО ЖДЕМ ЗАГРУЗКУ ПЕРСОНАЖЕЙ
-    if (!allCharsData || !allCharsData.regions) {
-        await loadCharacters();
-    } else {
-        renderCharacters(allCharsData.regions, [], [], 'reg-chars-container', true);
-    }
-
-    openSheet('select-char-sheet');
-}
-
 function _setHint(key, msg) {
     const el = document.getElementById('hint-' + key);
     if (el) el.innerText = msg || '';
@@ -756,38 +779,7 @@ async function submitApplication() {
     }
 }
 
-// === СНЕГОПАД ===
-const canvas = document.getElementById('snow-canvas');
-const ctx = canvas.getContext('2d');
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
-let flakes = [];
-for (let i = 0; i < 50; i++) {
-    flakes.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2 + 1, d: Math.random() * 1 + 0.5 });
-}
-function drawSnow() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
-    ctx.beginPath();
-    for (let i = 0; i < flakes.length; i++) {
-        let f = flakes[i];
-        ctx.moveTo(f.x, f.y);
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
-        f.y += f.d;
-        f.x += Math.sin(f.y / 30) * 0.5;
-        if (f.y > canvas.height) { f.y = 0; f.x = Math.random() * canvas.width; }
-    }
-    ctx.fill();
-    requestAnimationFrame(drawSnow);
-}
-drawSnow();
-window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
-
-// Инициализация
-if (isTelegram) { loadProfile(); loadRouletteHistory(); }
-renderRouletteWheel();
-loadRoulettePrizes();
-// ================= ЕЖЕДНЕВНЫЙ ПОДАРОК =================
+// ================= СУНДУК =================
 async function openChest() {
     if (!tg) return;
     const icon = document.getElementById('chest-icon');
@@ -880,7 +872,6 @@ async function openFaq() {
     if (el.innerHTML === "") {
         const res = await fetch('/api/faq');
         const data = await res.json();
-        // Используем нативные теги details/summary для аккордеона (не ломает JS)
         el.innerHTML = data.faq.map(f => `
             <details style="margin-bottom: 10px; background: rgba(0,0,0,0.2); border-radius: 12px; padding: 15px; cursor: pointer;">
                 <summary style="font-weight: 700; font-size: 14px; outline: none; list-style: none; display: flex; justify-content: space-between;">
@@ -894,63 +885,62 @@ async function openFaq() {
     }
 }
 
-// ================= ЕЖЕДНЕВНЫЙ ПОДАРОК =================
-async function openChest() {
-    if (!tg) return;
-    const icon = document.getElementById('chest-icon');
-    const timer = document.getElementById('chest-timer');
-
-    if (timer.innerText.includes('через')) return;
+async function openUnions() {
+    openSheet('unions-sheet');
+    const container = document.getElementById('unions-container');
+    container.innerHTML = "<p style='color: var(--text-muted);'>Загрузка...</p>";
 
     try {
-        icon.classList.add('shake');
-        timer.innerText = "Открываем...";
-
-        const res = await fetch('/api/chest/open', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({initData: tg.initData})
-        });
+        const res = await fetch('/api/unions');
         const data = await res.json();
 
-        if (data.status === "ok") {
-            setTimeout(() => {
-                icon.classList.remove('shake');
-                icon.innerText = "✨";
-                showAlert(`Вы получили: ${data.reward_text}`, "🎉", "Подарок открыт!");
-                loadProfile();
-            }, 1500);
-        } else {
-            icon.classList.remove('shake');
-            showAlert(data.message, "⏳", "Подождите");
-            checkChestStatus();
+        if (!data.unions || data.unions.length === 0) {
+            container.innerHTML = "<p>Союзов пока нет.</p>";
+            return;
         }
+
+        container.innerHTML = data.unions.map(u => `
+            <div style="margin-bottom: 15px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden;">
+                <img src="${u.image}" style="width: 100%; height: 120px; object-fit: cover;">
+                <div style="padding: 15px;">
+                    <h3 style="color: var(--accent); font-size: 18px; margin-bottom: 4px;">${u.name}</h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Владелец: ${u.owner_name}</p>
+                    <p style="font-size: 13px; margin-bottom: 12px;">${u.description}</p>
+                    <button class="primary-btn" onclick="openLink('${u.link}')" style="padding: 10px; font-size: 14px; justify-content: center;">Перейти</button>
+                </div>
+            </div>
+        `).join('');
     } catch(e) {
-        icon.classList.remove('shake');
-        showAlert("Ошибка сети", "❌", "Ошибка");
+        container.innerHTML = "<p style='color: #ef4444;'>Ошибка загрузки союзов.</p>";
     }
 }
 
-function checkChestStatus() {
-    if (!userData) return;
-    const now = Math.floor(Date.now() / 1000);
-    const last = userData.last_chest || 0;
-    const timer = document.getElementById('chest-timer');
-    const icon = document.getElementById('chest-icon');
-
-    if (now - last < 86400) {
-        const left = 86400 - (now - last);
-        const h = Math.floor(left / 3600);
-        const m = Math.floor((left % 3600) / 60);
-        timer.innerText = `Следующий через ${h} ч. ${m} мин.`;
-        timer.style.color = "var(--text-muted)";
-        icon.style.filter = "grayscale(100%)";
-    } else {
-        timer.innerText = "Нажмите, чтобы открыть!";
-        timer.style.color = "#facc15";
-        icon.style.filter = "none";
-        icon.innerText = "🎁";
-    }
+// === СНЕГОПАД ===
+const canvas = document.getElementById('snow-canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+let flakes = [];
+for (let i = 0; i < 50; i++) {
+    flakes.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2 + 1, d: Math.random() * 1 + 0.5 });
 }
+function drawSnow() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+    ctx.beginPath();
+    for (let i = 0; i < flakes.length; i++) {
+        let f = flakes[i];
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
+        f.y += f.d;
+        f.x += Math.sin(f.y / 30) * 0.5;
+        if (f.y > canvas.height) { f.y = 0; f.x = Math.random() * canvas.width; }
+    }
+    ctx.fill();
+    requestAnimationFrame(drawSnow);
+}
+drawSnow();
+window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
 
 // Инициализация
 if (isTelegram) { loadProfile(); loadRouletteHistory(); }

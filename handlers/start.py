@@ -412,13 +412,27 @@ async def on_chat_member_update(event: types.ChatMemberUpdated):
 
 
 
+
         elif is_new:
 
             user = await get_user(affected_user.id, event.chat.id)
 
-            # 1. СНАЧАЛА ПРОВЕРЯЕМ ПОДПИСКУ
+            # Если в группе нет персонажа, проверяем Mini App (chat_id=0)
+
+            if not user or not user.get("character_name"):
+
+                user_zero = await get_user(affected_user.id, 0)
+
+                if user_zero and user_zero.get("character_name"):
+                    await update_user(affected_user.id, event.chat.id, character_name=user_zero["character_name"])
+
+                    user = await get_user(affected_user.id, event.chat.id)
+
+            # --- ПРОВЕРКА ПОДПИСКИ ---
 
             sub_enabled = await get_setting("sub_enabled", "0")
+
+            # ... (дальше идет существующий код проверки подписки и приветствия)
 
             if sub_enabled == "1":
 

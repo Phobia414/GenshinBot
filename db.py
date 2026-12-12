@@ -233,6 +233,8 @@ async def init_db():
             "roulette_discount_until INTEGER DEFAULT 0",
             "roulette_discount_percent INTEGER DEFAULT 0",
             "last_chest INTEGER DEFAULT 0",
+            "about_me TEXT DEFAULT ''",
+            "quote TEXT DEFAULT ''",
         ]
         for col in missing_columns:
             try:
@@ -779,3 +781,15 @@ async def set_guild_boss(chat_id: int, boss_name: str, max_hp: int, week_start: 
         "INSERT OR REPLACE INTO guild_boss (chat_id, boss_name, current_hp, max_hp, week_start) VALUES (?, ?, ?, ?, ?)",
         (chat_id, boss_name, max_hp, max_hp, week_start)
     )
+async def init_unions_db():
+    async with aiosqlite.connect(DB_PATH) as db:
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS unions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT, image TEXT, description TEXT, 
+                owner_name TEXT, link TEXT, sort_order INTEGER DEFAULT 0
+            )
+        """)
+        # Добавим пару тестовых союзов, чтобы было что смотреть
+        await db.execute("INSERT INTO unions (name, image, description, owner_name, link, sort_order) SELECT 'Союз Тейвата', 'https://i.pinimg.com/originals/eb/9f/96/eb9f96d6b9ade9759766f4e66f6e5f3a.jpg', 'Крупнейший союз мира. Объединяем все регионы.', 'Итэр', 'https://t.me/ObitelVetra_RP', 1 WHERE NOT EXISTS (SELECT 1 FROM unions)")
+        await db.commit()
