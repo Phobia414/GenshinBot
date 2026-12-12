@@ -276,10 +276,24 @@ class CustomizeData(BaseModel):
 async def customize_profile(data: CustomizeData):
     user_info = verify_telegram_data(data.initData)
     if not user_info: raise HTTPException(status_code=403)
-    user = await get_active_user_profile(user_info['id'])
-    if not user: return {"status": "error", "message": "Профиль не найден."}
 
-    if (user.get("premium_until") or 0) <= int(time.time()):
+    user_id = user_info['id']
+    user = await get_active_user_profile(user_id)
+    if not user:
+        return {"status": "error", "message": "Профиль не найден."}
+
+    is_admin = user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок")
+
+    # Проверяем Premium. Если у профиля в группе нет премиума, проверяем профиль в ЛС (на всякий случай)
+    has_premium = (user.get("premium_until") or 0) > int(time.time())
+    if not has_premium and not is_admin:
+        pm_user = await get_user(user_id, 0)
+        if pm_user and (pm_user.get("premium_until") or 0) > int(time.time()):
+            has_premium = True
+            # Переносим премиум на группу, чтобы в будущем не было проблем
+            await update_user(user_id, user["chat_id"], premium_until=pm_user["premium_until"])
+
+    if not has_premium and not is_admin:
         return {"status": "error", "message": "У вас нет активной подписки Premium!"}
 
     allowed_fields = ["card_emoji", "profile_frame", "profile_color", "custom_status", "status_style", "web_avatar",
@@ -287,8 +301,13 @@ async def customize_profile(data: CustomizeData):
     if data.item_type not in allowed_fields:
         return {"status": "error", "message": "Недопустимое поле."}
 
-    await update_customization(user["user_id"], user["chat_id"], **{f"{data.item_type}": data.item_value})
-    return {"status": "ok", "message": "Успешно обновлено!"}
+    try:
+        # Принудительно обновляем именно в том чате, где найден профиль
+        await update_customization(user["user_id"], user["chat_id"], **{f"{data.item_type}": data.item_value})
+        return {"status": "ok", "message": "Успешно обновлено!"}
+    except Exception as e:
+        print(f"❌ Ошибка кастомизации: {e}")
+        return {"status": "error", "message": f"Ошибка базы данных: {str(e)}"}
 
 
 @app.post("/api/checkin")

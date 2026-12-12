@@ -345,7 +345,11 @@ async def update_customization(user_id, chat_id, **kwargs):
     if not kwargs: return
     fields = ", ".join(f"{k} = ?" for k in kwargs.keys())
     values = list(kwargs.values()) + [user_id, chat_id]
-    await execute(f"UPDATE users SET {fields} WHERE user_id = ? AND chat_id = ?", values)
+    try:
+        await execute(f"UPDATE users SET {fields} WHERE user_id = ? AND chat_id = ?", values)
+    except Exception as e:
+        print(f"❌ ОШИБКА БД ПРИ КАСТОМИЗАЦИИ: {e}")
+        raise e
 
 
 # ================= ПЕРСОНАЖИ =================
