@@ -560,21 +560,26 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
 function openFullProfile(userId) {
     if (!allCharsData) return;
     const allUsers = [...(allCharsData.admins || []), ...(allCharsData.users || [])];
-    const u = allUsers.find(x => x.user_id === userId);
-    if (!u) return;
 
-    document.getElementById('vp-banner').style.backgroundImage = `url('${u.image}')`;
-    document.getElementById('vp-avatar').src = u.image;
+    // Приводим к числу на всякий случай, если пришло строкой
+    const u = allUsers.find(x => Number(x.user_id) === Number(userId));
+    if (!u) {
+        console.error("Пользователь не найден:", userId);
+        return;
+    }
 
-    document.getElementById('vp-name').innerText = u.name;
+    document.getElementById('vp-banner').style.backgroundImage = `url('${u.image || ''}')`;
+    document.getElementById('vp-avatar').src = u.image || '';
+
+    document.getElementById('vp-name').innerText = u.name || "Неизвестный";
     document.getElementById('vp-username').innerText = u.username ? `@${u.username}` : "Скрыт";
-    document.getElementById('vp-region').innerText = u.region;
+    document.getElementById('vp-region').innerText = u.region || "Неизвестно";
     document.getElementById('vp-balance').innerText = (u.balance || 0).toLocaleString();
-    document.getElementById('vp-rep').innerText = u.reputation + " очков";
+    document.getElementById('vp-rep').innerText = (u.reputation || 0) + " очков";
     document.getElementById('vp-msgs').innerText = u.messages_count || u.msgs_week || 0;
     document.getElementById('vp-partner').innerText = u.partner || "Нет";
 
-    let statusText = u.rank_name !== "Игрок" ? u.rank_name : (u.custom_status || "Игрок");
+    let statusText = (u.rank_name && u.rank_name !== "Игрок") ? u.rank_name : (u.custom_status || "Игрок");
     let st = document.getElementById('vp-status');
     st.innerText = statusText;
     st.className = "";

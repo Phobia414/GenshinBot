@@ -66,7 +66,12 @@ async def cb_profile(query, callback_data, user, chat_id):
 
     name = esc(user_display_name(user))
 
+    # Вывод титула и "О себе"
+    title_line = f"🏷 <b>{esc(user['title'])}</b>\n" if user.get("title") else ""
+    about_line = f"\n📝 <i>{esc(user['about_me'])}</i>\n" if user.get("about_me") else ""
+
     if user["partner_id"]:
+        await update_user(user["partner_id"], chat_id, partner_name=name)
         partner_line = f"❤️ {esc(user['partner_name'])}"
     else:
         partner_line = "❤️ Свободен(а)"
@@ -88,9 +93,11 @@ async def cb_profile(query, callback_data, user, chat_id):
     text = (
         f"─ [ 🖼 ПРОФИЛЬ ] ─\n\n"
         f"🍃 {name}\n"
+        f"{title_line}"
         f"{admin_rank_text}\n"
         f"💰 Баланс: <b>{user['balance']}</b>\n\n"
-        f"🎖️ Репутация: <b>{rep_title}</b>\n\n"
+        f"🎖️ Репутация: <b>{rep_title}</b>\n"
+        f"{about_line}\n"
         f"{partner_line}"
     )
 
