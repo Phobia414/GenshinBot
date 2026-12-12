@@ -20,5 +20,3 @@ from . import admin_apply
 from . import admin_review
 from . import custom_shop
 from . import farm
-from . import admin_content    # <--- В САМОМ КОНЦЕ
-from . import premium_features
