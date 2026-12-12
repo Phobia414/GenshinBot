@@ -57,13 +57,28 @@ async def cmd_give_primogems(message: types.Message):
         parse_mode="Markdown",
         reply_markup=back_kb(message.from_user.id)
     )
-@dp.message(Command("transfer_coins"))
-async def cmd_transfer_coins(message: types.Message, amount: int):
-    chat_id = message.chat.id
-    target_ref, display = extract_target(message)
 
+
+@dp.message(Command("pay"))
+async def cmd_pay_coins(message: types.Message):
+    chat_id = message.chat.id
+    if message.chat.type not in ("group", "supergroup"):
+        return await message.answer("❌ Переводы доступны только в группе.")
+
+    target_ref, display = extract_target(message)
     if target_ref is None:
-        return await message.answer("Ответь на сообщение игрока или укажи @username.")
+        return await message.answer(
+            "Используй: <code>/pay 500</code> (ответом на сообщение) или <code>/pay @user 500</code>",
+            parse_mode="HTML")
+
+    # Парсим сумму
+    parts = message.text.split()
+    if len(parts) < 2 or not parts[-1].isdigit():
+        return await message.answer("Укажи сумму в конце (например: /pay 500).")
+
+    amount = int(parts[-1])
+    if amount <= 0:
+        return await message.answer("❌ Сумма должна быть больше 0.")
 
     if isinstance(target_ref, str):
         target_id = await resolve_user_id(target_ref)
@@ -73,22 +88,26 @@ async def cmd_transfer_coins(message: types.Message, amount: int):
         target_id = target_ref
 
     if target_id == message.from_user.id:
-        return await message.answer("❌ Себе нельзя.")
+        return await message.answer("❌ Себе переводить нельзя.")
 
     sender = await _ensure_user(message.from_user.id, chat_id)
-    await _ensure_user(target_id, chat_id)
+    target_user = await _ensure_user(target_id, chat_id)
 
     if sender["balance"] < amount:
         return await message.answer("❌ У тебя недостаточно монет.")
 
-    await update_user(message.from_user.id, chat_id, balance=sender["balance"] - amount)
-    target_user = await get_user(target_id, chat_id)
-    await update_user(target_id, chat_id, balance=target_user["balance"] + amount)
+    # Подтверждение перевода
+    b = InlineKeyboardBuilder()
+    b.button(text="✅ Да, перевести",
+             callback_data=ConfirmCB(action="transfer", owner_id=message.from_user.id, target_id=target_id,
+                                     amount=amount).pack())
+    b.button(text="❌ Отмена", callback_data="cancel_confirm")
+    b.adjust(1)
 
+    target_name = esc(target_user['character_name']) if target_user else display
     await message.answer(
-        f"💰 Ты перевёл **{amount}** монет участнику {esc(display)}!",
-        parse_mode="Markdown",
-        reply_markup=back_kb(message.from_user.id)
+        f"⚠️ Вы точно хотите перевести <b>{amount}</b> монет игроку <b>{target_name}</b>?",
+        reply_markup=b.as_markup(), parse_mode="HTML"
     )
 
 

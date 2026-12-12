@@ -191,6 +191,12 @@ async def init_db():
                 is_private INTEGER DEFAULT 0
             )
         """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS project_news (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT, content TEXT, image TEXT, created_at INTEGER
+            )
+        """)
         # Миграция для новых колонок в анкетах админов
         try:
             await db.execute("ALTER TABLE admin_applications ADD COLUMN q_pos TEXT")
@@ -235,6 +241,8 @@ async def init_db():
             "last_chest INTEGER DEFAULT 0",
             "about_me TEXT DEFAULT ''",
             "quote TEXT DEFAULT ''",
+            "title TEXT DEFAULT ''",
+            "about_me TEXT DEFAULT ''",
         ]
         for col in missing_columns:
             try:

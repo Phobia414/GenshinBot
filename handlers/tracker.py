@@ -539,6 +539,11 @@ async def handle_interaction(message, user, matched_phrase, chat_id, custom_inte
 
 async def show_user_card(message, user, tg_user, chat_id):
     name = esc(user["character_name"] or "Не выбран")
+    is_prem = (user.get("premium_until", 0) or 0) > int(time.time()) or user.get("user_id") == OWNER_ID
+    prem_star = " ⭐" if is_prem else ""
+
+    title_line = f"🏷 <b>{esc(user['title'])}</b>\n" if user.get("title") else ""
+    about_line = f"\n📝 <i>{esc(user['about_me'])}</i>\n" if user.get("about_me") else ""
 
     if user["partner_id"]:
         status = "💍 В браке" if user["is_married"] else "💕 В отношениях"
@@ -575,7 +580,8 @@ async def show_user_card(message, user, tg_user, chat_id):
         join_date = f"📅 В группе с: {fs.day} {MONTHS[fs.month - 1]}\n"
 
     text = (
-        f"🎭 {name}\n"
+        f"🎭 {name}{prem_star}\n"
+        f"{title_line}"
         f"{admin_rank_text}"
         f"{join_date}\n"
         f"💬 Всего сообщений: {user['messages_count']}\n"
@@ -583,7 +589,8 @@ async def show_user_card(message, user, tg_user, chat_id):
         f"📅 За неделю: {user.get('msgs_week', 0)}\n"
         f"🗓 За месяц: {user.get('msgs_month', 0)}\n\n"
         f"🎖️ Репутация: {rep_level} / 10\n"
-        f"💰 Баланс: {user['balance']}\n\n"
+        f"💰 Баланс: {user['balance']}\n"
+        f"{about_line}\n"
         f"{partner_line}{child_line}"
     )
 
@@ -615,7 +622,6 @@ async def show_user_card(message, user, tg_user, chat_id):
             except Exception:
                 await message.answer(text, reply_markup=back_kb(message.from_user.id))
                 return
-
 
 async def check_board_auto(message):
     from state import get_board_lock

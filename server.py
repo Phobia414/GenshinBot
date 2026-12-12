@@ -78,15 +78,6 @@ async def get_active_user_profile(user_id):
     return user[0] if user else None
 
 
-async def transfer_to_owner(user_id, chat_id, amount):
-    if amount <= 0: return
-    owner = await get_user(OWNER_ID, chat_id)
-    if not owner:
-        await create_user(OWNER_ID, chat_id)
-        owner = await get_user(OWNER_ID, chat_id)
-    await update_user(OWNER_ID, chat_id, balance=(owner["balance"] or 0) + amount)
-
-
 def format_timestamp(ts):
     if not ts or ts == 0: return "Неизвестно"
     return datetime.fromtimestamp(ts).strftime('%d.%m.%Y')
@@ -97,7 +88,7 @@ async def get_tg_image(file_id: str):
     try:
         file = await bot.get_file(file_id)
         return RedirectResponse(url=f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file.file_path}")
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=404)
 
 
@@ -152,26 +143,12 @@ async def get_profile(init_data: str):
         "profile_color": user.get("profile_color", ""), "custom_status": user.get("custom_status", ""),
         "status_style": user.get("status_style", "normal"),
         "username": user.get("username", ""), "card_bg": user.get("card_bg", ""),
-        "last_chest": user.get("last_chest", 0),
-        "about_me": user.get("about_me", ""),
-        "quote": user.get("quote", ""),
-        "free_spins": user.get("free_spins", 0),
-        "roulette_discount_until": user.get("roulette_discount_until", 0),
+        "about_me": user.get("about_me", ""), "quote": user.get("quote", ""),
+        "free_spins": user.get("free_spins", 0), "roulette_discount_until": user.get("roulette_discount_until", 0),
         "roulette_discount_percent": user.get("roulette_discount_percent", 0),
-        "discount_expires": user.get("discount_expires", 0),
-        "discount_percent": user.get("discount_percent", 0),
+        "discount_expires": user.get("discount_expires", 0), "discount_percent": user.get("discount_percent", 0),
+        "last_chest": user.get("last_chest", 0)
     }
-
-
-@app.get("/api/get_invite")
-async def get_invite(init_data: str):
-    user_info = verify_telegram_data(init_data)
-    if not user_info: raise HTTPException(status_code=403)
-    try:
-        link = await bot.create_chat_invite_link(chat_id=FLUD_CHAT_ID, member_limit=1)
-        return {"status": "ok", "link": link.invite_link}
-    except Exception as e:
-        return {"status": "error", "message": f"Ошибка Telegram: {str(e)}"}
 
 
 @app.get("/api/shop")
@@ -232,6 +209,7 @@ async def buy_item(data: BuyData):
         price = PRICE_ELIXIR
     elif data.item == "photo":
         price = PRICE_PHOTO_CHANGE
+
     if discount: price = int(price * (100 - discount) / 100)
     if user["balance"] < price: return {"status": "error", "message": "Недостаточно монет!"}
 
@@ -255,7 +233,6 @@ async def buy_item(data: BuyData):
     elif data.item == "photo":
         return {"status": "upload_ready", "message": "Выберите фото.", "type": "web_avatar"}
 
-    await transfer_to_owner(user["user_id"], chat_id, price)
     return {"status": "ok", "message": msg}
 
 
@@ -279,7 +256,6 @@ async def buy_premium(data: PremiumData):
     if user["balance"] < price: return {"status": "error", "message": "Недостаточно монет!"}
 
     await update_user(user["user_id"], chat_id, balance=user["balance"] - price)
-    await transfer_to_owner(user["user_id"], chat_id, price)
 
     now = int(time.time())
     curr = user.get("premium_until", 0)
@@ -354,7 +330,6 @@ async def upload_image(init_data: str = Form(...), image_type: str = Form(...), 
         if discount: price = int(price * (100 - discount) / 100)
         if user["balance"] < price: return {"status": "error", "message": "Недостаточно монет!"}
         await update_user(user_id, chat_id, balance=user["balance"] - price)
-        await transfer_to_owner(user_id, chat_id, price)
 
     if len(content) > 5 * 1024 * 1024:
         return {"status": "error", "message": "Файл слишком большой! Максимум 5 МБ."}
@@ -479,22 +454,14 @@ async def apply_form(data: ApplicationData):
     user_id = user_info['id']
     chat_id = 0
 
-    # === ВАЛИДАЦИЯ ===
-    if not (data.character_name or "").strip():
-        return {"status": "error", "message": "Не выбран персонаж."}
+    if not (data.character_name or "").strip(): return {"status": "error", "message": "Не выбран персонаж."}
     age_str = (data.age or "").strip()
-    if not age_str.isdigit() or int(age_str) < 14:
-        return {"status": "error", "message": "Возраст должен быть числом от 14 лет."}
-    if len((data.experience or "").strip()) < 5:
-        return {"status": "error", "message": "Опыт слишком короткий (мин. 5 символов)."}
-    if len((data.about or "").strip()) < 30:
-        return {"status": "error", "message": "О себе слишком коротко (мин. 30 символов)."}
-    if len((data.timezone or "").strip()) < 3:
-        return {"status": "error", "message": "Укажите часовой пояс."}
-    if len((data.source or "").strip()) < 3:
-        return {"status": "error", "message": "Укажите, откуда узнали."}
-    if len((data.activity or "").strip()) < 3:
-        return {"status": "error", "message": "Укажите ожидаемую активность."}
+    if not age_str.isdigit() or int(age_str) < 14: return {"status": "error", "message": "Возраст от 14 лет."}
+    if len((data.experience or "").strip()) < 5: return {"status": "error", "message": "Опыт слишком короткий."}
+    if len((data.about or "").strip()) < 30: return {"status": "error", "message": "О себе слишком коротко."}
+    if len((data.timezone or "").strip()) < 3: return {"status": "error", "message": "Укажите часовой пояс."}
+    if len((data.source or "").strip()) < 3: return {"status": "error", "message": "Укажите, откуда узнали."}
+    if len((data.activity or "").strip()) < 3: return {"status": "error", "message": "Укажите активность."}
 
     existing_app = await fetch_all("SELECT status FROM applications WHERE user_id = ? AND chat_id = ?",
                                    (user_id, chat_id))
@@ -506,7 +473,6 @@ async def apply_form(data: ApplicationData):
             return {"status": "error", "message": "Ваша анкета уже принята!"}
 
     await update_user(user_id, chat_id, character_name=data.character_name.strip())
-
     await save_application(
         user_id, chat_id, data.character_name.strip(),
         age_str, data.experience.strip(), data.about.strip(),
@@ -541,35 +507,24 @@ async def apply_form(data: ApplicationData):
     return {"status": "ok", "message": "Анкета отправлена!"}
 
 
-# ================= РУЛЕТКА =================
-
 ROULETTE_PRIZES = [
-    {"type": "coins", "val": 100000, "text": "🏆 ДЖЕКПОТ! 100 000 монет!", "weight": 1},
-    {"type": "coins", "val": 500, "text": "💰 500 монет", "weight": 18},
-    {"type": "coins", "val": 1000, "text": "💰 1000 монет", "weight": 15},
-    {"type": "empty", "text": "😔 Пусто", "weight": 10},
-    {"type": "coins", "val": 2000, "text": "💰 2000 монет", "weight": 10},
-    {"type": "coins", "val": 4000, "text": "💰 4000 монет", "weight": 7},
-    {"type": "coins", "val": 5000, "text": "💰 5000 монет", "weight": 5},
-    {"type": "coins", "val": 10000, "text": "💰 10 000 монет!", "weight": 3},
-    {"type": "discount", "val": 10, "text": "🏷 Скидка 10%", "weight": 6},
-    {"type": "free_spin", "val": 1, "text": "🎁 Бесплатный прокрут", "weight": 5},
-    {"type": "free_spin", "val": 3, "text": "🎁 3 бесплатных прокрута", "weight": 3},
-    {"type": "premium", "val": 1, "text": "👑 Premium на 1 день", "weight": 4},
-    {"type": "premium", "val": 7, "text": "👑 Premium на 7 дней", "weight": 2},
-    {"type": "premium", "val": 30, "text": "👑 Premium на 30 дней", "weight": 2},
-    {"type": "clean_protect", "val": 7, "text": "🛡 Защита от чистки на 7 дней", "weight": 4},
-    {"type": "roulette_discount", "val": 50, "text": "🏷 Скидка 50% на прокрут", "weight": 5},
+    {"type": "empty", "text": "😔 Пусто", "weight": 40.0},
+    {"type": "coins", "val": 500, "text": "💰 500 монет", "weight": 20.0},
+    {"type": "coins", "val": 1000, "text": "💰 1000 монет", "weight": 15.0},
+    {"type": "coins", "val": 2000, "text": "💰 2000 монет", "weight": 10.0},
+    {"type": "coins", "val": 4000, "text": "💰 4000 монет", "weight": 5.0},
+    {"type": "coins", "val": 5000, "text": "💰 5000 монет", "weight": 3.0},
+    {"type": "coins", "val": 10000, "text": "💰 10 000 монет", "weight": 1.5},
+    {"type": "discount", "val": 10, "text": "🏷 Скидка 10%", "weight": 2.5},
+    {"type": "roulette_discount", "val": 50, "text": "🏷 Скидка 50%", "weight": 1.0},
+    {"type": "clean_protect", "val": 7, "text": "🛡 Защита от чистки", "weight": 0.8},
+    {"type": "free_spin", "val": 1, "text": "🎁 Бесплатный прокрут", "weight": 0.5},
+    {"type": "free_spin", "val": 3, "text": "🎁 3 бесплатных прокрута", "weight": 0.2},
+    {"type": "premium", "val": 1, "text": "👑 Premium на 1 день", "weight": 0.3},
+    {"type": "premium", "val": 7, "text": "👑 Premium на 7 дней", "weight": 0.1},
+    {"type": "premium", "val": 30, "text": "👑 Premium на 30 дней", "weight": 0.05},
+    {"type": "coins", "val": 100000, "text": "🏆 ДЖЕКПОТ 100К!", "weight": 0.05},
 ]
-
-
-@app.get("/api/roulette/prizes")
-async def get_roulette_prizes():
-    total = sum(p["weight"] for p in ROULETTE_PRIZES)
-    return {"prizes": [
-        {"text": p["text"], "type": p["type"], "chance": round(p["weight"] / total * 100, 1),
-         "val": p.get("val", 0)} for p in ROULETTE_PRIZES
-    ]}
 
 
 @app.post("/api/roulette/spin")
@@ -586,12 +541,7 @@ async def spin_roulette(data: BuyData):
     rd_pct = int(user.get("roulette_discount_percent", 0) or 0) if rd_until > now else 0
 
     base_price = 2000
-    if free_spins > 0:
-        final_price = 0
-    elif rd_pct > 0:
-        final_price = int(base_price * (100 - rd_pct) / 100)
-    else:
-        final_price = base_price
+    final_price = 0 if free_spins > 0 else (int(base_price * (100 - rd_pct) / 100) if rd_pct > 0 else base_price)
 
     if (user["balance"] or 0) < final_price:
         return {"status": "error", "message": f"Недостаточно монет! Нужно {final_price}."}
@@ -600,13 +550,13 @@ async def spin_roulette(data: BuyData):
 
     choices = []
     for i, p in enumerate(ROULETTE_PRIZES):
-        choices.extend([i] * p["weight"])
+        choices.extend([i] * int(p["weight"] * 100))  # Умножаем на 100 для точности
+
     prize_index = random.choice(choices)
     result = ROULETTE_PRIZES[prize_index]
 
     updates = {"balance": new_balance}
-    if free_spins > 0:
-        updates["free_spins"] = free_spins - 1
+    if free_spins > 0: updates["free_spins"] = free_spins - 1
 
     if result["type"] == "coins":
         updates["balance"] = new_balance + result["val"]
@@ -627,8 +577,6 @@ async def spin_roulette(data: BuyData):
         updates["roulette_discount_percent"] = result["val"]
 
     await update_user(user["user_id"], chat_id, **updates)
-    if final_price > 0:
-        await transfer_to_owner(user["user_id"], chat_id, final_price)
 
     try:
         await add_roulette_history(user["user_id"], chat_id, result["text"], result["type"], result.get("val", 0))
@@ -651,8 +599,6 @@ async def get_roulette_history_api(init_data: str):
                        "time": datetime.fromtimestamp(h["created_at"]).strftime("%H:%M")} for h in history]}
 
 
-# ================= СУНДУК, FAQ, ГАЙД =================
-
 class ChestData(BaseModel):
     initData: str
 
@@ -661,7 +607,6 @@ class ChestData(BaseModel):
 async def open_daily_chest(data: ChestData):
     user_info = verify_telegram_data(data.initData)
     if not user_info: raise HTTPException(status_code=403)
-
     user = await get_active_user_profile(user_info['id'])
     if not user: return {"status": "error", "message": "Профиль не найден."}
 
@@ -671,35 +616,33 @@ async def open_daily_chest(data: ChestData):
 
     if now - last_chest < 86400:
         left = 86400 - (now - last_chest)
-        h = left // 3600
-        m = (left % 3600) // 60
-        return {"status": "error", "message": f"Подарок появится через {h} ч. {m} мин."}
+        return {"status": "error", "message": f"Подарок появится через {left // 3600} ч. {(left % 3600) // 60} мин."}
 
     rand = random.random()
     if rand < 0.60:
-        reward_val = random.choice([100, 200, 300, 500, 800])
+        reward_val = random.choice([100, 200, 300, 500])
         reward_text = f"💰 {reward_val} монет"
         await update_user(user["user_id"], chat_id, balance=(user["balance"] or 0) + reward_val)
-    elif rand < 0.85:
-        reward_val = random.choice([5, 10, 15, 20])
-        reward_text = f"💎 {reward_val} примогемов"
-        await update_user(user["user_id"], chat_id, primogems=(user.get("primogems", 0) or 0) + reward_val)
-    elif rand < 0.95:
-        reward_val = 1000
-        reward_text = f"💰 1000 монет"
+    elif rand < 0.90:
+        reward_val = random.choice([800, 1000, 1500])
+        reward_text = f"💰 {reward_val} монет"
+        await update_user(user["user_id"], chat_id, balance=(user["balance"] or 0) + reward_val)
+    elif rand < 0.99:
+        reward_val = 3000
+        reward_text = f"💰 3000 монет"
         await update_user(user["user_id"], chat_id, balance=(user["balance"] or 0) + reward_val)
     else:
-        reward_val = 5000
-        reward_text = f"🏆 ДЖЕКПОТ! 5000 монет"
+        reward_val = 10000
+        reward_text = f"🏆 ДЖЕКПОТ! 10 000 монет"
         await update_user(user["user_id"], chat_id, balance=(user["balance"] or 0) + reward_val)
-
     await update_user(user["user_id"], chat_id, last_chest=now)
     return {"status": "ok", "reward_text": reward_text}
+
 
 @app.get("/api/about")
 async def get_about():
     return {
-        "text": "🌸 **Обитель Ветра** — это уютный ролевой флуд, где каждый найдет себе место.\n\nМы создали этот мир для общения, творчества и интересных историй. У нас есть уникальные персонажи, система отношений, экономика и союзы.\n\nПрисоединяйся к нам, чтобы стать частью большой семьи!"}
+        "text": "🌸 **Обитель Ветра** — это уютный ролевой флуд, где каждый найдет себе место.\n\nМы создали этот мир для общения, творчества и интересных историй."}
 
 
 @app.get("/api/faq")
@@ -707,62 +650,38 @@ async def get_faq():
     return {"faq": [
         {"q": "Как выбрать персонажа?",
          "a": "Нажмите «Начать регистрацию» на главной странице, выберите героя из сетки и заполните анкету."},
-        {"q": "Сколько ждать одобрения анкеты?",
+        {"q": "Сколько ждать одобрения?",
          "a": "Обычно от 1 до 24 часов. Как только админ проверит, вам придет уведомление."},
         {"q": "Как получать монеты?",
-         "a": "За общение в чате, выполнение заданий, открытие сундука дня и игру в рулетку."},
-        {"q": "Что такое Premium?",
-         "a": "Это подписка, открывающая доступ к кастомизации профиля (рамки, фоны, аватарки)."},
-        {"q": "Как завести пару?", "a": "Напишите в чат «Брак» в ответ на сообщение понравившегося игрока."}
+         "a": "За общение в чате, выполнение заданий, открытие подарка дня и игру в рулетку."},
+        {"q": "Что такое Premium?", "a": "Это подписка, открывающая доступ к кастомизации профиля."}
     ]}
 
 
 @app.get("/api/guide")
 async def get_guide():
     return {"steps": [
-        {"icon": "🎭", "title": "1. Выберите героя",
-         "desc": "Откройте Mini App и подайте анкету, выбрав свободного персонажа."},
-        {"icon": "⏳", "title": "2. Дождитесь одобрения",
-         "desc": "Администрация проверит вашу заявку и пришлет ссылку на группу."},
-        {"icon": "💬", "title": "3. Общайтесь",
-         "desc": "Заходите в чат, знакомьтесь, участвуйте в ролевых взаимодействиях."},
-        {"icon": "💰", "title": "4. Зарабатывайте",
-         "desc": "Открывайте сундук дня, отмечайтесь на неделе, играйте в рулетку."},
-        {"icon": "❤️", "title": "5. Создайте семью",
-         "desc": "Найдите вторую половинку, заведите детей и живите счастливо!"}
+        {"icon": "🎭", "title": "1. Выберите героя", "desc": "Подайте анкету, выбрав свободного персонажа."},
+        {"icon": "⏳", "title": "2. Дождитесь одобрения", "desc": "Администрация проверит вашу заявку."},
+        {"icon": "💰", "title": "3. Зарабатывайте", "desc": "Открывайте подарок дня, играйте в рулетку."}
     ]}
-@app.get("/")
-async def serve_index():
-    return FileResponse("webapp/index.html")
-
-
-app.mount("/", StaticFiles(directory="webapp"), name="webapp")
-
-
-# ================= ПРОФИЛЬ И СОЮЗЫ =================
-class ProfileUpdateData(BaseModel):
-    initData: str
-    about_me: str = None
-    quote: str = None
-
-
-@app.post("/api/profile/update")
-async def update_profile_text(data: ProfileUpdateData):
-    user_info = verify_telegram_data(data.initData)
-    if not user_info: raise HTTPException(status_code=403)
-    user = await get_active_user_profile(user_info['id'])
-    if not user: return {"status": "error", "message": "Профиль не найден."}
-
-    updates = {}
-    if data.about_me is not None: updates["about_me"] = data.about_me[:200]
-    if data.quote is not None: updates["quote"] = data.quote[:120]
-
-    if updates:
-        await update_user(user["user_id"], user["chat_id"], **updates)
-    return {"status": "ok", "message": "Профиль обновлён!"}
 
 
 @app.get("/api/unions")
 async def get_unions():
     unions = await fetch_all("SELECT * FROM unions ORDER BY sort_order ASC")
     return {"unions": unions}
+
+
+@app.get("/api/news")
+async def get_news():
+    news = await fetch_all("SELECT * FROM project_news ORDER BY created_at DESC LIMIT 20")
+    return {"news": news}
+
+
+@app.get("/")
+async def serve_index():
+    return FileResponse("webapp/index.html")
+
+
+app.mount("/", StaticFiles(directory="webapp"), name="webapp")

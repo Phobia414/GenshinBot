@@ -160,22 +160,22 @@ async function doCheckIn() {
 
 // === РУЛЕТКА ===
 const ROULETTE_PRIZES = [
-    {text: "🏆 100К", full: "🏆 ДЖЕКПОТ! 100 000 монет!", color: "#eab308", type: "coins", weight: 1},
-    {text: "💰 500", full: "💰 500 монет", color: "#3b82f6", type: "coins", weight: 18},
-    {text: "💰 1000", full: "💰 1000 монет", color: "#06b6d4", type: "coins", weight: 15},
-    {text: "😔 Пусто", full: "😔 Пусто", color: "#64748b", type: "empty", weight: 10},
-    {text: "💰 2000", full: "💰 2000 монет", color: "#22c55e", type: "coins", weight: 10},
-    {text: "💰 4000", full: "💰 4000 монет", color: "#16a34a", type: "coins", weight: 7},
-    {text: "💰 5000", full: "💰 5000 монет", color: "#84cc16", type: "coins", weight: 5},
-    {text: "💰 10К", full: "💰 10 000 монет", color: "#eab308", type: "coins", weight: 3},
-    {text: "🏷 -10%", full: "🏷 Скидка 10%", color: "#a855f7", type: "discount", weight: 6},
-    {text: "🎁 ×1", full: "🎁 Бесплатный прокрут", color: "#ec4899", type: "free_spin", weight: 5},
-    {text: "🎁 ×3", full: "🎁 3 бесплатных прокрута", color: "#db2777", type: "free_spin", weight: 3},
-    {text: "👑 1д", full: "👑 Premium на 1 день", color: "#0ea5e9", type: "premium", weight: 4},
-    {text: "👑 7д", full: "👑 Premium на 7 дней", color: "#0284c7", type: "premium", weight: 2},
-    {text: "👑 30д", full: "👑 Premium на 30 дней", color: "#7c3aed", type: "premium", weight: 2},
-    {text: "🛡 7д", full: "🛡 Защита от чистки на 7 дней", color: "#ef4444", type: "clean_protect", weight: 4},
-    {text: "🏷 -50%", full: "🏷 Скидка 50% на прокрут", color: "#a855f7", type: "roulette_discount", weight: 5},
+    {text: "😔 Пусто", full: "😔 Пусто", color: "#64748b", type: "empty", weight: 40.0},
+    {text: "💰 500", full: "💰 500 монет", color: "#3b82f6", type: "coins", weight: 20.0},
+    {text: "💰 1000", full: "💰 1000 монет", color: "#06b6d4", type: "coins", weight: 15.0},
+    {text: "💰 2000", full: "💰 2000 монет", color: "#22c55e", type: "coins", weight: 10.0},
+    {text: "💰 4000", full: "💰 4000 монет", color: "#16a34a", type: "coins", weight: 5.0},
+    {text: "💰 5000", full: "💰 5000 монет", color: "#84cc16", type: "coins", weight: 3.0},
+    {text: "💰 10К", full: "💰 10 000 монет", color: "#eab308", type: "coins", weight: 1.5},
+    {text: "🏷 -10%", full: "🏷 Скидка 10%", color: "#a855f7", type: "discount", weight: 2.5},
+    {text: "🏷 -50%", full: "🏷 Скидка 50% на прокрут", color: "#a855f7", type: "roulette_discount", weight: 1.0},
+    {text: "🛡 7д", full: "🛡 Защита от чистки на 7 дней", color: "#ef4444", type: "clean_protect", weight: 0.8},
+    {text: "🎁 ×1", full: "🎁 Бесплатный прокрут", color: "#ec4899", type: "free_spin", weight: 0.5},
+    {text: "🎁 ×3", full: "🎁 3 бесплатных прокрута", color: "#db2777", type: "free_spin", weight: 0.2},
+    {text: "👑 1д", full: "👑 Premium на 1 день", color: "#0ea5e9", type: "premium", weight: 0.3},
+    {text: "👑 7д", full: "👑 Premium на 7 дней", color: "#0284c7", type: "premium", weight: 0.1},
+    {text: "👑 30д", full: "👑 Premium на 30 дней", color: "#7c3aed", type: "premium", weight: 0.05},
+    {text: "🏆 100К", full: "🏆 ДЖЕКПОТ! 100 000 монет!", color: "#eab308", type: "coins", weight: 0.05},
 ];
 
 function renderRouletteWheel() {
@@ -194,7 +194,7 @@ function renderRouletteWheel() {
 
     wheel.querySelectorAll('.wheel-label').forEach(el => el.remove());
 
-    const radius = 105;
+    const radius = 90;
     ROULETTE_PRIZES.forEach((p, i) => {
         const centerAngle = i * sectorAngle;
         const label = document.createElement('div');
@@ -214,7 +214,7 @@ function loadRoulettePrizes() {
     container.innerHTML = ROULETTE_PRIZES.map(p => `
         <div class="prize-row" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: rgba(0,0,0,0.25); border-radius: 8px; margin-bottom: 6px; border-left: 3px solid ${p.color};">
             <span style="font-weight: 700; font-size: 13px; color: var(--text-main);">${p.full}</span>
-            <span style="font-weight: 900; font-size: 13px; color: ${p.color};">${(p.weight / total * 100).toFixed(0)}%</span>
+            <span style="font-weight: 900; font-size: 13px; color: ${p.color};">${(p.weight / total * 100).toFixed(2)}%</span>
         </div>
     `).join('');
 }
@@ -646,13 +646,15 @@ handleSearch('reg-char-search', 'reg-chars-container', true);
 // === ЗАГРУЗКА ФОТО ===
 function openUploadSheet(type) {
     currentUploadType = type;
-    document.getElementById('upload-title').innerText = 'Загрузка аватарки';
+    const title = (type === 'web_banner') ? 'Загрузка баннера' : 'Загрузка аватарки';
+    document.getElementById('upload-title').innerText = title;
     document.getElementById('upload-preview').style.display = 'none';
     document.getElementById('upload-preview').src = '';
     document.getElementById('upload-placeholder').style.display = 'block';
     document.getElementById('file-input').value = '';
     const btn = document.getElementById('btn-save-image');
     btn.style.display = 'none'; btn.innerText = 'Сохранить'; btn.disabled = false;
+    closeModal('modal-customize');
     openSheet('upload-image-sheet');
 }
 
@@ -682,7 +684,11 @@ async function saveImage() {
     try {
         const res = await fetch('/api/upload_image', { method: 'POST', body: formData });
         const result = await res.json();
-        if (result.status === "ok") { showAlert("✅ Изображение успешно обновлено!", "✅", "Успешно"); closeSheets(); loadProfile(); }
+        if (result.status === "ok") {
+            showAlert("✅ Изображение успешно обновлено!", "✅", "Успешно");
+            closeSheets();
+            loadProfile();
+        }
         else { showAlert(result.message, "❌", "Ошибка"); }
     } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
     finally { btn.innerText = originalText; btn.disabled = false; btn.style.opacity = '1'; }
@@ -912,6 +918,32 @@ async function openUnions() {
         `).join('');
     } catch(e) {
         container.innerHTML = "<p style='color: #ef4444;'>Ошибка загрузки союзов.</p>";
+    }
+}
+
+async function openNews() {
+    openSheet('news-sheet');
+    const container = document.getElementById('news-container');
+    container.innerHTML = "<p style='color: var(--text-muted); text-align: center;'>Загрузка...</p>";
+
+    try {
+        const res = await fetch('/api/news');
+        const data = await res.json();
+
+        if (!data.news || data.news.length === 0) {
+            container.innerHTML = "<p style='text-align: center;'>Новостей пока нет.</p>";
+            return;
+        }
+
+        container.innerHTML = data.news.map(n => `
+            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 15px;">
+                ${n.image ? `<img src="${n.image}" style="width: 100%; height: 150px; object-fit: cover; border-radius: 10px; margin-bottom: 10px;">` : ''}
+                <h3 style="color: var(--accent); font-size: 16px; margin-bottom: 5px;">${n.title}</h3>
+                <p style="font-size: 13px; color: var(--text-main); line-height: 1.5;">${n.content}</p>
+            </div>
+        `).join('');
+    } catch(e) {
+        container.innerHTML = "<p style='color: #ef4444; text-align: center;'>Ошибка загрузки новостей.</p>";
     }
 }
 

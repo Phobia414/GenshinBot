@@ -1,3 +1,4 @@
+import time
 from aiogram import types, F
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 

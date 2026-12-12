@@ -300,9 +300,10 @@ async def cb_profile(query, callback_data, user, chat_id):
 
     name = esc(user_display_name(user))
 
-    # Фикс имени партнера
+    # ИСПРАВЛЕНИЕ ОШИБКИ:
     if user["partner_id"]:
         await update_user(user["partner_id"], chat_id, partner_name=name)
+        partner_line = f"❤️ {esc(user['partner_name'])}"
     else:
         partner_line = "❤️ Свободен(а)"
 
@@ -332,7 +333,6 @@ async def cb_profile(query, callback_data, user, chat_id):
     fallback = get_character_image(user["character_name"]) if user["character_name"] else None
     image = await get_section_image("profile", fallback, chat_id)
     await edit_or_send(query, text, profile_kb(query.from_user.id), image_url=image)
-
 @dp.callback_query(MenuCB.filter(F.action == "adventurers"))
 @inject_user
 async def cb_adventurers(query, callback_data, user, chat_id):
