@@ -16,10 +16,8 @@ from config import OWNER_ID, SENTRY_DSN, QUIZ_CHAT_ID
 from db import (
     init_db, init_settings_db, load_custom_data_to_state, get_setting, init_known_groups_db,
     init_gacha_db, init_gacha_images_db, load_gacha_images, get_known_groups,
-    fetch_all, execute, update_user,
-    get_world_boss, set_world_boss, set_guild_boss
+    fetch_all, execute, update_user
 )
-from bosses import WORLD_BOSSESл
 from state import (
     _cb_cooldown, _cmd_cooldown, _propose_cooldown, _duel_cooldown,
     _boss_cooldown, _inter_cooldown, _call_cooldown
@@ -92,24 +90,6 @@ async def restore_chat_lists():
         log.info(f"✅ Списки ролей обновлены в {len(groups)} каналах.")
     except Exception as e:
         log.error(f"Ошибка при восстановлении списков: {e}")
-
-
-async def rotate_bosses():
-    try:
-        boss_name = random.choice(list(WORLD_BOSSES.keys()))
-        boss = WORLD_BOSSES[boss_name]
-        now_ts = int(datetime.now(timezone.utc).timestamp())
-
-        groups = await get_known_groups()
-        groups.append(0)
-
-        for chat_id in groups:
-            await set_world_boss(chat_id, boss_name, boss["hp"], now_ts)
-            await set_guild_boss(chat_id, boss_name, boss["hp"], now_ts)
-
-        log.info(f"🐉 Новый мировой босс: {boss_name} ({boss['hp']} HP) для всех чатов")
-    except Exception as e:
-        log.exception(f"Boss rotation error: {e}")
 
 
 async def cleanup_cooldowns():
@@ -305,16 +285,6 @@ async def main():
 
     await restore_chat_lists()
 
-    now = datetime.now(timezone.utc)
-    if now.weekday() == 5 and now.hour >= 12:
-        groups = await get_known_groups()
-        groups.append(0)
-        for chat_id in groups:
-            wb = await get_world_boss(chat_id)
-            week_start = now.replace(hour=12, minute=0, second=0, microsecond=0).timestamp()
-            if not wb or wb['week_start'] < week_start:
-                await rotate_bosses()
-                break
     await set_bot_commands()
 
     scheduler = AsyncIOScheduler(timezone="Europe/Moscow")
