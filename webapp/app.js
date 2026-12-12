@@ -400,6 +400,10 @@ async function executeBuyPrem(plan) {
 
 async function applyCustom(type, value) {
     if (!tg) return;
+    if (!userData?.is_premium && !userData?.is_admin) {
+        return showAlert("Для смены оформления нужна подписка Обитель Premium!", "👑", "Ошибка");
+    }
+
     try {
         const res = await fetch('/api/customize', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -472,7 +476,7 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
             }
 
             html += `
-                <div class="admin-row-card ${a.rank_css} ${frameClass} ${bgClass}" style="position: relative; cursor: pointer; ${bgStyle}" onclick="openFullProfile(${a.user_id})">
+                <div class="admin-row-card ${a.rank_css} ${frameClass} ${bgClass}" style="position: relative; cursor: pointer; ${bgStyle}" onclick="openFullProfile('${a.user_id}')">
                     ${emojiHtml}
                     <img src="${a.image}" class="admin-row-img" loading="lazy">
                     <div class="admin-row-info">
@@ -516,7 +520,7 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
             }
 
             html += `
-                <div class="admin-row-card user-card-glow ${frameClass} ${bgClass}" style="position: relative; cursor: pointer; ${bgStyle}" onclick="openFullProfile(${u.user_id})">
+                <div class="admin-row-card user-card-glow ${frameClass} ${bgClass}" style="position: relative; cursor: pointer; ${bgStyle}" onclick="openFullProfile('${u.user_id}')">
                     ${emojiHtml}
                     <img src="${u.image}" class="admin-row-img" loading="lazy">
                     <div class="admin-row-info">
@@ -561,8 +565,7 @@ function openFullProfile(userId) {
     if (!allCharsData) return;
     const allUsers = [...(allCharsData.admins || []), ...(allCharsData.users || [])];
 
-    // Приводим к числу на всякий случай, если пришло строкой
-    const u = allUsers.find(x => Number(x.user_id) === Number(userId));
+    const u = allUsers.find(x => String(x.user_id) === String(userId));
     if (!u) {
         console.error("Пользователь не найден:", userId);
         return;
@@ -592,7 +595,8 @@ function openFullProfile(userId) {
     av.className = "profile-avatar-img";
     if (u.profile_frame) av.classList.add(`frame-${u.profile_frame}`);
 
-    document.getElementById('modal-view-profile').classList.add('active');
+    const modal = document.getElementById('modal-view-profile');
+    if (modal) modal.classList.add('active');
 }
 
 async function startRegistration() {
