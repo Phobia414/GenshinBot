@@ -1,9 +1,9 @@
+import time
 from aiogram import types
 from aiogram.filters import Command
 from bot_instance import bot, dp
 from config import OWNER_ID
 from db import execute
-import time
 
 
 @dp.message(Command("addunion"))
