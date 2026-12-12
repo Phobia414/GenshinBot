@@ -765,3 +765,17 @@ async def save_apply_message(user_id, chat_id, admin_id, text, is_from_admin):
         "VALUES (?, ?, ?, ?, ?, ?)",
         (user_id, chat_id, admin_id, text, is_from_admin, now)
     )
+async def get_world_boss(chat_id: int):
+    return await fetch_one("SELECT * FROM world_boss WHERE chat_id = ?", (chat_id,))
+
+async def set_world_boss(chat_id: int, boss_name: str, max_hp: int, week_start: int):
+    await execute(
+        "INSERT OR REPLACE INTO world_boss (chat_id, boss_name, current_hp, max_hp, week_start) VALUES (?, ?, ?, ?, ?)",
+        (chat_id, boss_name, max_hp, max_hp, week_start)
+    )
+
+async def set_guild_boss(chat_id: int, boss_name: str, max_hp: int, week_start: int):
+    await execute(
+        "INSERT OR REPLACE INTO guild_boss (chat_id, boss_name, current_hp, max_hp, week_start) VALUES (?, ?, ?, ?, ?)",
+        (chat_id, boss_name, max_hp, max_hp, week_start)
+    )

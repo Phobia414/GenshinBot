@@ -16,8 +16,10 @@ from config import OWNER_ID, SENTRY_DSN, QUIZ_CHAT_ID
 from db import (
     init_db, init_settings_db, load_custom_data_to_state, get_setting, init_known_groups_db,
     init_gacha_db, init_gacha_images_db, load_gacha_images, get_known_groups,
-    fetch_all, execute, update_user
+    fetch_all, execute, update_user,
+    get_world_boss, set_world_boss, set_guild_boss
 )
+from bosses import WORLD_BOSSESл
 from state import (
     _cb_cooldown, _cmd_cooldown, _propose_cooldown, _duel_cooldown,
     _boss_cooldown, _inter_cooldown, _call_cooldown
