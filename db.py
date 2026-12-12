@@ -229,6 +229,10 @@ async def init_db():
             "custom_status TEXT DEFAULT ''",
             "card_bg TEXT DEFAULT ''",
             "status_style TEXT DEFAULT 'normal'",
+            "free_spins INTEGER DEFAULT 0",
+            "roulette_discount_until INTEGER DEFAULT 0",
+            "roulette_discount_percent INTEGER DEFAULT 0",
+            "last_chest INTEGER DEFAULT 0",
         ]
         for col in missing_columns:
             try:

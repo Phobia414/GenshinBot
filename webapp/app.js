@@ -149,6 +149,74 @@ async function doCheckIn() {
 }
 
 // === РУЛЕТКА ===
+const ROULETTE_PRIZES = [
+    {text: "🏆 100К", full: "🏆 ДЖЕКПОТ! 100 000 монет!", color: "#eab308", type: "coins", weight: 1},
+    {text: "💰 500", full: "💰 500 монет", color: "#3b82f6", type: "coins", weight: 18},
+    {text: "💰 1000", full: "💰 1000 монет", color: "#06b6d4", type: "coins", weight: 15},
+    {text: "😔 Пусто", full: "😔 Пусто", color: "#64748b", type: "empty", weight: 10},
+    {text: "💰 2000", full: "💰 2000 монет", color: "#22c55e", type: "coins", weight: 10},
+    {text: "💰 4000", full: "💰 4000 монет", color: "#16a34a", type: "coins", weight: 7},
+    {text: "💰 5000", full: "💰 5000 монет", color: "#84cc16", type: "coins", weight: 5},
+    {text: "💰 10К", full: "💰 10 000 монет", color: "#eab308", type: "coins", weight: 3},
+    {text: "🏷 -10%", full: "🏷 Скидка 10%", color: "#a855f7", type: "discount", weight: 6},
+    {text: "🎁 ×1", full: "🎁 Бесплатный прокрут", color: "#ec4899", type: "free_spin", weight: 5},
+    {text: "🎁 ×3", full: "🎁 3 бесплатных прокрута", color: "#db2777", type: "free_spin", weight: 3},
+    {text: "👑 1д", full: "👑 Premium на 1 день", color: "#0ea5e9", type: "premium", weight: 4},
+    {text: "👑 7д", full: "👑 Premium на 7 дней", color: "#0284c7", type: "premium", weight: 2},
+    {text: "👑 30д", full: "👑 Premium на 30 дней", color: "#7c3aed", type: "premium", weight: 2},
+    {text: "🛡 7д", full: "🛡 Защита от чистки на 7 дней", color: "#ef4444", type: "clean_protect", weight: 4},
+    {text: "🏷 -50%", full: "🏷 Скидка 50% на прокрут", color: "#a855f7", type: "roulette_discount", weight: 5},
+];
+
+function renderRouletteWheel() {
+    const wheel = document.getElementById('roulette-wheel');
+    if (!wheel) return;
+    const N = ROULETTE_PRIZES.length;
+    const sectorAngle = 360 / N;
+
+    // 1. Рисуем цветные сектора
+    const stops = ROULETTE_PRIZES.map((p, i) => {
+        const start = i * sectorAngle;
+        const end = (i + 1) * sectorAngle;
+        return `${p.color} ${start}deg ${end}deg`;
+    }).join(', ');
+
+    wheel.style.background = `conic-gradient(from ${-sectorAngle / 2}deg, ${stops})`;
+
+    // 2. Удаляем старые подписи
+    wheel.querySelectorAll('.wheel-label').forEach(el => el.remove());
+
+    // 3. Добавляем новые подписи
+    const radius = 105; // Расстояние от центра до текста
+    ROULETTE_PRIZES.forEach((p, i) => {
+        // Центр сектора (для 0-го сектора это 0 градусов)
+        const centerAngle = i * sectorAngle;
+        const label = document.createElement('div');
+        label.className = 'wheel-label';
+        label.textContent = p.text;
+        label.style.left = '50%';
+        label.style.top = '50%';
+        label.style.transformOrigin = '0 0';
+
+        // Поворачиваем на угол сектора, сдвигаем к краю и разворачиваем текст вдоль радиуса
+        label.style.transform = `rotate(${centerAngle - 90}deg) translateX(${radius}px) rotate(90deg) translate(-50%, -50%)`;
+
+        wheel.appendChild(label);
+    });
+}
+
+function loadRoulettePrizes() {
+    const container = document.getElementById('roulette-prizes-list');
+    if (!container) return;
+    const total = ROULETTE_PRIZES.reduce((s, p) => s + p.weight, 0);
+    container.innerHTML = ROULETTE_PRIZES.map(p => `
+        <div class="prize-row" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: rgba(0,0,0,0.25); border-radius: 8px; margin-bottom: 6px; border-left: 3px solid ${p.color};">
+            <span style="font-weight: 700; font-size: 13px; color: var(--text-main);">${p.full}</span>
+            <span style="font-weight: 900; font-size: 13px; color: ${p.color};">${(p.weight / total * 100).toFixed(0)}%</span>
+        </div>
+    `).join('');
+}
+
 async function spinRoulette() {
     if (!tg) return;
     const btn = document.getElementById('btn-spin');
@@ -176,27 +244,47 @@ async function spinRoulette() {
         }
 
         const prizeIndex = data.prize_index;
-        const sectorCenter = (prizeIndex * 45) + 22.5;
-        const spins = 5;
-        const randomOffset = (Math.random() - 0.5) * 30;
+        const N = ROULETTE_PRIZES.length;
+        const sectorAngle = 360 / N;
+        const sectorCenter = (prizeIndex * sectorAngle) + sectorAngle / 2;
+
+        // Крутим так, чтобы центр нужного сектора оказался под указателем (0°)
+        const spins = 8;
+        const randomOffset = (Math.random() - 0.5) * sectorAngle * 0.5;
         const targetAngle = (360 * spins) + (360 - sectorCenter + randomOffset);
 
-        wheel.style.transition = "transform 4.5s cubic-bezier(0.15, 0.9, 0.2, 1)";
+        wheel.classList.add('spinning');
+        wheel.style.transition = "transform 7s cubic-bezier(0.2, 0.85, 0.15, 1)";
         wheel.style.transform = `rotate(${targetAngle}deg)`;
 
-        await new Promise(resolve => setTimeout(resolve, 4700));
+        // Haptic feedback каждые 300 мс во время спина
+        let hapticCount = 0;
+        const hapticInterval = setInterval(() => {
+            try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {}
+            hapticCount++;
+        }, 300);
+
+        await new Promise(resolve => setTimeout(resolve, 7200));
+
+        clearInterval(hapticInterval);
+        try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {}
 
         resultText.innerText = data.result.text;
         resultText.style.color = "#fbbf24";
 
-        userData.balance = data.new_balance;
-        const balEl = document.getElementById('profile-balance');
-        if (balEl) balEl.innerText = data.new_balance.toLocaleString();
+        // Сброс колеса в исходное положение через полсекунды
+        setTimeout(() => {
+            wheel.classList.remove('spinning');
+            wheel.style.transition = "none";
+            wheel.style.transform = "rotate(0deg)";
+            void wheel.offsetWidth;
+        }, 800);
 
-        wheel.style.transition = "none";
-        wheel.style.transform = `rotate(0deg)`;
-        void wheel.offsetWidth;
-        wheel.style.transition = "transform 4.5s cubic-bezier(0.15, 0.9, 0.2, 1)";
+        if (data.new_balance !== undefined) {
+            userData.balance = data.new_balance;
+            const balEl = document.getElementById('profile-balance');
+            if (balEl) balEl.innerText = data.new_balance.toLocaleString();
+        }
         loadRouletteHistory();
     } catch (e) {
         resultText.innerText = "Ошибка сети";
@@ -222,7 +310,7 @@ async function loadRouletteHistory() {
         container.innerHTML = items.map(h => {
             let cls = "history-item";
             if (h.type === "empty") cls += " hist-empty";
-            if (h.type === "coins" && h.text.includes("5000")) cls += " hist-jackpot";
+            if (h.type === "coins" && h.text.includes("100")) cls += " hist-jackpot";
             return `<div class="${cls}"><div><span class="hist-name">${h.name}</span><span class="hist-time">${h.time}</span></div><span class="hist-prize">${h.text}</span></div>`;
         }).join('');
     } catch (e) {
@@ -300,7 +388,6 @@ async function applyCustom(type, value) {
             showAlert(data.message, "✅", "Успешно");
             loadProfile();
             if (allCharsData) loadCharacters();
-            // Окно кастомизации больше не закрывается
         } else {
             showAlert(data.message, "❌", "Ошибка");
         }
@@ -354,7 +441,6 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
             let colorClass = a.profile_color ? `color-${a.profile_color}` : "";
             let emojiHtml = a.card_emoji ? `<div class="card-emoji-badge">${a.card_emoji}</div>` : "";
 
-            // Проверка фона
             let bgClass = "";
             let bgStyle = "";
             if (a.card_bg) {
@@ -399,7 +485,6 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
             let colorClass = u.profile_color ? `color-${u.profile_color}` : "";
             let emojiHtml = u.card_emoji ? `<div class="card-emoji-badge">${u.card_emoji}</div>` : "";
 
-            // Проверка фона
             let bgClass = "";
             let bgStyle = "";
             if (u.card_bg) {
@@ -433,11 +518,12 @@ function renderCharacters(regions, admins, users, containerId, isForReg) {
 
             if (chars.length > 0) {
                 hasChars = true;
-                charsHtml += `<div class="chars-region-title">${reg.region}</div><div class="chars-grid">`;
+                // Жестко задаем сетку в стилях, чтобы карточки шли в 2 колонки
+                charsHtml += `<div class="chars-region-title">${reg.region}</div><div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">`;
                 charsHtml += chars.map(c => `
                     <div class="char-card ${c.taken ? 'taken' : ''}" ${!c.taken && isForReg ? `onclick="selectChar('${c.name}')"` : ''}>
-                        <img src="${c.image}" class="char-img" loading="lazy">
-                        <div class="char-name">${c.name}</div>
+                        <img src="${c.image}" class="char-img" loading="lazy" style="width: 100%; height: 130px; object-fit: cover;">
+                        <div class="char-name" style="padding: 10px 4px; font-size: 13px; font-weight: 700;">${c.name}</div>
                     </div>`).join('');
                 charsHtml += `</div>`;
             }
@@ -495,13 +581,16 @@ const handleSearch = (inputId, containerId, isForReg) => {
     input.addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
         if (!query) {
-            if (allCharsData) renderCharacters(allCharsData.regions, allCharsData.admins || [], allCharsData.users || [], containerId, isForReg);
+            if (allCharsData) renderCharacters(allCharsData.regions, [], [], containerId, isForReg);
             return;
         }
-        const filtered = allRegionsData.map(reg => {
+        if (!allCharsData) return;
+
+        const filtered = allCharsData.regions.map(reg => {
             const matched = reg.chars.filter(c => c.name.toLowerCase().includes(query));
             return { ...reg, chars: matched };
         }).filter(reg => reg.chars.length > 0);
+
         renderCharacters(filtered, [], [], containerId, isForReg);
     });
 };
@@ -564,7 +653,7 @@ document.querySelectorAll('.nav-item').forEach(item => {
         if(targetEl) targetEl.classList.add('active');
 
         if (targetId === 'screen-shop') loadShop();
-        if (targetId === 'screen-roulette') loadRouletteHistory();
+        if (targetId === 'screen-roulette') { loadRouletteHistory(); loadRoulettePrizes(); }
         if (targetId === 'screen-chars') loadCharacters();
     });
 });
@@ -581,7 +670,7 @@ function closeSheets() {
 }
 
 // === РЕГИСТРАЦИЯ ===
-function startRegistration() {
+async function startRegistration() {
     selectedCharForReg = "";
     document.getElementById('form-char-name').value = "";
     document.getElementById('form-age').value = "";
@@ -590,22 +679,72 @@ function startRegistration() {
     document.getElementById('form-tz').value = "";
     document.getElementById('form-source').value = "";
     document.getElementById('form-activity').value = "";
-    if (allRegionsData.length === 0) loadCharacters();
+
+    ['age','exp','about','tz','source','activity'].forEach(k => {
+        const h = document.getElementById('hint-' + k);
+        if (h) h.innerText = '';
+    });
+
+    // ГАРАНТИРОВАННО ЖДЕМ ЗАГРУЗКУ ПЕРСОНАЖЕЙ
+    if (!allCharsData || !allCharsData.regions) {
+        await loadCharacters();
+    } else {
+        renderCharacters(allCharsData.regions, [], [], 'reg-chars-container', true);
+    }
+
     openSheet('select-char-sheet');
+}
+
+function _setHint(key, msg) {
+    const el = document.getElementById('hint-' + key);
+    if (el) el.innerText = msg || '';
+}
+
+function _validateApplication() {
+    const age = (document.getElementById('form-age').value || '').trim();
+    const exp = (document.getElementById('form-exp').value || '').trim();
+    const about = (document.getElementById('form-about').value || '').trim();
+    const tz = (document.getElementById('form-tz').value || '').trim();
+    const source = (document.getElementById('form-source').value || '').trim();
+    const activity = (document.getElementById('form-activity').value || '').trim();
+
+    let ok = true;
+    ['age','exp','about','tz','source','activity'].forEach(k => _setHint(k, ''));
+
+    if (!selectedCharForReg) { showAlert("Сначала выберите персонажа!", "⚠️", "Внимание"); return false; }
+
+    const ageNum = parseInt(age, 10);
+    if (!age || isNaN(ageNum) || ageNum < 14) { _setHint('age', 'Возраст должен быть числом от 14 лет'); ok = false; }
+    else if (ageNum > 99) { _setHint('age', 'Слишком большой возраст'); ok = false; }
+
+    if (exp.length < 5) { _setHint('exp', 'Минимум 5 символов. Расскажите про опыт'); ok = false; }
+    if (about.length < 30) { _setHint('about', 'Минимум 30 символов. Расскажите о себе подробнее'); ok = false; }
+    if (tz.length < 3) { _setHint('tz', 'Укажите часовой пояс'); ok = false; }
+    if (source.length < 3) { _setHint('source', 'Откуда узнали о нас?'); ok = false; }
+    if (activity.length < 3) { _setHint('activity', 'Укажите ожидаемую активность'); ok = false; }
+
+    return ok;
 }
 
 async function submitApplication() {
     if (!tg) return;
-    if (!selectedCharForReg) return showAlert("Сначала выберите персонажа!", "⚠️", "Внимание");
+    if (!_validateApplication()) {
+        showAlert("Заполните все поля правильно (см. подсказки под полями).", "⚠️", "Проверьте анкету");
+        return;
+    }
+
+    const btn = document.getElementById('btn-submit-application');
+    const oldText = btn.innerText;
+    btn.disabled = true; btn.innerText = "Отправка...";
 
     const payload = {
         initData: tg.initData, character_name: selectedCharForReg,
-        age: document.getElementById('form-age').value,
-        experience: document.getElementById('form-exp').value || "Не указан",
-        about: document.getElementById('form-about').value || "Не указано",
-        timezone: document.getElementById('form-tz').value || "Не указан",
-        source: document.getElementById('form-source').value || "Не указан",
-        activity: document.getElementById('form-activity').value || "Не указана"
+        age: document.getElementById('form-age').value.trim(),
+        experience: document.getElementById('form-exp').value.trim(),
+        about: document.getElementById('form-about').value.trim(),
+        timezone: document.getElementById('form-tz').value.trim(),
+        source: document.getElementById('form-source').value.trim(),
+        activity: document.getElementById('form-activity').value.trim()
     };
 
     try {
@@ -613,7 +752,11 @@ async function submitApplication() {
         const result = await res.json();
         showAlert(result.message, result.status === "ok" ? "✅" : "❌", "Регистрация");
         if (result.status === "ok") { closeSheets(); loadProfile(); }
-    } catch(e) { showAlert("Ошибка сети.", "❌", "Ошибка"); }
+    } catch(e) {
+        showAlert("Ошибка сети.", "❌", "Ошибка");
+    } finally {
+        btn.disabled = false; btn.innerText = oldText;
+    }
 }
 
 // === СНЕГОПАД ===
@@ -643,4 +786,176 @@ function drawSnow() {
 drawSnow();
 window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
 
+// Инициализация
 if (isTelegram) { loadProfile(); loadRouletteHistory(); }
+renderRouletteWheel();
+loadRoulettePrizes();
+// ================= ЕЖЕДНЕВНЫЙ ПОДАРОК =================
+async function openChest() {
+    if (!tg) return;
+    const icon = document.getElementById('chest-icon');
+    const timer = document.getElementById('chest-timer');
+
+    if (timer.innerText.includes('через')) return;
+
+    try {
+        icon.classList.add('shake');
+        timer.innerText = "Открываем...";
+
+        const res = await fetch('/api/chest/open', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg.initData})
+        });
+        const data = await res.json();
+
+        if (data.status === "ok") {
+            setTimeout(() => {
+                icon.classList.remove('shake');
+                icon.innerText = "✨";
+                showAlert(`Вы получили: ${data.reward_text}`, "🎉", "Подарок открыт!");
+                loadProfile();
+            }, 1500);
+        } else {
+            icon.classList.remove('shake');
+            showAlert(data.message, "⏳", "Подождите");
+            checkChestStatus();
+        }
+    } catch(e) {
+        icon.classList.remove('shake');
+        showAlert("Ошибка сети", "❌", "Ошибка");
+    }
+}
+
+function checkChestStatus() {
+    if (!userData) return;
+    const now = Math.floor(Date.now() / 1000);
+    const last = userData.last_chest || 0;
+    const timer = document.getElementById('chest-timer');
+    const icon = document.getElementById('chest-icon');
+
+    if (now - last < 86400) {
+        const left = 86400 - (now - last);
+        const h = Math.floor(left / 3600);
+        const m = Math.floor((left % 3600) / 60);
+        timer.innerText = `Следующий через ${h} ч. ${m} мин.`;
+        timer.style.color = "var(--text-muted)";
+        icon.style.filter = "grayscale(100%)";
+    } else {
+        timer.innerText = "Нажмите, чтобы открыть!";
+        timer.style.color = "#facc15";
+        icon.style.filter = "none";
+        icon.innerText = "🎁";
+    }
+}
+
+// ================= СТАТИЧЕСКИЕ СТРАНИЦЫ =================
+async function openAbout() {
+    openSheet('about-sheet');
+    const el = document.getElementById('about-content');
+    if (el.innerText === "Загрузка...") {
+        const res = await fetch('/api/about');
+        const data = await res.json();
+        el.innerHTML = data.text.replace(/\n/g, '<br>');
+    }
+}
+
+async function openGuide() {
+    openSheet('guide-sheet');
+    const el = document.getElementById('guide-content');
+    if (el.innerHTML === "") {
+        const res = await fetch('/api/guide');
+        const data = await res.json();
+        el.innerHTML = data.steps.map(s => `
+            <div style="display: flex; gap: 15px; margin-bottom: 15px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
+                <div style="font-size: 24px;">${s.icon}</div>
+                <div>
+                    <h3 style="font-size: 15px; margin-bottom: 4px; color: var(--text-main);">${s.title}</h3>
+                    <p style="font-size: 13px; color: var(--text-muted); margin: 0;">${s.desc}</p>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+async function openFaq() {
+    openSheet('faq-sheet');
+    const el = document.getElementById('faq-content');
+    if (el.innerHTML === "") {
+        const res = await fetch('/api/faq');
+        const data = await res.json();
+        // Используем нативные теги details/summary для аккордеона (не ломает JS)
+        el.innerHTML = data.faq.map(f => `
+            <details style="margin-bottom: 10px; background: rgba(0,0,0,0.2); border-radius: 12px; padding: 15px; cursor: pointer;">
+                <summary style="font-weight: 700; font-size: 14px; outline: none; list-style: none; display: flex; justify-content: space-between;">
+                    ${f.q} <span>▼</span>
+                </summary>
+                <div style="margin-top: 10px; font-size: 13px; color: var(--text-muted); line-height: 1.5;">
+                    ${f.a}
+                </div>
+            </details>
+        `).join('');
+    }
+}
+
+// ================= ЕЖЕДНЕВНЫЙ ПОДАРОК =================
+async function openChest() {
+    if (!tg) return;
+    const icon = document.getElementById('chest-icon');
+    const timer = document.getElementById('chest-timer');
+
+    if (timer.innerText.includes('через')) return;
+
+    try {
+        icon.classList.add('shake');
+        timer.innerText = "Открываем...";
+
+        const res = await fetch('/api/chest/open', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg.initData})
+        });
+        const data = await res.json();
+
+        if (data.status === "ok") {
+            setTimeout(() => {
+                icon.classList.remove('shake');
+                icon.innerText = "✨";
+                showAlert(`Вы получили: ${data.reward_text}`, "🎉", "Подарок открыт!");
+                loadProfile();
+            }, 1500);
+        } else {
+            icon.classList.remove('shake');
+            showAlert(data.message, "⏳", "Подождите");
+            checkChestStatus();
+        }
+    } catch(e) {
+        icon.classList.remove('shake');
+        showAlert("Ошибка сети", "❌", "Ошибка");
+    }
+}
+
+function checkChestStatus() {
+    if (!userData) return;
+    const now = Math.floor(Date.now() / 1000);
+    const last = userData.last_chest || 0;
+    const timer = document.getElementById('chest-timer');
+    const icon = document.getElementById('chest-icon');
+
+    if (now - last < 86400) {
+        const left = 86400 - (now - last);
+        const h = Math.floor(left / 3600);
+        const m = Math.floor((left % 3600) / 60);
+        timer.innerText = `Следующий через ${h} ч. ${m} мин.`;
+        timer.style.color = "var(--text-muted)";
+        icon.style.filter = "grayscale(100%)";
+    } else {
+        timer.innerText = "Нажмите, чтобы открыть!";
+        timer.style.color = "#facc15";
+        icon.style.filter = "none";
+        icon.innerText = "🎁";
+    }
+}
+
+// Инициализация
+if (isTelegram) { loadProfile(); loadRouletteHistory(); }
+renderRouletteWheel();
+loadRoulettePrizes();

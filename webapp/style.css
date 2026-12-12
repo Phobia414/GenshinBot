@@ -30,13 +30,10 @@ body.theme-light .sheet-overlay { background: rgba(255,255,255,0.5); }
     left: 0;
     width: 100vw;
     height: 100vh;
-    pointer-events: none;   /* клики проходят сквозь снег */
+    pointer-events: none;
     z-index: 0;
 }
-html {
-    width: 100%;
-    overflow-x: hidden;
-}
+html { width: 100%; overflow-x: hidden; }
 
 body {
     background-color: var(--bg-main);
@@ -46,13 +43,12 @@ body {
     width: 100%;
     overflow-x: hidden;
     transition: background 0.3s;
-    /* display: flex + justify-content: center УБИРАЕМ */
 }
 
 .app-container {
     width: 100%;
     max-width: 480px;
-    margin: 0 auto;              /* центрирование вместо flex */
+    margin: 0 auto;
     padding: 24px 20px 90px 20px;
     position: relative;
     z-index: 1;
@@ -189,11 +185,92 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
 .user-card-glow .admin-row-name { color: var(--text-main); }
 
 /* КОЛЕСО РУЛЕТКИ */
-.wheel-container { position: relative; display: flex; justify-content: center; align-items: center; margin: 30px 0 30px 0; padding-top: 20px; }
-.wheel-pointer { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent; border-top: 26px solid #fbbf24; filter: drop-shadow(0 3px 8px rgba(251, 191, 36, 0.8)); z-index: 10; }
-.wheel { width: 220px; height: 220px; border-radius: 50%; border: 10px solid #fbbf24; background: conic-gradient(#ef4444 0deg 45deg, #3b82f6 45deg 90deg, #22c55e 90deg 135deg, #eab308 135deg 180deg, #a855f7 180deg 225deg, #ef4444 225deg 270deg, #3b82f6 270deg 315deg, #22c55e 315deg 360deg); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(251, 191, 36, 0.5), inset 0 0 20px rgba(0,0,0,0.4); transition: transform 4.5s cubic-bezier(0.15, 0.9, 0.2, 1); position: relative; }
-.wheel::before { content: ''; position: absolute; width: 100%; height: 100%; border-radius: 50%; background: repeating-conic-gradient(from 0deg, transparent 0deg 44deg, rgba(0,0,0,0.15) 44deg 45deg); pointer-events: none; }
-.wheel-inner { width: 80px; height: 80px; background: #040b0a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 40px; border: 4px solid #fbbf24; box-shadow: 0 0 20px rgba(251, 191, 36, 0.4); z-index: 2; }
+.wheel-wrap {
+    position: relative;
+    width: 320px;
+    height: 340px;
+    margin: 10px auto 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.wheel-pointer {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 18px solid transparent;
+    border-right: 18px solid transparent;
+    border-top: 32px solid #fbbf24;
+    filter: drop-shadow(0 4px 10px rgba(251, 191, 36, 0.9));
+    z-index: 20;
+    animation: pointerBounce 1.5s ease-in-out infinite;
+}
+@keyframes pointerBounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(3px); }
+}
+.wheel-disc {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    border: 10px solid #fbbf24;
+    box-shadow: 0 0 40px rgba(251, 191, 36, 0.6), inset 0 0 30px rgba(0,0,0,0.5);
+    transition: transform 7s cubic-bezier(0.2, 0.85, 0.15, 1);
+    margin-top: 30px;
+    will-change: transform;
+}
+.wheel-disc.spinning {
+    animation: wheelPulse 0.8s ease-in-out infinite;
+}
+@keyframes wheelPulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(251, 191, 36, 0.6), inset 0 0 30px rgba(0,0,0,0.5); }
+    50% { box-shadow: 0 0 70px rgba(251, 191, 36, 0.9), inset 0 0 40px rgba(0,0,0,0.5); }
+}
+.wheel-disc::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    /* Начинаем с -11.25deg, чтобы совпадало с 16 секторами */
+    background: repeating-conic-gradient(from -11.25deg, transparent 0deg 21.5deg, rgba(0,0,0,0.4) 21.5deg 22.5deg);
+    pointer-events: none;
+    z-index: 2;
+}
+.wheel-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #040b0a, #0d2623);
+    border: 4px solid #fbbf24;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    z-index: 10;
+    box-shadow: 0 0 25px rgba(251, 191, 36, 0.6);
+}
+.wheel-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: 0 0;
+    font-size: 10px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,1), 0 0 5px rgba(0,0,0,1);
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 5;
+    letter-spacing: 0.3px;
+}
 .roulette-result { font-size: 18px; font-weight: 800; margin: 20px 0; color: #fbbf24; min-height: 28px; text-shadow: 0 0 10px rgba(251, 191, 36, 0.4); transition: 0.3s; }
 .roulette-history-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
 .history-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(0,0,0,0.25); border-radius: 10px; border-left: 3px solid var(--accent); font-size: 13px; }
@@ -204,6 +281,10 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
 .history-item.hist-empty .hist-prize { color: var(--text-muted); }
 .history-item.hist-jackpot { border-left-color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
 .history-item.hist-jackpot .hist-prize { color: #fbbf24; }
+
+.roulette-prizes-list { display: flex; flex-direction: column; gap: 4px; }
+.prize-row { transition: 0.2s; }
+.prize-row:hover { background: rgba(255,255,255,0.05); }
 
 /* МОДАЛКИ И ШТОРКИ */
 .custom-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 2000; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.3s; }
@@ -229,9 +310,17 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
 .theme-circle:active { transform: scale(0.9); border-color: #fff; }
 
 .form-group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
-.form-group input, .form-group textarea { background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); padding: 16px; border-radius: 12px; color: white; font-size: 14px; outline: none; }
+.form-group input, .form-group textarea { background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); padding: 16px; border-radius: 12px; color: white; font-size: 14px; outline: none; width: 100%; }
 .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
 .form-group textarea { resize: none; height: 100px; }
+
+.field-hint {
+    font-size: 11px;
+    color: #ef4444;
+    margin-top: 4px;
+    min-height: 14px;
+    padding-left: 4px;
+}
 
 .upload-preview-container { position: relative; width: 100%; height: 200px; background: rgba(0,0,0,0.4); border: 2px dashed var(--border-color); border-radius: 16px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 10px; }
 #upload-preview { width: 100%; height: 100%; object-fit: cover; }
@@ -263,350 +352,138 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
 }
 
-/* ============================================================
-   1. ДОПИСЫВАЕМ ОБОРВАННЫЕ АНИМАЦИИ РАМОК
-   ============================================================ */
+/* ===== Магазин Premium — крупные плашки ===== */
+.premium-plan-btn { padding: 20px 18px !important; }
+.premium-plan-btn .text-content h3 { font-size: 20px !important; margin-bottom: 6px; }
+.premium-plan-btn .text-content p { font-size: 16px !important; font-weight: 700; color: var(--text-main) !important; }
+.premium-plan-btn .price-old { font-size: 14px !important; }
+.premium-plan-btn .price-new { font-size: 18px !important; color: #4ade80; font-weight: 900; }
 
+/* ===== Рамки ===== */
+@keyframes fireGlow {
+    0% { box-shadow: 0 0 10px #ef4444, inset 0 0 5px #ef4444; border-color: #ef4444; }
+    50% { box-shadow: 0 0 20px #f97316, inset 0 0 10px #f97316; border-color: #f97316; }
+    100% { box-shadow: 0 0 10px #ef4444, inset 0 0 5px #ef4444; border-color: #ef4444; }
+}
 @keyframes iceGlow {
-    0%   { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
-    50%  { box-shadow: 0 0 22px #7dd3fc, inset 0 0 12px #7dd3fc; border-color: #7dd3fc; }
+    0% { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
+    50% { box-shadow: 0 0 22px #7dd3fc, inset 0 0 12px #7dd3fc; border-color: #7dd3fc; }
     100% { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
 }
 @keyframes goldGlow {
-    0%   { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
-    50%  { box-shadow: 0 0 24px #fde68a, inset 0 0 12px #fde68a; border-color: #fde68a; }
+    0% { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
+    50% { box-shadow: 0 0 24px #fde68a, inset 0 0 12px #fde68a; border-color: #fde68a; }
     100% { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
 }
 @keyframes purpleGlow {
-    0%   { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
-    50%  { box-shadow: 0 0 24px #d8b4fe, inset 0 0 12px #d8b4fe; border-color: #d8b4fe; }
+    0% { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
+    50% { box-shadow: 0 0 24px #d8b4fe, inset 0 0 12px #d8b4fe; border-color: #d8b4fe; }
     100% { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
 }
 @keyframes rainbowGlow {
-    0%   { border-color:#ef4444; box-shadow: 0 0 15px #ef4444; }
-    20%  { border-color:#eab308; box-shadow: 0 0 15px #eab308; }
-    40%  { border-color:#22c55e; box-shadow: 0 0 15px #22c55e; }
-    60%  { border-color:#3b82f6; box-shadow: 0 0 15px #3b82f6; }
-    80%  { border-color:#a855f7; box-shadow: 0 0 15px #a855f7; }
+    0% { border-color:#ef4444; box-shadow: 0 0 15px #ef4444; }
+    20% { border-color:#eab308; box-shadow: 0 0 15px #eab308; }
+    40% { border-color:#22c55e; box-shadow: 0 0 15px #22c55e; }
+    60% { border-color:#3b82f6; box-shadow: 0 0 15px #3b82f6; }
+    80% { border-color:#a855f7; box-shadow: 0 0 15px #a855f7; }
     100% { border-color:#ef4444; box-shadow: 0 0 15px #ef4444; }
 }
-
-.frame-fire    { border: 2px solid #ef4444 !important; animation: fireGlow 1.5s infinite alternate; }
-.frame-ice     { border: 2px solid #3b82f6 !important; animation: iceGlow 2s infinite alternate; }
-.frame-gold    { border: 2px solid #fbbf24 !important; animation: goldGlow 1.8s infinite alternate; }
-.frame-purple  { border: 2px solid #a855f7 !important; animation: purpleGlow 1.8s infinite alternate; }
+.frame-fire { border: 2px solid #ef4444 !important; animation: fireGlow 1.5s infinite alternate; }
+.frame-ice { border: 2px solid #3b82f6 !important; animation: iceGlow 2s infinite alternate; }
+.frame-gold { border: 2px solid #fbbf24 !important; animation: goldGlow 1.8s infinite alternate; }
+.frame-purple { border: 2px solid #a855f7 !important; animation: purpleGlow 1.8s infinite alternate; }
 .frame-rainbow { border: 2px solid #ef4444 !important; animation: rainbowGlow 3s linear infinite; }
 
-
-/* ============================================================
-   2. НЕОНОВАЯ ВОЛНА — проскакивает по карточке
-   ============================================================ */
-
-.neon-wave {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-}
-
-.neon-wave::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(115deg,
-        transparent 35%,
-        rgba(255,255,255,0.06) 42%,
-        var(--accent, #2dd4bf) 50%,
-        rgba(255,255,255,0.06) 58%,
-        transparent 65%);
-    background-size: 250% 100%;
-    background-repeat: no-repeat;
-    mix-blend-mode: screen;
-    opacity: .45;
-    animation: neonSweep 4s cubic-bezier(.4, 0, .2, 1) infinite;
-    pointer-events: none;
-    z-index: -1;               /* ← было 0, теперь -1 */
-}
-
-/* ЭТУ строку удалить полностью:
-.neon-wave > * { position: relative; z-index: 1; }
-*/
-
-@keyframes neonSweep {
-    0%   { background-position: 220% 0; }
-    55%  { background-position: -120% 0; }
-    100% { background-position: -120% 0; }
-}
-
-/* вариации */
-.neon-wave--slow::before { animation-duration: 7s; }
-.neon-wave--fast::before { animation-duration: 2.4s; }
-.neon-wave--gold::before {
-    background: linear-gradient(115deg,
-        transparent 35%,
-        rgba(255,255,255,0.08) 42%,
-        #fbbf24 50%,
-        rgba(255,255,255,0.08) 58%,
-        transparent 65%);
-    background-size: 250% 100%;
-    opacity: .55;
-}
-
-/* для светлой темы блик делаем мягче */
-body.theme-light .neon-wave::before { mix-blend-mode: multiply; opacity: .25; }
-
-
-/* ============================================================
-   3. ПУЛЬСИРУЮЩЕЕ СВЕЧЕНИЕ КАРТОЧКИ
-   ============================================================ */
-
-.neon-pulse {
-    animation: neonPulse 2.4s ease-in-out infinite;
-}
-@keyframes neonPulse {
-    0%, 100% { box-shadow: 0 10px 30px rgba(0,0,0,.4),
-                           0 0 0 0 var(--accent-glow, rgba(45,212,191,.4)); }
-    50%      { box-shadow: 0 10px 30px rgba(0,0,0,.4),
-                           0 0 28px 2px var(--accent-glow, rgba(45,212,191,.4)); }
-}
-
-
-/* ============================================================
-   4. AURORA-ФОН ВНУТРИ КАРТОЧКИ (медленное переливание)
-   ============================================================ */
-
-.card-aurora {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-}
-.card-aurora::before {
-    content: '';
-    position: absolute;
-    inset: -40%;
-    background:
-        radial-gradient(circle at 30% 30%, var(--accent, #2dd4bf) 0%, transparent 45%),
-        radial-gradient(circle at 70% 70%, #a855f7 0%, transparent 45%),
-        radial-gradient(circle at 70% 30%, #3b82f6 0%, transparent 45%);
-    filter: blur(45px);
-    opacity: .18;
-    animation: auroraShift 12s ease-in-out infinite;
-    z-index: -1;
-    pointer-events: none;
-}
-.card-aurora > * { position: relative; z-index: 1; }
-
-@keyframes auroraShift {
-    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg)   scale(1);   }
-    33%      { transform: translate3d(6%, -4%, 0) rotate(60deg) scale(1.15); }
-    66%      { transform: translate3d(-5%, 5%, 0) rotate(-40deg) scale(1.1); }
-}
-
-
-/* ============================================================
-   5. ПРЕМИУМ-АУРА — вращающееся кольцо вокруг карточки
-      (тот самый «прайм» из Brawl Stars)
-   ============================================================ */
-
-.premium-aura {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border-radius: 20px;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: 0 0 30px var(--accent-glow, rgba(45,212,191,.35));
-}
-
-/* внешнее вращающееся кольцо */
-.premium-aura::before {
-    content: '';
-    position: absolute;
-    top: 50%; left: 50%;
-    width: 200%; aspect-ratio: 1;
-    translate: -50% -50%;
-    background: conic-gradient(from 0deg,
-        #2dd4bf 0deg,
-        #fbbf24 70deg,
-        #ef4444 140deg,
-        #a855f7 210deg,
-        #3b82f6 280deg,
-        #2dd4bf 360deg);
-    animation: auraRotate 6s linear infinite;
-    z-index: -2;
-    filter: blur(2px);
-}
-
-/* внутренняя «подложка» карточки */
-.premium-aura::after {
-    content: '';
-    position: absolute;
-    inset: 2px;
-    border-radius: inherit;
-    background: var(--bg-card, #0d2623);
-    backdrop-filter: blur(15px);
-    z-index: -1;
-}
-
-.premium-aura > * { position: relative; z-index: 1; }
-
-@keyframes auraRotate { to { rotate: 360deg; } }
-
-/* ускоренный вариант для особо редких карточек */
-.premium-aura--fast::before { animation-duration: 2.5s; }
-
-
-/* ============================================================
-   6. МЕРЦАЮЩИЕ ИСКРЫ (звёздочки как в Brawl Stars)
-   ============================================================ */
-
-.sparkle-field {
-    position: relative;
-    isolation: isolate;
-}
-.sparkle-field::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background-image:
-        radial-gradient(2px 2px at 15% 25%, #fff 50%, transparent 51%),
-        radial-gradient(2px 2px at 80% 15%, var(--accent, #2dd4bf) 50%, transparent 51%),
-        radial-gradient(1.5px 1.5px at 60% 80%, #fff 50%, transparent 51%),
-        radial-gradient(2px 2px at 30% 70%, #fbbf24 50%, transparent 51%),
-        radial-gradient(1.5px 1.5px at 88% 60%, var(--accent, #2dd4bf) 50%, transparent 51%);
-    background-repeat: no-repeat;
-    opacity: 0;
-    animation: sparkleTwinkle 3.5s ease-in-out infinite;
-    pointer-events: none;
-    z-index: 2;
-}
-@keyframes sparkleTwinkle {
-    0%, 100% { opacity: 0;   transform: scale(.9); }
-    50%      { opacity: .9;  transform: scale(1); }
-}
-
-/* готовые комбо-классы — просто вешай на карточку */
-.card-prime {
-    /* волна + пульс + искры */
-    animation: neonPulse 2.4s ease-in-out infinite;
-}
-.card-prime::before { /* сюда подтянется волна, если класс neon-wave тоже стоит */ }
-
-
-/* ============================================================
-   7. УВАЖАЕМ reduced-motion
-   ============================================================ */
-
-@media (prefers-reduced-motion: reduce) {
-    .neon-wave::before,
-    .neon-pulse,
-    .card-aurora::before,
-    .premium-aura::before,
-    .sparkle-field::after,
-    .frame-fire, .frame-ice, .frame-gold,
-    .frame-purple, .frame-rainbow {
-        animation: none !important;
-    }
-}
-/* ===== Недостающие рамки ===== */
-
-/* 👑 Владелец — золотая аура + корона */
 @keyframes ownerGlow {
-    0%, 100% {
-        box-shadow: 0 0 15px #fbbf24, 0 0 30px rgba(251,191,36,.4),
-                    inset 0 0 10px rgba(251,191,36,.3);
-        border-color: #fbbf24;
-    }
-    50% {
-        box-shadow: 0 0 25px #fde68a, 0 0 50px rgba(251,191,36,.6),
-                    inset 0 0 18px rgba(253,230,138,.5);
-        border-color: #fde68a;
-    }
+    0%, 100% { box-shadow: 0 0 15px #fbbf24, 0 0 30px rgba(251,191,36,.4), inset 0 0 10px rgba(251,191,36,.3); border-color: #fbbf24; }
+    50% { box-shadow: 0 0 25px #fde68a, 0 0 50px rgba(251,191,36,.6), inset 0 0 18px rgba(253,230,138,.5); border-color: #fde68a; }
 }
-.frame-owner {
-    border: 2px solid #fbbf24 !important;
-    animation: ownerGlow 2s infinite alternate;
-    position: relative;
-}
-.frame-owner::after {
-    content: '👑';
-    position: absolute;
-    top: -14px;
-    right: -10px;
-    font-size: 18px;
-    filter: drop-shadow(0 0 6px #fbbf24);
-    animation: ownerCrown 3s ease-in-out infinite;
-    z-index: 10;
-    pointer-events: none;
-}
+.frame-owner { border: 2px solid #fbbf24 !important; animation: ownerGlow 2s infinite alternate; position: relative; }
+.frame-owner::after { content: '👑'; position: absolute; top: -14px; right: -10px; font-size: 18px; filter: drop-shadow(0 0 6px #fbbf24); animation: ownerCrown 3s ease-in-out infinite; z-index: 10; pointer-events: none; }
 @keyframes ownerCrown {
     0%, 100% { transform: translateY(0) rotate(-10deg); }
-    50%      { transform: translateY(-3px) rotate(5deg); }
+    50% { transform: translateY(-3px) rotate(5deg); }
 }
-
-/* 🌌 Бездна */
 @keyframes voidGlow {
     0%, 100% { box-shadow: 0 0 10px #4c1d95, inset 0 0 8px #4c1d95; border-color: #4c1d95; }
-    50%      { box-shadow: 0 0 25px #8b5cf6, inset 0 0 15px #8b5cf6; border-color: #8b5cf6; }
+    50% { box-shadow: 0 0 25px #8b5cf6, inset 0 0 15px #8b5cf6; border-color: #8b5cf6; }
 }
 .frame-void { border: 2px solid #4c1d95 !important; animation: voidGlow 2.5s infinite alternate; }
-
-/* 💚 Неон (базовый, accent) */
 @keyframes neonGlow {
     0%, 100% { box-shadow: 0 0 10px #2dd4bf, inset 0 0 5px #2dd4bf; border-color: #2dd4bf; }
-    50%      { box-shadow: 0 0 25px #5eead4, inset 0 0 12px #5eead4; border-color: #5eead4; }
+    50% { box-shadow: 0 0 25px #5eead4, inset 0 0 12px #5eead4; border-color: #5eead4; }
 }
 .frame-neon { border: 2px solid #2dd4bf !important; animation: neonGlow 1.5s infinite alternate; }
-
-/* 💖 Розовый неон */
 @keyframes pinkNeonGlow {
     0%, 100% { box-shadow: 0 0 10px #ec4899, inset 0 0 5px #ec4899; border-color: #ec4899; }
-    50%      { box-shadow: 0 0 25px #f9a8d4, inset 0 0 12px #f9a8d4; border-color: #f9a8d4; }
+    50% { box-shadow: 0 0 25px #f9a8d4, inset 0 0 12px #f9a8d4; border-color: #f9a8d4; }
 }
 .frame-neon-pink { border: 2px solid #ec4899 !important; animation: pinkNeonGlow 1.5s infinite alternate; }
-
-/* 💙 Голубой неон */
 @keyframes cyanNeonGlow {
     0%, 100% { box-shadow: 0 0 10px #06b6d4, inset 0 0 5px #06b6d4; border-color: #06b6d4; }
-    50%      { box-shadow: 0 0 25px #67e8f9, inset 0 0 12px #67e8f9; border-color: #67e8f9; }
+    50% { box-shadow: 0 0 25px #67e8f9, inset 0 0 12px #67e8f9; border-color: #67e8f9; }
 }
 .frame-neon-cyan { border: 2px solid #06b6d4 !important; animation: cyanNeonGlow 1.5s infinite alternate; }
-
-/* 💚 Лаймовый неон */
 @keyframes limeNeonGlow {
     0%, 100% { box-shadow: 0 0 10px #84cc16, inset 0 0 5px #84cc16; border-color: #84cc16; }
-    50%      { box-shadow: 0 0 25px #bef264, inset 0 0 12px #bef264; border-color: #bef264; }
+    50% { box-shadow: 0 0 25px #bef264, inset 0 0 12px #bef264; border-color: #bef264; }
 }
 .frame-neon-lime { border: 2px solid #84cc16 !important; animation: limeNeonGlow 1.5s infinite alternate; }
-/* Анимированные фоны карточек (из кастомизации) */
-@keyframes bgNeonShift {
-    0%, 100% { background-position: 0% 50%; }
-    50%      { background-position: 100% 50%; }
-}
-@keyframes bgRainbowShift {
-    0%, 100% { background-position: 0% 50%; }
-    50%      { background-position: 100% 50%; }
-}
 
+/* Анимированные фоны карточек */
+@keyframes bgNeonShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes bgRainbowShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 .card-bg-anim-neon {
-    background: linear-gradient(135deg,
-        rgba(45,212,191,.35),
-        rgba(59,130,246,.35),
-        rgba(168,85,247,.35),
-        rgba(45,212,191,.35)) !important;
+    background: linear-gradient(135deg, rgba(45,212,191,.35), rgba(59,130,246,.35), rgba(168,85,247,.35), rgba(45,212,191,.35)) !important;
     background-size: 300% 300% !important;
     animation: bgNeonShift 5s ease infinite !important;
 }
-
 .card-bg-anim-rainbow {
-    background: linear-gradient(135deg,
-        rgba(239,68,68,.35),
-        rgba(234,179,8,.35),
-        rgba(34,197,94,.35),
-        rgba(59,130,246,.35),
-        rgba(168,85,247,.35),
-        rgba(239,68,68,.35)) !important;
+    background: linear-gradient(135deg, rgba(239,68,68,.35), rgba(234,179,8,.35), rgba(34,197,94,.35), rgba(59,130,246,.35), rgba(168,85,247,.35), rgba(239,68,68,.35)) !important;
     background-size: 400% 400% !important;
     animation: bgRainbowShift 8s ease infinite !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .neon-wave::before, .neon-pulse, .card-aurora::before,
+    .premium-aura::before, .sparkle-field::after,
+    .frame-fire, .frame-ice, .frame-gold, .frame-purple, .frame-rainbow,
+    .frame-owner, .frame-void, .frame-neon, .frame-neon-pink,
+    .frame-neon-cyan, .frame-neon-lime,
+    .card-bg-anim-neon, .card-bg-anim-rainbow,
+    .wheel-pointer, .wheel-disc.spinning {
+        animation: none !important;
+    }
+}
+/* ===== АНИМАЦИЯ СУНДУКА ===== */
+.chest-animation-container {
+    margin: 20px auto;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.chest-animation-container:active {
+    transform: scale(0.95);
+}
+.chest-icon {
+    font-size: 64px;
+    display: inline-block;
+    filter: drop-shadow(0 5px 15px rgba(251, 191, 36, 0.4));
+    transition: 0.3s;
+}
+.chest-icon.shake {
+    animation: chestShake 0.4s infinite;
+}
+@keyframes chestShake {
+    0% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-10deg) scale(1.05); }
+    50% { transform: rotate(10deg) scale(1.05); }
+    75% { transform: rotate(-10deg) scale(1.05); }
+    100% { transform: rotate(0deg) scale(1); }
+}
+
+/* Фикс, чтобы сетка персонажей всегда работала */
+.chars-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
 }
