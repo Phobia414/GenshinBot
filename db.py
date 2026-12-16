@@ -395,13 +395,11 @@ async def get_user_by_username(username):
     return res['user_id'] if res else None
 
 
-async def update_customization(user_id, chat_id, **kwargs):
+async def update_customization(user_id, chat_id=0, **kwargs):
     if not kwargs: return
     fields = ", ".join(f"{k} = ?" for k in kwargs.keys())
-    # Обновляем сразу во всех записях этого пользователя (и в группе, и в ЛС)
     values = list(kwargs.values()) + [user_id]
     await execute(f"UPDATE users SET {fields} WHERE user_id = ?", values)
-
 
 # ================= ПЕРСОНАЖИ =================
 async def is_character_taken(character, chat_id=0):

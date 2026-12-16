@@ -129,14 +129,20 @@ async def get_profile(init_data: str):
     banner_image = raw_banner if (raw_banner and raw_banner.startswith("http")) else (
         f"/api/get_tg_image/{raw_banner}" if raw_banner else get_character_image(user.get("character_name")))
 
-    prem_until = user.get("premium_until") or 0
+    all_rows = await fetch_all("SELECT premium_until, admin_rank FROM users WHERE user_id = ?", (user_id,))
+    prem_until = max([(r.get("premium_until") or 0) for r in all_rows], default=0)
+    if (user.get("premium_until") or 0) > prem_until:
+        prem_until = user.get("premium_until") or 0
+    is_admin_any = user_id == OWNER_ID or any(
+        r.get("admin_rank") not in (None, "", "Игрок") for r in all_rows
+    )
 
     return {
         "status": "ok", "name": user.get("character_name"), "image": char_image, "banner": banner_image,
         "balance": user.get("balance", 0), "reputation": rep, "rep_title": get_reputation_title(rep, reg_name),
         "rep_level": rep_level, "messages_count": user.get("messages_count", 0), "warns": user.get("warns", 0),
         "joined_date": format_timestamp(user.get("first_seen")), "partner": user.get("partner_name") or "Нет",
-        "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
+        "is_admin": is_admin_any,
         "chat_id": user.get("chat_id"), "app_status": app_status, "last_checkin": user.get("last_checkin", 0),
         "premium_until": prem_until, "is_premium": prem_until > int(time.time()),
         "card_emoji": user.get("card_emoji", ""), "profile_frame": user.get("profile_frame", ""),
@@ -276,41 +282,26 @@ class CustomizeData(BaseModel):
 async def customize_profile(data: CustomizeData):
     user_info = verify_telegram_data(data.initData)
     if not user_info: raise HTTPException(status_code=403)
+
     user_id = user_info['id']
     user = await get_active_user_profile(user_id)
     if not user: return {"status": "error", "message": "Профиль не найден."}
 
-    is_admin = user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок")
-    now_ts = int(time.time())
+    all_rows = await fetch_all("SELECT premium_until, admin_rank FROM users WHERE user_id = ?", (user_id,))
+    is_admin = user_id == OWNER_ID or any(
+        r.get("admin_rank") not in (None, "", "Игрок") for r in all_rows
+    )
+    max_prem = max([(r.get("premium_until") or 0) for r in all_rows], default=0)
 
-    # Проверяем премиум в любой записи пользователя
-    has_prem = (user.get("premium_until") or 0) > now_ts
-    if not has_prem:
-        all_rows = await fetch_all("SELECT premium_until FROM users WHERE user_id = ?", (user_id,))
-        for r in all_rows:
-            if (r.get("premium_until") or 0) > now_ts:
-                has_prem = True
-                break
-
-    if not has_prem and not is_admin:
+    if not is_admin and max_prem <= int(time.time()):
         return {"status": "error", "message": "У вас нет активной подписки Premium!"}
 
-    allowed_fields = ["card_emoji", "profile_frame", "profile_color", "custom_status", "status_style", "web_avatar",
-                      "web_banner", "card_bg"]
+    allowed_fields = ["card_emoji", "profile_frame", "profile_color", "custom_status", "status_style", "web_avatar", "web_banner", "card_bg"]
     if data.item_type not in allowed_fields:
         return {"status": "error", "message": "Недопустимое поле."}
 
-    await update_customization(user["user_id"], user["chat_id"], **{f"{data.item_type}": data.item_value})
+    await update_customization(user_id, 0, **{f"{data.item_type}": data.item_value})
     return {"status": "ok", "message": "Успешно обновлено!"}
-
-    try:
-        # Принудительно обновляем именно в том чате, где найден профиль
-        await update_customization(user["user_id"], user["chat_id"], **{f"{data.item_type}": data.item_value})
-        return {"status": "ok", "message": "Успешно обновлено!"}
-    except Exception as e:
-        print(f"❌ Ошибка кастомизации: {e}")
-        return {"status": "error", "message": f"Ошибка базы данных: {str(e)}"}
-
 
 @app.post("/api/checkin")
 async def api_checkin(data: BuyData):
