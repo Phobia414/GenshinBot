@@ -111,9 +111,10 @@ async function loadProfile() {
             profileCard.style.background = '';
 
             // Фон карточки
-            if (data.card_bg) {
+                        if (data.card_bg) {
                 if (data.card_bg.startsWith('card-bg-')) {
                     profileCard.classList.add(data.card_bg);
+                    void profileCard.offsetWidth;
                 } else {
                     profileCard.style.background = data.card_bg;
                 }
@@ -123,8 +124,9 @@ async function loadProfile() {
             ['gold','fire','ice','void','rainbow','neon','neon-pink','neon-cyan','neon-lime','owner','purple'].forEach(f => {
                 profileCard.classList.remove(`frame-${f}`);
             });
-            if (data.profile_frame) {
+                        if (data.profile_frame) {
                 profileCard.classList.add(`frame-${data.profile_frame}`);
+                void profileCard.offsetWidth; // принудительный рефлоу для перезапуска анимации
             }
 
             // Эмодзи в углу карточки
