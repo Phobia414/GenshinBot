@@ -2,6 +2,7 @@ from . import stats
 from . import start
 from . import chat_list
 from . import tracker
+from . import quests
 from . import menu
 from . import relations
 from . import fun

@@ -4,6 +4,7 @@ import asyncio
 import re
 import time
 from datetime import datetime, timezone
+from handlers.quests import _progress_quest
 
 from aiogram import types, F
 from aiogram.types import FSInputFile
@@ -345,7 +346,10 @@ async def track_text(message: types.Message, user: dict, chat_id: int):
     if message.reply_to_message:
         await increment_user_field(message.from_user.id, chat_id, "replies_count", 1)
         await increment_user_field(message.from_user.id, chat_id, "board_reps", 1)
-
+    # === ПРОГРЕСС ЗАДАНИЙ ===
+    await _progress_quest(message.from_user.id, chat_id, "msg")
+    if message.reply_to_message:
+        await _progress_quest(message.from_user.id, chat_id, "reply")
 
 
 # ================== ЗАЩИТА ОТ МЕДИА-СПАМА ==================
@@ -388,7 +392,8 @@ async def track_sticker(message: types.Message, user: dict, chat_id: int):
     await increment_user_field(message.from_user.id, chat_id, "stickers_count", 1)
     await increment_user_field(message.from_user.id, chat_id, "board_sts", 1)
     await update_user(message.from_user.id, chat_id, last_msg_time=now)
-
+    # === ПРОГРЕСС ЗАДАНИЙ ===
+    await _progress_quest(message.from_user.id, chat_id, "sticker")
 
 @dp.message(StateFilter(None), F.photo)
 @inject_user

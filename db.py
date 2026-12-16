@@ -154,6 +154,50 @@ async def init_db():
         await db.execute("CREATE TABLE IF NOT EXISTS known_groups (chat_id INTEGER PRIMARY KEY)")
         await db.execute("CREATE TABLE IF NOT EXISTS blocked_users (user_id INTEGER PRIMARY KEY)")
         await db.execute("CREATE TABLE IF NOT EXISTS trusted_admins (user_id INTEGER PRIMARY KEY)")
+        # ===== СОЮЗЫ =====
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS unions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT,
+                image TEXT,
+                description TEXT,
+                owner_name TEXT,
+                link TEXT,
+                sort_order INTEGER DEFAULT 0
+            )
+        """)
+
+        # ===== НОВОСТИ ПРОЕКТА =====
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS project_news (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT,
+                content TEXT,
+                image TEXT,
+                created_at INTEGER
+            )
+        """)
+
+        # Тестовый союз, если таблица пустая (чтобы вкладка не была пустой)
+        try:
+            async with db.execute("SELECT COUNT(*) FROM unions") as cur:
+                row = await cur.fetchone()
+                cnt = row[0] if row else 0
+            if cnt == 0:
+                await db.execute(
+                    "INSERT INTO unions (name, description, image, owner_name, link, sort_order) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        "Союз Тейвата",
+                        "Крупнейший союз мира. Объединяем все регионы.",
+                        "https://i.pinimg.com/originals/eb/9f/96/eb9f96d6b9ade9759766f4e66f6e5f3a.jpg",
+                        "Итэр",
+                        "https://t.me/ObitelVetra_RP",
+                        1
+                    )
+                )
+        except Exception as e:
+            print("⚠️ Не удалось вставить тестовый союз:", e)
 
         await db.execute("""
             CREATE TABLE IF NOT EXISTS admin_applications (
@@ -243,6 +287,16 @@ async def init_db():
             "quote TEXT DEFAULT ''",
             "title TEXT DEFAULT ''",
             "about_me TEXT DEFAULT ''",
+            "quest_type TEXT DEFAULT ''",
+            "quest_target INTEGER DEFAULT 0",
+            "quest_progress INTEGER DEFAULT 0",
+            "quest_reward INTEGER DEFAULT 0",
+            "quest_expires INTEGER DEFAULT 0",
+            "quest_cooldown INTEGER DEFAULT 0",
+            "quest_monster_hp INTEGER DEFAULT 0",
+            "quest_monster_max_hp INTEGER DEFAULT 0",
+            "quest_monster_name TEXT DEFAULT ''",
+            "quest_monster_element TEXT DEFAULT ''",
         ]
         for col in missing_columns:
             try:
@@ -344,12 +398,9 @@ async def get_user_by_username(username):
 async def update_customization(user_id, chat_id, **kwargs):
     if not kwargs: return
     fields = ", ".join(f"{k} = ?" for k in kwargs.keys())
-    values = list(kwargs.values()) + [user_id, chat_id]
-    try:
-        await execute(f"UPDATE users SET {fields} WHERE user_id = ? AND chat_id = ?", values)
-    except Exception as e:
-        print(f"❌ ОШИБКА БД ПРИ КАСТОМИЗАЦИИ: {e}")
-        raise e
+    # Обновляем сразу во всех записях этого пользователя (и в группе, и в ЛС)
+    values = list(kwargs.values()) + [user_id]
+    await execute(f"UPDATE users SET {fields} WHERE user_id = ?", values)
 
 
 # ================= ПЕРСОНАЖИ =================

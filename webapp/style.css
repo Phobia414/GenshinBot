@@ -364,3 +364,123 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     75% { transform: rotate(-10deg) scale(1.05); }
     100% { transform: rotate(0deg) scale(1); }
 }
+/* ===== РАМКИ И АНИМАЦИИ КАРТОЧЕК (ВОССТАНОВЛЕНО) ===== */
+
+/* Огонь */
+@keyframes fireGlow {
+    0% { box-shadow: 0 0 10px #ef4444, inset 0 0 5px #ef4444; border-color: #ef4444; }
+    50% { box-shadow: 0 0 20px #f97316, inset 0 0 10px #f97316; border-color: #f97316; }
+    100% { box-shadow: 0 0 10px #ef4444, inset 0 0 5px #ef4444; border-color: #ef4444; }
+}
+.frame-fire { border: 2px solid #ef4444 !important; animation: fireGlow 1.5s infinite alternate; }
+
+/* Лёд */
+@keyframes iceGlow {
+    0% { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
+    50% { box-shadow: 0 0 22px #7dd3fc, inset 0 0 12px #7dd3fc; border-color: #7dd3fc; }
+    100% { box-shadow: 0 0 10px #3b82f6, inset 0 0 5px #3b82f6; border-color: #3b82f6; }
+}
+.frame-ice { border: 2px solid #3b82f6 !important; animation: iceGlow 2s infinite alternate; }
+
+/* Золото */
+@keyframes goldGlow {
+    0% { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
+    50% { box-shadow: 0 0 24px #fde68a, inset 0 0 12px #fde68a; border-color: #fde68a; }
+    100% { box-shadow: 0 0 10px #fbbf24, inset 0 0 5px #fbbf24; border-color: #fbbf24; }
+}
+.frame-gold { border: 2px solid #fbbf24 !important; animation: goldGlow 1.8s infinite alternate; }
+
+/* Фиолетовая */
+@keyframes purpleGlow {
+    0% { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
+    50% { box-shadow: 0 0 24px #d8b4fe, inset 0 0 12px #d8b4fe; border-color: #d8b4fe; }
+    100% { box-shadow: 0 0 10px #a855f7, inset 0 0 5px #a855f7; border-color: #a855f7; }
+}
+.frame-purple { border: 2px solid #a855f7 !important; animation: purpleGlow 1.8s infinite alternate; }
+
+/* Радуга */
+@keyframes rainbowGlow {
+    0% { border-color: #ef4444; box-shadow: 0 0 15px #ef4444; }
+    20% { border-color: #eab308; box-shadow: 0 0 15px #eab308; }
+    40% { border-color: #22c55e; box-shadow: 0 0 15px #22c55e; }
+    60% { border-color: #3b82f6; box-shadow: 0 0 15px #3b82f6; }
+    80% { border-color: #a855f7; box-shadow: 0 0 15px #a855f7; }
+    100% { border-color: #ef4444; box-shadow: 0 0 15px #ef4444; }
+}
+.frame-rainbow { border: 2px solid #ef4444 !important; animation: rainbowGlow 3s linear infinite; }
+
+/* Владелец */
+@keyframes ownerGlow {
+    0%, 100% { box-shadow: 0 0 15px #fbbf24, 0 0 30px rgba(251,191,36,.4), inset 0 0 10px rgba(251,191,36,.3); border-color: #fbbf24; }
+    50% { box-shadow: 0 0 25px #fde68a, 0 0 50px rgba(251,191,36,.6), inset 0 0 18px rgba(253,230,138,.5); border-color: #fde68a; }
+}
+.frame-owner { border: 2px solid #fbbf24 !important; animation: ownerGlow 2s infinite alternate; position: relative; }
+.frame-owner::after {
+    content: '👑'; position: absolute; top: -14px; right: -10px; font-size: 18px;
+    filter: drop-shadow(0 0 6px #fbbf24); animation: ownerCrown 3s ease-in-out infinite; z-index: 10; pointer-events: none;
+}
+@keyframes ownerCrown {
+    0%, 100% { transform: translateY(0) rotate(-10deg); }
+    50% { transform: translateY(-3px) rotate(5deg); }
+}
+
+/* Бездна */
+@keyframes voidGlow {
+    0%, 100% { box-shadow: 0 0 10px #4c1d95, inset 0 0 8px #4c1d95; border-color: #4c1d95; }
+    50% { box-shadow: 0 0 25px #8b5cf6, inset 0 0 15px #8b5cf6; border-color: #8b5cf6; }
+}
+.frame-void { border: 2px solid #4c1d95 !important; animation: voidGlow 2.5s infinite alternate; }
+
+/* Неон */
+@keyframes neonGlow {
+    0%, 100% { box-shadow: 0 0 10px #2dd4bf, inset 0 0 5px #2dd4bf; border-color: #2dd4bf; }
+    50% { box-shadow: 0 0 25px #5eead4, inset 0 0 12px #5eead4; border-color: #5eead4; }
+}
+.frame-neon { border: 2px solid #2dd4bf !important; animation: neonGlow 1.5s infinite alternate; }
+
+@keyframes pinkNeonGlow {
+    0%, 100% { box-shadow: 0 0 10px #ec4899, inset 0 0 5px #ec4899; border-color: #ec4899; }
+    50% { box-shadow: 0 0 25px #f9a8d4, inset 0 0 12px #f9a8d4; border-color: #f9a8d4; }
+}
+.frame-neon-pink { border: 2px solid #ec4899 !important; animation: pinkNeonGlow 1.5s infinite alternate; }
+
+@keyframes cyanNeonGlow {
+    0%, 100% { box-shadow: 0 0 10px #06b6d4, inset 0 0 5px #06b6d4; border-color: #06b6d4; }
+    50% { box-shadow: 0 0 25px #67e8f9, inset 0 0 12px #67e8f9; border-color: #67e8f9; }
+}
+.frame-neon-cyan { border: 2px solid #06b6d4 !important; animation: cyanNeonGlow 1.5s infinite alternate; }
+
+@keyframes limeNeonGlow {
+    0%, 100% { box-shadow: 0 0 10px #84cc16, inset 0 0 5px #84cc16; border-color: #84cc16; }
+    50% { box-shadow: 0 0 25px #bef264, inset 0 0 12px #bef264; border-color: #bef264; }
+}
+.frame-neon-lime { border: 2px solid #84cc16 !important; animation: limeNeonGlow 1.5s infinite alternate; }
+
+/* Фоны карточек */
+@keyframes bgNeonShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes bgRainbowShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+.card-bg-anim-neon {
+    background: linear-gradient(135deg, rgba(45,212,191,.35), rgba(59,130,246,.35), rgba(168,85,247,.35), rgba(45,212,191,.35)) !important;
+    background-size: 300% 300% !important;
+    animation: bgNeonShift 5s ease infinite !important;
+}
+.card-bg-anim-rainbow {
+    background: linear-gradient(135deg, rgba(239,68,68,.35), rgba(234,179,8,.35), rgba(34,197,94,.35), rgba(59,130,246,.35), rgba(168,85,247,.35), rgba(239,68,68,.35)) !important;
+    background-size: 400% 400% !important;
+    animation: bgRainbowShift 8s ease infinite !important;
+}
+.card-bg-stars {
+    background: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.25) 1px, transparent 2px),
+                radial-gradient(circle at 80% 70%, rgba(255,255,255,0.2) 1px, transparent 2px),
+                linear-gradient(135deg, #0f172a, #1e1b4b) !important;
+    background-size: 60px 60px, 90px 90px, 100% 100% !important;
+}
+.card-bg-lava {
+    background: linear-gradient(135deg, rgba(127,29,29,.8), rgba(220,38,38,.5), rgba(249,115,22,.4), rgba(127,29,29,.8)) !important;
+    background-size: 300% 300% !important;
+    animation: bgNeonShift 6s ease infinite !important;
+}
+
+/* Позиционирование для короны на аватарке */
+.profile-avatar-img { position: relative; }
