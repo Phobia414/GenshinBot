@@ -103,10 +103,57 @@ async function loadProfile() {
         document.getElementById('profile-name').innerText = data.name || "Неизвестный";
         document.getElementById('profile-username').innerText = data.username ? `@${data.username}` : "";
 
-        let statusText = data.is_admin ? "Администратор" : "Игрок";
+        // --- ПРИМЕНЯЕМ ОФОРМЛЕНИЕ К КАРТОЧКЕ ПРОФИЛЯ ---
+        const profileCard = document.querySelector('#screen-profile .profile-card');
+        if (profileCard) {
+            // Сброс
+            profileCard.classList.remove('card-bg-anim-neon', 'card-bg-anim-rainbow', 'card-bg-stars', 'card-bg-lava');
+            profileCard.style.background = '';
+
+            // Фон карточки
+            if (data.card_bg) {
+                if (data.card_bg.startsWith('card-bg-')) {
+                    profileCard.classList.add(data.card_bg);
+                } else {
+                    profileCard.style.background = data.card_bg;
+                }
+            }
+
+            // Рамка на всю карточку (а не только на аватарку)
+            ['gold','fire','ice','void','rainbow','neon','neon-pink','neon-cyan','neon-lime','owner','purple'].forEach(f => {
+                profileCard.classList.remove(`frame-${f}`);
+            });
+            if (data.profile_frame) {
+                profileCard.classList.add(`frame-${data.profile_frame}`);
+            }
+
+            // Эмодзи в углу карточки
+            let oldEmoji = document.getElementById('profile-card-emoji');
+            if (oldEmoji) oldEmoji.remove();
+            if (data.card_emoji) {
+                const emojiDiv = document.createElement('div');
+                emojiDiv.id = 'profile-card-emoji';
+                emojiDiv.className = 'card-emoji-badge';
+                emojiDiv.innerText = data.card_emoji;
+                profileCard.appendChild(emojiDiv);
+            }
+        }
+
+        // Цвет ника
+        const nameEl = document.getElementById('profile-name');
+        nameEl.className = data.profile_color ? `color-${data.profile_color}` : '';
+
+        // Статус и его стиль
+        let statusText = data.custom_status || (data.is_admin ? "Администратор" : "Игрок");
         if (data.is_premium) statusText += " 👑";
         let repTitle = data.rep_title ? `★ ${data.rep_title}` : "";
-        document.getElementById('profile-status').innerText = `${statusText} ${repTitle}`;
+        const statusEl = document.getElementById('profile-status');
+        statusEl.innerText = `${statusText} ${repTitle}`.trim();
+        statusEl.className = '';
+        if (data.profile_color) statusEl.classList.add(`color-${data.profile_color}`);
+        if (data.status_style === 'bold') statusEl.classList.add('status-bold');
+        if (data.status_style === 'italic') statusEl.classList.add('status-italic');
+        if (data.status_style === 'strike') statusEl.classList.add('status-strike');
 
         document.getElementById('profile-balance').innerText = (data.balance || 0).toLocaleString();
         document.getElementById('profile-rep').innerText = `${data.rep_level || 0} ур.`;
