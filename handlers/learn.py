@@ -1,4 +1,5 @@
 import random
+from aiogram import types
 from aiogram.filters import Command
 from bot_instance import dp
 @dp.message(Command("кубик", "dice"))
