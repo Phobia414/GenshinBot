@@ -588,3 +588,36 @@ body.theme-light .btn-accent { color: #ffffff !important; background: linear-gra
     background-size: 400% 400% !important;
     animation: bgRainbowShift 8s ease infinite !important;
 }
+/* ===== ОФОРМЛЕНИЕ ПРАВИЛ ===== */
+.rules-content {
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.rules-content .rule-item {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.rules-content .rule-item h3 {
+    font-size: 16px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 800;
+}
+
+.rules-content .rule-item b {
+    color: var(--accent);
+    font-size: 15px;
+}
+
+.rules-content .rule-item p {
+    font-size: 14px;
+    color: var(--text-main);
+    line-height: 1.55;
+    margin-bottom: 6px;
+}

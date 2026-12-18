@@ -931,7 +931,19 @@ async function openAbout() {
         el.innerHTML = data.text.replace(/\n/g, '<br>');
     }
 }
-
+async function openRules() {
+    openSheet('rules-sheet');
+    const el = document.getElementById('rules-content');
+    el.innerHTML = '<p style="color: var(--text-muted); text-align: center;">Загрузка правил...</p>';
+    try {
+        // ?t=Date.now() нужен, чтобы Telegram и браузер всегда брали свежий файл
+        const res = await fetch('/rules.html?t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        el.innerHTML = await res.text();
+    } catch (e) {
+        el.innerHTML = '<p style="color: #ef4444; text-align: center;">Не удалось загрузить правила.</p>';
+    }
+}
 async function openGuide() {
     openSheet('guide-sheet');
     const el = document.getElementById('guide-content');
