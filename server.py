@@ -70,12 +70,23 @@ def verify_telegram_data(init_data: str) -> dict:
 
 async def get_active_user_profile(user_id):
     user = await fetch_all(
-        "SELECT * FROM users WHERE user_id = ? AND character_name IS NOT NULL AND character_name != '' ORDER BY last_msg_time DESC LIMIT 1",
+        "SELECT * FROM users WHERE user_id = ? AND chat_id = ? "
+        "AND character_name IS NOT NULL AND character_name != '' LIMIT 1",
+        (user_id, FLUD_CHAT_ID)
+    )
+    if user:
+        return user[0]
+
+    user = await fetch_all(
+        "SELECT * FROM users WHERE user_id = ? AND chat_id != 0 "
+        "AND character_name IS NOT NULL AND character_name != '' "
+        "ORDER BY last_msg_time DESC LIMIT 1",
         (user_id,)
     )
-    if user: return user[0]
-    user = await fetch_all("SELECT * FROM users WHERE user_id = ? LIMIT 1", (user_id,))
-    return user[0] if user else None
+    if user:
+        return user[0]
+
+    return None
 
 
 def format_timestamp(ts):
@@ -101,20 +112,25 @@ async def get_rules_api():
 @app.get("/api/profile")
 async def get_profile(init_data: str):
     user_info = verify_telegram_data(init_data)
-    if not user_info: raise HTTPException(status_code=403)
+    if not user_info:
+        raise HTTPException(status_code=403)
 
     user_id = user_info['id']
-    app_data = await fetch_all("SELECT status FROM applications WHERE user_id = ? AND chat_id = 0", (user_id,))
+    app_data = await fetch_all(
+        "SELECT status FROM applications WHERE user_id = ? AND chat_id = 0 ORDER BY rowid DESC LIMIT 1",
+        (user_id,)
+    )
     app_status = app_data[0]['status'] if app_data else "none"
 
     user = await get_active_user_profile(user_id)
-    user_check = await get_user(user_id, 0)
-    if user_check and user_check.get("character_name") and app_status == 'pending':
-        app_status = 'accepted'
 
     if not user or not user.get("character_name"):
-        return {"status": "no_char", "name": user_info.get('first_name', 'Игрок'), "app_status": app_status,
-                "last_checkin": 0}
+        return {
+            "status": "no_char",
+            "name": user_info.get('first_name', 'Игрок'),
+            "app_status": app_status,
+            "last_checkin": 0
+        }
 
     rep = user.get("reputation", 0) or 0
     rep_level, _, _ = get_rep_progress(rep)
@@ -129,20 +145,14 @@ async def get_profile(init_data: str):
     banner_image = raw_banner if (raw_banner and raw_banner.startswith("http")) else (
         f"/api/get_tg_image/{raw_banner}" if raw_banner else get_character_image(user.get("character_name")))
 
-    all_rows = await fetch_all("SELECT premium_until, admin_rank FROM users WHERE user_id = ?", (user_id,))
-    prem_until = max([(r.get("premium_until") or 0) for r in all_rows], default=0)
-    if (user.get("premium_until") or 0) > prem_until:
-        prem_until = user.get("premium_until") or 0
-    is_admin_any = user_id == OWNER_ID or any(
-        r.get("admin_rank") not in (None, "", "Игрок") for r in all_rows
-    )
+    prem_until = user.get("premium_until") or 0
 
     return {
         "status": "ok", "name": user.get("character_name"), "image": char_image, "banner": banner_image,
         "balance": user.get("balance", 0), "reputation": rep, "rep_title": get_reputation_title(rep, reg_name),
         "rep_level": rep_level, "messages_count": user.get("messages_count", 0), "warns": user.get("warns", 0),
         "joined_date": format_timestamp(user.get("first_seen")), "partner": user.get("partner_name") or "Нет",
-        "is_admin": is_admin_any,
+        "is_admin": user_id == OWNER_ID or user.get("admin_rank") not in (None, "", "Игрок"),
         "chat_id": user.get("chat_id"), "app_status": app_status, "last_checkin": user.get("last_checkin", 0),
         "premium_until": prem_until, "is_premium": prem_until > int(time.time()),
         "card_emoji": user.get("card_emoji", ""), "profile_frame": user.get("profile_frame", ""),
@@ -150,12 +160,13 @@ async def get_profile(init_data: str):
         "status_style": user.get("status_style", "normal"),
         "username": user.get("username", ""), "card_bg": user.get("card_bg", ""),
         "about_me": user.get("about_me", ""), "quote": user.get("quote", ""),
-        "free_spins": user.get("free_spins", 0), "roulette_discount_until": user.get("roulette_discount_until", 0),
+        "free_spins": user.get("free_spins", 0),
+        "roulette_discount_until": user.get("roulette_discount_until", 0),
         "roulette_discount_percent": user.get("roulette_discount_percent", 0),
-        "discount_expires": user.get("discount_expires", 0), "discount_percent": user.get("discount_percent", 0),
+        "discount_expires": user.get("discount_expires", 0),
+        "discount_percent": user.get("discount_percent", 0),
         "last_chest": user.get("last_chest", 0)
     }
-
 
 @app.get("/api/shop")
 async def get_shop(init_data: str):
@@ -633,19 +644,19 @@ async def open_daily_chest(data: ChestData):
     rand = random.random()
     if rand < 0.60:
         reward_val = random.choice([100, 200, 300, 500])
-        reward_text = f"💰 {reward_val} монет"
+        reward_text = f"{reward_val} монет"
         await update_user(user["user_id"], chat_id, balance=(user["balance"] or 0) + reward_val)
     elif rand < 0.90:
         reward_val = random.choice([800, 1000, 1500])
-        reward_text = f"💰 {reward_val} монет"
+        reward_text = f"{reward_val} монет"
         await update_user(user["user_id"], chat_id, balance=(user["balance"] or 0) + reward_val)
     elif rand < 0.99:
         reward_val = 3000
-        reward_text = f"💰 3000 монет"
+        reward_text = "3000 монет"
         await update_user(user["user_id"], chat_id, balance=(user["balance"] or 0) + reward_val)
     else:
         reward_val = 10000
-        reward_text = f"🏆 ДЖЕКПОТ! 10 000 монет"
+        reward_text = "ДЖЕКПОТ! 10 000 монет"
         await update_user(user["user_id"], chat_id, balance=(user["balance"] or 0) + reward_val)
     await update_user(user["user_id"], chat_id, last_chest=now)
     return {"status": "ok", "reward_text": reward_text}
