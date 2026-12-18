@@ -553,3 +553,117 @@ details.faq-item .faq-answer { margin-top: 10px; font-size: 13px; color: var(--t
 /* СКРОЛЛ */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+/* ===== ФИКС БАГОВ ВЁРСТКИ ===== */
+
+/* 1. Убираем обрезание аватарок, корон, эмодзи и свечений */
+.admin-row-card,
+.profile-card,
+.secondary-btn,
+.premium-plan-btn {
+    overflow: visible !important;
+}
+
+.profile-avatar-img {
+    position: relative;
+    z-index: 3;
+}
+
+/* 2. Бейдж скидки — внутрь кнопки, чтобы не резался по border-radius */
+.discount-badge {
+    top: 8px !important;
+    right: 8px !important;
+    transform: rotate(4deg) !important;
+    z-index: 5;
+}
+
+/* 3. Отступ снизу под системную панель телефона */
+.app-container {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.bottom-nav {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* ===== ФИКС ЛАГОВ И МЕРЦАНИЯ ===== */
+
+/* 1. Убираем дорогой backdrop-filter у скроллящихся элементов */
+.glass-card,
+.secondary-btn,
+.shop-item,
+.top-avatar,
+.bottom-nav,
+.custom-modal-overlay,
+.sheet-overlay {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* Делаем фон чуть плотнее, раз убрали размытие */
+.glass-card {
+    background: linear-gradient(145deg, rgba(13, 38, 35, 0.92), rgba(5, 15, 12, 0.96));
+}
+.secondary-btn {
+    background: rgba(13, 38, 35, 0.92);
+}
+.bottom-nav {
+    background: rgba(4, 11, 10, 0.97) !important;
+}
+
+/* 2. Убираем мерцание при переключении вкладок */
+.screen,
+.screen.active {
+    animation: none !important;
+}
+
+/* 3. Разгружаем анимации фонов: в списках героев фон статичный, анимация только в профиле */
+.admin-row-card.card-bg-anim-neon,
+.admin-row-card.card-bg-anim-rainbow,
+.admin-row-card.card-bg-lava {
+    animation: none !important;
+}
+
+/* 4. Убираем тяжёлый blur у aurora, если где-то остался */
+.card-aurora::before {
+    filter: none !important;
+    opacity: .15 !important;
+}
+
+/* 5. Уменьшаем радиус свечения рамок (меньше перерисовки) */
+.frame-fire, .frame-ice, .frame-gold, .frame-purple,
+.frame-rainbow, .frame-owner, .frame-void, .frame-neon,
+.frame-neon-pink, .frame-neon-cyan, .frame-neon-lime {
+    box-shadow: 0 0 10px currentColor !important;
+}
+
+/* 6. Режим для слабых устройств (если включить в настройках) */
+body.ui-lite *,
+body.ui-no-anim * {
+    animation: none !important;
+    transition: none !important;
+}
+body.ui-no-badges .card-emoji-badge {
+    display: none !important;
+}
+body.no-snow #snow-canvas {
+    display: none !important;
+}
+
+/* ===== НАСТРОЙКИ: РАЗМЕР ИНТЕРФЕЙСА И ШРИФТ ===== */
+body.ui-compact .primary-btn { padding: 12px 16px !important; font-size: 14px !important; }
+body.ui-compact .secondary-btn { padding: 10px 12px !important; }
+body.ui-compact .glass-card { padding: 16px !important; }
+
+body.ui-large .primary-btn { padding: 20px 24px !important; font-size: 17px !important; }
+body.ui-large .secondary-btn { padding: 18px !important; }
+
+/* Minecraft / пиксельный шрифт (с безопасным fallback) */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+body.font-pixel,
+body.font-pixel * {
+    font-family: 'Press Start 2P', 'Pixelify Sans', 'Minecraft', monospace !important;
+    letter-spacing: 0.4px;
+}
+body.font-pixel .hero-title { font-size: 24px !important; line-height: 1.25 !important; }
+body.font-pixel .primary-btn,
+body.font-pixel .secondary-btn h3 { font-size: 11px !important; }
+body.font-pixel .card-label { font-size: 9px !important; }

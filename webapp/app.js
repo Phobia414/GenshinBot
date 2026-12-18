@@ -1230,33 +1230,88 @@ document.addEventListener('click', (e) => {
     setTimeout(() => ripple.remove(), 620);
 });
 
+// === СНЕГОПАД (ОПТИМИЗИРОВАННЫЙ) ===
 const canvas = document.getElementById('snow-canvas');
 const ctx = canvas.getContext('2d');
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
+
 let flakes = [];
-for (let i = 0; i < 55; i++) {
-    flakes.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2 + 1, d: Math.random() * 1 + 0.5 });
+const FLAKES_COUNT = 25;
+for (let i = 0; i < FLAKES_COUNT; i++) {
+    flakes.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2 + 1,
+        d: Math.random() * 0.8 + 0.4
+    });
 }
-function drawSnow() {
+
+let lastSnowTime = 0;
+function drawSnow(timestamp) {
+    requestAnimationFrame(drawSnow);
+
+    // Если снег отключён или вкладка не активна — не рисуем
+    if (document.body.classList.contains('no-snow') || document.hidden) return;
+
+    // Ограничиваем до ~24 FPS, чтобы не жечь батарею и не лагать
+    if (timestamp - lastSnowTime < 40) return;
+    lastSnowTime = timestamp;
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
     ctx.beginPath();
     for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i];
+        let f = flakes[i];
         ctx.moveTo(f.x, f.y);
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
         f.y += f.d;
-        f.x += Math.sin(f.y / 30) * 0.5;
+        f.x += Math.sin(f.y / 30) * 0.4;
         if (f.y > canvas.height) { f.y = 0; f.x = Math.random() * canvas.width; }
     }
     ctx.fill();
-    requestAnimationFrame(drawSnow);
 }
-drawSnow();
-window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+requestAnimationFrame(drawSnow);
 
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
 renderBadgePicker();
 if (isTelegram) { loadProfile(); loadRouletteHistory(); }
 renderRouletteWheel();
 loadRoulettePrizes();
+function applyUISettings() {
+    const b = document.body;
+    const s = {
+        uiSize: localStorage.getItem('ui-size') || 'normal',
+        font: localStorage.getItem('ui-font') || 'normal',
+        snow: localStorage.getItem('ui-snow') || 'on',
+        anim: localStorage.getItem('ui-anim') || 'full',
+        badges: localStorage.getItem('ui-badges') || 'on',
+    };
+
+    b.classList.toggle('ui-compact', s.uiSize === 'compact');
+    b.classList.toggle('ui-large', s.uiSize === 'large');
+    b.classList.toggle('font-pixel', s.font === 'pixel');
+    b.classList.toggle('no-snow', s.snow === 'off');
+    b.classList.toggle('ui-lite', s.anim === 'lite');
+    b.classList.toggle('ui-no-anim', s.anim === 'off');
+    b.classList.toggle('ui-no-badges', s.badges === 'off');
+}
+
+function setUISetting(key, value) {
+    const map = { uiSize: 'ui-size', font: 'ui-font', snow: 'ui-snow', anim: 'ui-anim', badges: 'ui-badges' };
+    localStorage.setItem(map[key], value);
+    applyUISettings();
+    showAlert('Настройка сохранена', '✅', 'Готово');
+}
+
+function resetUISettings() {
+    ['ui-size', 'ui-font', 'ui-snow', 'ui-anim', 'ui-badges'].forEach(k => localStorage.removeItem(k));
+    applyUISettings();
+    showAlert('Настройки сброшены', '♻️', 'Готово');
+}
+
+// Вызвать при старте (в самом низу app.js рядом с init)
+applyUISettings();

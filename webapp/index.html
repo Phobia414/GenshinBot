@@ -430,6 +430,30 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
             </div>
         </div>
+        <div style="margin-top: 16px; text-align: left;">
+    <p class="sheet-desc" style="margin-bottom: 8px;">Интерфейс</p>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+        <button class="filter-btn" onclick="setUISetting('uiSize','compact')">Компактный</button>
+        <button class="filter-btn" onclick="setUISetting('uiSize','normal')">Обычный</button>
+        <button class="filter-btn" onclick="setUISetting('uiSize','large')">Крупный</button>
+    </div>
+
+    <p class="sheet-desc" style="margin-bottom: 8px;">Шрифт</p>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+        <button class="filter-btn" onclick="setUISetting('font','normal')">Стандартный</button>
+        <button class="filter-btn" onclick="setUISetting('font','pixel')">Minecraft</button>
+    </div>
+
+    <p class="sheet-desc" style="margin-bottom: 8px;">Снег и эффекты</p>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+        <button class="filter-btn" onclick="setUISetting('snow','on')">Снег: Вкл</button>
+        <button class="filter-btn" onclick="setUISetting('snow','off')">Снег: Выкл</button>
+        <button class="filter-btn" onclick="setUISetting('anim','lite')">Экономный режим</button>
+        <button class="filter-btn" onclick="setUISetting('anim','off')">Без анимаций</button>
+        <button class="filter-btn" onclick="setUISetting('badges','off')">Скрыть эмодзи</button>
+        <button class="filter-btn" onclick="resetUISettings()">Сбросить настройки</button>
+    </div>
+</div>
         <button class="primary-btn" style="margin-top: 20px;" onclick="closeSheets()">Закрыть</button>
     </div>
 
