@@ -7,10 +7,12 @@ from helpers import esc
 
 @dp.message (StateFilter(None), Command("дурка", prefix="/!"))
 async def cmd_durka(message: types.Message):
+    if not message.reply_to_message:
+        return await message.answer("❌ Ответьте на сообщение игрока, чтобы использовать команду.")
     target_user=None
     target_username=None
     if message.reply_to_message and message.reply_to_message.from_user:
-        target_user = message.reply_to_message.from_usera
+        target_user = message.reply_to_message.from_user
     elif message.entities:
         for entity in message.entities:
             if entity.type == "text_mention" and entity.user:
