@@ -4,10 +4,10 @@ from starlette.types import StatefulLifespan
 
 from bot_instance import dp
 
-@dp.message(StateFilter(None), text.lower() == "пинг")
+@dp.message(StateFilter(None), lower() == "пинг")
 async def word_ping(message: types.Message):
     await message.answer("Понг!")
 
-@dp.message(StateFilter(None), text.lower() == "понг")
+@dp.message(StateFilter(None), lower() == "понг")
 async def word_pong(message: types.Message):
     await message.answer("Пинг!")
