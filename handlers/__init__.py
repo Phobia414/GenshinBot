@@ -12,6 +12,7 @@ from . import shop
 from . import lists
 from . import call
 from . import checkimages
+from . import durka
 from . import admin
 from . import admin_panel
 #from . import gacha
