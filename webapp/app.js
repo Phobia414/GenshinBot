@@ -69,6 +69,16 @@ async function loadProfile() {
         }
 
         if (data.status === "no_char") {
+                        const chestBlock = document.getElementById('chest-block');
+            if (chestBlock) chestBlock.style.display = 'none';
+
+            const pBtn = document.getElementById('profile-action-btn');
+            const pTxt = document.getElementById('profile-action-text');
+            if (pBtn && pTxt) {
+                pTxt.innerText = 'Начать регистрацию';
+                pBtn.style.borderColor = 'var(--accent)';
+                pBtn.onclick = startRegistration;
+            }
             if (data.app_status === 'accepted') {
                 if(acceptedBlock) {
                     const seenTime = localStorage.getItem('app_accepted_seen');
@@ -96,6 +106,16 @@ async function loadProfile() {
         }
 
         if(welcomeBlock) welcomeBlock.style.display = 'block';
+                const chestBlock2 = document.getElementById('chest-block');
+        if (chestBlock2) chestBlock2.style.display = 'block';
+
+        const pBtn2 = document.getElementById('profile-action-btn');
+        const pTxt2 = document.getElementById('profile-action-text');
+        if (pBtn2 && pTxt2) {
+            pTxt2.innerText = '🎨 Редактировать профиль';
+            pBtn2.style.borderColor = '#a855f7';
+            pBtn2.onclick = () => openSheet('modal-customize');
+        }
         document.querySelector('.stats-grid').style.display = 'grid';
         document.querySelector('.profile-details').style.display = 'flex';
 

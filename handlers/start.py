@@ -414,146 +414,70 @@ async def on_chat_member_update(event: types.ChatMemberUpdated):
                 except Exception:
                     pass
                 await update_chat_list(event.chat.id)
-
-
-
-
         elif is_new:
+            chat_id = event.chat.id
+            user = await get_user(affected_user.id, chat_id)
 
-            user = await get_user(affected_user.id, event.chat.id)
-
-            # Если в группе нет персонажа, проверяем Mini App (chat_id=0)
-
+            # Подтягиваем персонажа из Mini App (chat_id = 0), если в группе его ещё нет
             if not user or not user.get("character_name"):
+                user_mini = await get_user(affected_user.id, 0)
+                if user_mini and user_mini.get("character_name"):
+                    await update_user(
+                        affected_user.id, chat_id,
+                        character_name=user_mini["character_name"],
+                        first_seen=user_mini.get("first_seen") or int(datetime.now(timezone.utc).timestamp()),
+                        title=user_mini.get("title") or "",
+                        about_me=user_mini.get("about_me") or "",
+                    )
+                    user = await get_user(affected_user.id, chat_id)
 
-                user_zero = await get_user(affected_user.id, 0)
-
-                if user_zero and user_zero.get("character_name"):
-                    await update_user(affected_user.id, event.chat.id, character_name=user_zero["character_name"])
-
-                    user = await get_user(affected_user.id, event.chat.id)
-
-            # --- ПРОВЕРКА ПОДПИСКИ ---
-
+            # Проверка обязательной подписки
             sub_enabled = await get_setting("sub_enabled", "0")
-
-            # ... (дальше идет существующий код проверки подписки и приветствия)
-
             if sub_enabled == "1":
-
                 if not user or user.get("sub_passed") == 0:
-                    await send_sub_message(event, affected_user.id, event.chat.id)
-
+                    await send_sub_message(event, affected_user.id, chat_id)
                     return
 
-            # 2. ЕСЛИ ПЕРСОНАЖ УЖЕ ВЫБРАН (например, в Mini App)
-
+            # Если персонаж есть — сразу ставим тег и приветствуем, без выбора региона
             if user and user.get("character_name"):
-
                 await asyncio.sleep(1)
+                await update_user_tag(bot, chat_id, affected_user.id, user)
 
-                await update_user_tag(bot, event.chat.id, affected_user.id, user)
-
-                # Проверяем, есть ли анкета для публикации
-
-                app = await get_application(affected_user.id, event.chat.id)
-
+                app = await get_application(affected_user.id, chat_id)
                 if not app:
                     app = await get_application(affected_user.id, 0)
 
                 if app and app['status'] in ('accepted', 'waiting_char'):
                     app_text = (
-
                         f"🎉 <b>У нас новенький! Встречайте!</b>\n\n"
-
                         f"🎭 <b>Роль:</b> {esc(user['character_name'])}\n\n"
-
                         f"📖 <b>Опыт:</b> {esc(app.get('experience', 'Не указан'))}\n"
-
                         f"🌟 <b>О себе:</b> {esc(app.get('about', 'Не указано'))}\n"
-
                         f"🕒 <b>Часовой пояс:</b> {esc(app.get('timezone', 'Не указан'))}\n"
-
                         f"⚡ <b>Активность:</b> {esc(app.get('activity', 'Не указана'))}"
-
                     )
-
-                    await bot.send_message(event.chat.id, app_text, parse_mode="HTML")
-
-                    await update_application_status(affected_user.id, event.chat.id, 'joined')
-
+                    await bot.send_message(chat_id, app_text, parse_mode="HTML")
+                    await update_application_status(affected_user.id, chat_id, 'joined')
                     await update_application_status(affected_user.id, 0, 'joined')
 
                 mention = f'<a href="tg://user?id={affected_user.id}">{esc(affected_user.first_name)}</a>'
-
                 await bot.send_message(
-
-                    event.chat.id,
-
+                    chat_id,
                     f"🎉 {mention}, добро пожаловать! Твой персонаж <b>{esc(user['character_name'])}</b> уже выбран.",
-
                     parse_mode="HTML"
-
                 )
+                return
 
-                return  # ВАЖНО: Выходим, чтобы не показывать выбор региона
-
-            # 3. ЕСЛИ ПЕРСОНАЖА НЕТ, НО АНКЕТА ПРИНЯТА
-
-            app = await get_application(affected_user.id, event.chat.id)
-
-            if not app:
-                app = await get_application(affected_user.id, 0)
-
-            if app and app['status'] == 'accepted':
-
-                app_text = (
-
-                    f"🎉 <b>У нас новенький! Встречайте!</b>\n\n"
-
-                    f"🎭 <b>Роль:</b> Будет выбрана\n\n"
-
-                    f"📖 <b>Опыт:</b> {esc(app.get('experience', 'Не указан'))}\n"
-
-                    f"🌟 <b>О себе:</b> {esc(app.get('about', 'Не указано'))}\n"
-
-                    f"🕒 <b>Часовой пояс:</b> {esc(app.get('timezone', 'Не указан'))}\n"
-
-                    f"⚡ <b>Активность:</b> {esc(app.get('activity', 'Не указана'))}"
-
-                )
-
-                await bot.send_message(event.chat.id, app_text, parse_mode="HTML")
-
-                mention = f'<a href="tg://user?id={affected_user.id}">{esc(affected_user.first_name)}</a>'
-
-                await bot.send_message(
-
-                    event.chat.id,
-
-                    f"🎉 {mention}, твоя анкета одобрена!\n\nПожалуйста, выбери регион:",
-
-                    reply_markup=regions_kb(affected_user.id), parse_mode="HTML"
-
-                )
-
-                await update_application_status(affected_user.id, event.chat.id, 'waiting_char')
-
-            else:
-
-                # Нет анкеты, нет персонажа
-
-                mention = f'<a href="tg://user?id={affected_user.id}">{esc(affected_user.first_name)}</a>'
-
-                await bot.send_message(
-
-                    event.chat.id,
-
-                    f"👋 {mention}, добро пожаловать!\n\nВыбери регион:",
-
-                    reply_markup=regions_kb(affected_user.id), parse_mode="HTML"
-
-                )
+            # Если персонажа всё ещё нет — отправляем в Mini App, никаких кнопок выбора региона
+            mention = f'<a href="tg://user?id={affected_user.id}">{esc(affected_user.first_name)}</a>'
+            bot_username = (await bot.get_me()).username
+            await bot.send_message(
+                chat_id,
+                f"👋 {mention}, добро пожаловать!\n\n"
+                f"Чтобы выбрать персонажа и получить роль, откройте <b>Mini App</b> "
+                f"(кнопка меню в боте @{bot_username}).",
+                parse_mode="HTML"
+            )
     except Exception as e:
         print(f"ChatMemberUpdate error: {e}")
 
@@ -565,7 +489,7 @@ async def on_new_chat_members(message: types.Message):
         if sub_enabled != "1":
             return
 
-        for user in message.new_chat_members:
+        for user in (message.new_chat_members or []):
             if user.is_bot:
                 continue
             db_user = await get_user(user.id, message.chat.id)

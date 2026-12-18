@@ -187,20 +187,34 @@ async def track_text(message: types.Message, user: dict, chat_id: int):
                                  reply_markup=back_kb(message.from_user.id))
             return
     # Ферма
-    if text_lower == "ферма":
-        import time
+    # Ферма
+    if text_lower in ("ферма", "!ферма"):
+        import time as _t
         from handlers.farm import FARM_COOLDOWN, _roll_reward
-        now_ts = int(time.time())
+        now_ts = int(_t.time())
         last = user.get("farm_last_click") or 0
         cd_left = last + FARM_COOLDOWN - now_ts
 
         if cd_left > 0:
             minutes = max(1, cd_left // 60)
-            await message.answer(
+            sent = await message.answer(
                 f"⏳ Ферма отдыхает... Возвращайся через <b>{minutes} мин.</b>",
                 parse_mode="HTML",
                 reply_markup=back_kb(message.from_user.id)
             )
+
+            async def _del_cd():
+                await asyncio.sleep(60)
+                try:
+                    await message.delete()
+                except Exception:
+                    pass
+                try:
+                    await sent.delete()
+                except Exception:
+                    pass
+
+            asyncio.create_task(_del_cd())
         else:
             reward = _roll_reward()
             await update_user(
@@ -208,11 +222,24 @@ async def track_text(message: types.Message, user: dict, chat_id: int):
                 balance=(user["balance"] or 0) + reward,
                 farm_last_click=now_ts,
             )
-            await message.answer(
+            sent = await message.answer(
                 f"🌾 <b>Урожай собран!</b>\nТы получил <b>{reward}</b> монет!",
                 parse_mode="HTML",
                 reply_markup=back_kb(message.from_user.id)
             )
+
+            async def _del_ok():
+                await asyncio.sleep(300)
+                try:
+                    await message.delete()
+                except Exception:
+                    pass
+                try:
+                    await sent.delete()
+                except Exception:
+                    pass
+
+            asyncio.create_task(_del_ok())
         return
     # ===== СТАРЫЕ ТЕКСТОВЫЕ КОМАНДЫ (кто я / кто ты) =====
     if text_lower == "кто я":

@@ -1,6 +1,7 @@
 from . import stats
 from . import start
 from . import chat_list
+from . import pingpong
 from . import tracker
 from . import quests
 from . import menu
@@ -21,3 +22,4 @@ from . import admin_apply
 from . import admin_review
 from . import custom_shop
 from . import farm
+from . import learn
