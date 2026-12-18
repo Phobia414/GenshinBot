@@ -497,7 +497,7 @@ async def handle_interaction(message, user, matched_phrase, chat_id, custom_inte
             "удочерил" if user.get("gender") == "female" else "усыновил(а)")
 
         beautiful_text = (
-            f"👨‍👩‍👧 <b>СЧАСТЛИВАЯ СЕМЬЯ</b>\n{DIV}\n\n"
+            f"👨‍👩‍👧 СЧАСТЛИВАЯ СЕМЬЯ\n{DIV}\n\n"
             f"🎉 {esc(user['character_name'])} {verb} {esc(target['character_name'])}!\n"
             f"Теперь они одна семья. Орион плачет от умиления 💛\n\n"
             f"👶 Всего детей в семье: {len(current_ids)}/{max_children}"
@@ -612,8 +612,8 @@ async def show_user_card(message, user, tg_user, chat_id):
         join_date = f"📅 В группе с: {fs.day} {MONTHS[fs.month - 1]}\n"
 
     text = (
-        f"🎭 {name}{prem_star}\n"
-        f"{title_line}"
+        f"🎭 {name}{prem_star}\n\n"
+        f"{title_line}\n\n"
         f"{admin_rank_text}"
         f"{join_date}\n"
         f"💬 Всего сообщений: {user['messages_count']}\n"

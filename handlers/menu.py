@@ -92,9 +92,13 @@ async def cb_profile(query, callback_data, user, chat_id):
 
     text = (
         f"─ [ 🖼 ПРОФИЛЬ ] ─\n\n"
-        f"🍃 {name}\n"
+        f"🍃 {name}{prem_star}\n\n"
         f"{title_line}"
         f"{admin_rank_text}\n"
+        f"💬 Всего сообщений: {user['messages_count']}\n"
+        f"☀️ За сегодня: {user.get('msgs_day', 0)}\n"
+        f"📅 За неделю: {user.get('msgs_week', 0)}\n"
+        f"🗓 За месяц: {user.get('msgs_month', 0)}\n\n"
         f"💰 Баланс: <b>{user['balance']}</b>\n\n"
         f"🎖️ Репутация: <b>{rep_title}</b>\n"
         f"{about_line}\n"
