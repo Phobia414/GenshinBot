@@ -36,21 +36,19 @@ function setTheme(theme) {
         .filter(c => !c.startsWith('theme-'))
         .join(' ');
     document.body.classList.add(`theme-${theme}`);
+    document.body.setAttribute('data-theme', theme);
     localStorage.setItem('app-theme', theme);
     applyUISettings();
     haptic('light');
-    closeSheets();
 }
 
 // === НАСТРОЙКИ ИНТЕРФЕЙСА ===
 function applyUISettings() {
     const b = document.body;
 
-    // Тема по умолчанию, если класс не стоит
-    const savedTheme = localStorage.getItem('app-theme') || 'winter';
-    if (![...b.classList].some(c => c.startsWith('theme-'))) {
-        b.classList.add(`theme-${savedTheme}`);
-    }
+    const savedTheme = localStorage.getItem('app-theme') || 'green';
+    if (!b.getAttribute('data-theme')) b.setAttribute('data-theme', savedTheme);
+    if (!b.classList.contains(`theme-${savedTheme}`)) b.classList.add(`theme-${savedTheme}`);
 
     const uiSize = localStorage.getItem('ui-size') || 'normal';
     const font = localStorage.getItem('ui-font') || 'normal';
@@ -67,7 +65,6 @@ function applyUISettings() {
     b.classList.toggle('ui-no-anim', anim === 'off');
     b.classList.toggle('ui-no-badges', badges === 'off');
 
-    // Подсветка активных кнопок в настройках
     document.querySelectorAll('[data-theme-btn]').forEach(el => {
         el.classList.toggle('active-theme', el.dataset.themeBtn === savedTheme);
     });
@@ -137,6 +134,138 @@ function showConfirm(desc, onYes) {
     document.getElementById('modal-confirm').classList.add('active');
 }
 
+// === ПРОПУСК ПУТЕШЕСТВЕННИКА ===
+const DEFAULT_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2389a3b2'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+
+const CLIENT_RANK_DISPLAY = {
+    owner:     { icon: '👑', name: 'Владелец',       cls: 'rank-owner',     label: 'Должность' },
+    coowner:   { icon: '⭐', name: 'Совладелец',     cls: 'rank-coowner',   label: 'Должность' },
+    headadmin: { icon: '⚜️', name: 'Гл. Админ',      cls: 'rank-headadmin', label: 'Должность' },
+    admin:     { icon: '🛡', name: 'Администратор',  cls: 'rank-admin',     label: 'Должность' },
+    moderator: { icon: '🛡', name: 'Модератор',      cls: 'rank-moderator', label: 'Должность' },
+    jrmod:     { icon: '🛡', name: 'Мл. Модератор',  cls: 'rank-jrmod',     label: 'Должность' },
+    trainee:   { icon: '🎓', name: 'Стажёр',         cls: 'rank-trainee',   label: 'Должность' },
+    member:    { icon: '🎭', name: 'Участник',       cls: 'rank-member',    label: 'Статус' }
+};
+
+function formatSerial(id) {
+    const s = String(id || 0).padStart(6, '0');
+    return s.slice(0, 3) + '-' + s.slice(3);
+}
+
+function fillPass(container, user, opts = {}) {
+    if (!container) return;
+    const empty = !!opts.empty;
+
+    const avatarImg = container.querySelector('.pass-avatar img');
+    const nameEl = container.querySelector('.pass-holder-name');
+    const handleEl = container.querySelector('.pass-holder-handle');
+    const idEl = container.querySelector('.pass-holder-id');
+
+    const badge = container.querySelector('.pass-rank-badge');
+    const rIcon = container.querySelector('.prb-icon');
+    const rLabel = container.querySelector('.prb-label');
+    const rValue = container.querySelector('.prb-value');
+
+    const sDot = container.querySelector('.status-dot');
+    const sText = container.querySelector('.status-online-text');
+    const sSep = container.querySelector('.status-sep');
+    const custom = container.querySelector('.custom-status');
+
+    const fRegion = container.querySelector('.pf-region');
+    const fDate = container.querySelector('.pf-date');
+    const fTerm = container.querySelector('.pf-term');
+    const fTitle = container.querySelector('.pf-title');
+
+    const serialEl = container.querySelector('.pass-serial b');
+    const stamp = container.querySelector('.pass-stamp');
+
+    const name = empty ? (user.name || 'Гость') : (user.name || 'Неизвестный');
+    const username = user.username ? `@${user.username}` : '@—';
+    const userId = user.user_id || 0;
+    const rawId = userId ? `ID: ${userId}` : 'ID: —';
+
+    if (nameEl) nameEl.textContent = name;
+    if (handleEl) handleEl.textContent = empty ? '@—' : username;
+    if (idEl) idEl.textContent = empty ? 'ID: —' : rawId;
+
+    if (avatarImg) {
+        const src = (!empty && user.image) ? user.image : DEFAULT_SVG;
+        avatarImg.src = src;
+        avatarImg.onerror = function () { this.src = DEFAULT_SVG; };
+    }
+
+    // Должность / статус
+    let rankKey = 'member';
+    if (!empty) {
+        if (user.rank && CLIENT_RANK_DISPLAY[user.rank]) rankKey = user.rank;
+        else if (user.admin_rank && CLIENT_RANK_DISPLAY[user.admin_rank]) rankKey = user.admin_rank;
+        else if (user.is_admin) rankKey = 'admin';
+    }
+    const r = CLIENT_RANK_DISPLAY[rankKey] || CLIENT_RANK_DISPLAY.member;
+
+    if (badge) {
+        badge.className = 'pass-rank-badge ' + r.cls;
+        if (rIcon) rIcon.textContent = user.rank_icon || r.icon;
+        if (rLabel) rLabel.textContent = r.label;
+        if (rValue) {
+            let val = user.rank_name || r.name;
+            if (empty) val = 'Гость';
+            rValue.textContent = val;
+        }
+    }
+
+    // Статусная строка
+    const online = empty ? false : (user.is_online !== undefined ? !!user.is_online : true);
+    if (sDot) sDot.className = 'status-dot ' + (online ? 'online' : 'offline');
+    if (sText) sText.textContent = online ? 'В сети' : 'Не в сети';
+
+    if (custom) {
+        if (user.custom_status && !empty) {
+            custom.textContent = user.custom_status;
+            custom.style.display = '';
+            custom.className = 'custom-status';
+            if (user.profile_color) custom.classList.add(`color-${user.profile_color}`);
+            if (user.status_style === 'bold') custom.classList.add('status-bold');
+            if (user.status_style === 'italic') custom.classList.add('status-italic');
+            if (user.status_style === 'strike') custom.classList.add('status-strike');
+            if (sSep) sSep.style.display = '';
+        } else {
+            custom.style.display = 'none';
+            if (sSep) sSep.style.display = 'none';
+        }
+    }
+
+    // Поля
+    const setField = (el, val) => {
+        if (!el) return;
+        if (val) {
+            el.textContent = val;
+            el.classList.remove('empty');
+        } else {
+            el.textContent = '—';
+            el.classList.add('empty');
+        }
+    };
+
+    setField(fRegion, empty ? '' : (user.region || ''));
+    setField(fDate, empty ? '' : (user.joined_date || user.joined || ''));
+    setField(fTerm, empty ? '' : (user.term || 'Бессрочно'));
+    setField(fTitle, empty ? '' : (user.title || user.rep_title || user.rank_title || ''));
+
+    if (serialEl) serialEl.textContent = empty ? '000-000' : formatSerial(userId);
+
+    if (stamp) {
+        if (empty) {
+            stamp.textContent = 'НЕ ВЫДАН';
+            stamp.classList.add('danger');
+        } else {
+            stamp.textContent = 'ОДОБРЕНО';
+            stamp.classList.remove('danger');
+        }
+    }
+}
+
 // === ПРОФИЛЬ ===
 async function loadProfile() {
     if (!isTelegram) return;
@@ -168,6 +297,9 @@ async function loadProfile() {
 
         const pBtn = document.getElementById('profile-action-btn');
         const pTxt = document.getElementById('profile-action-text');
+        const profilePass = document.querySelector('#profile-pass');
+
+        const tgUser = tg?.initDataUnsafe?.user || {};
 
         if (data.status === "no_char") {
             if (data.app_status === 'accepted') {
@@ -189,20 +321,22 @@ async function loadProfile() {
                 if (regBlock) regBlock.style.display = 'block';
             }
 
-            document.getElementById('profile-name').innerText = data.name || "Игрок";
-            document.getElementById('profile-username').innerText = "";
-            document.getElementById('profile-status').innerText = "Вы еще не выбрали героя";
-
-            const defaultSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238294a5'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
-            document.getElementById('profile-avatar').src = defaultSvg;
-            document.getElementById('profile-banner').style.backgroundImage = "linear-gradient(145deg, #0f2823, #050f0c)";
             document.querySelector('#screen-profile .stats-grid').style.display = 'none';
             document.querySelector('#screen-profile .profile-details').style.display = 'none';
             document.getElementById('profile-extra-info').style.display = 'none';
 
+            if (profilePass) {
+                fillPass(profilePass, {
+                    name: data.name || tgUser.first_name || 'Гость',
+                    username: tgUser.username || '',
+                    user_id: tgUser.id || 0,
+                    is_online: false
+                }, { isSelf: true, empty: true });
+            }
+
             if (pBtn && pTxt) {
                 pTxt.innerText = 'Начать регистрацию';
-                pBtn.style.borderColor = 'var(--accent)';
+                pBtn.classList.add('pass-empty-btn');
                 pBtn.onclick = startRegistration;
             }
             return;
@@ -214,30 +348,27 @@ async function loadProfile() {
         document.querySelector('#screen-profile .profile-details').style.display = 'flex';
 
         userData = data;
-        document.getElementById('profile-name').innerText = data.name || "Неизвестный";
-        document.getElementById('profile-username').innerText = data.username ? `@${data.username}` : "";
 
-        // Бейджи-пилюли
-        const badgesEl = document.getElementById('profile-badges');
-        if (badgesEl) {
-            const badges = [];
-            if (data.is_premium) badges.push(`<span class="p-badge gold">👑 Premium</span>`);
-            if (data.is_admin) badges.push(`<span class="p-badge">⭐ Администрация</span>`);
-            if (data.title) badges.push(`<span class="p-badge">🏷 ${data.title}</span>`);
-            badgesEl.innerHTML = badges.join('');
+        // Пропуск своего профиля
+        if (profilePass) {
+            fillPass(profilePass, {
+                image: data.image,
+                name: data.name,
+                username: data.username,
+                user_id: data.user_id || tgUser.id,
+                admin_rank: data.admin_rank,
+                rank_name: data.rank_name,
+                rank_icon: data.rank_icon,
+                is_admin: data.is_admin,
+                region: data.region,
+                joined_date: data.joined_date,
+                title: data.title || data.rep_title,
+                custom_status: data.custom_status,
+                profile_color: data.profile_color,
+                status_style: data.status_style,
+                is_online: true
+            }, { isSelf: true });
         }
-
-        // Статус
-        let statusText = data.custom_status || (data.is_admin ? "Администратор" : "Игрок");
-        if (data.is_premium) statusText += " 👑";
-        const repTitle = data.rep_title ? `★ ${data.rep_title}` : "";
-        const statusEl = document.getElementById('profile-status');
-        statusEl.innerText = `${statusText} ${repTitle}`.trim();
-        statusEl.className = 'profile-status-line';
-        if (data.profile_color) statusEl.classList.add(`color-${data.profile_color}`);
-        if (data.status_style === 'bold') statusEl.classList.add('status-bold');
-        if (data.status_style === 'italic') statusEl.classList.add('status-italic');
-        if (data.status_style === 'strike') statusEl.classList.add('status-strike');
 
         document.getElementById('profile-balance').innerText = (data.balance || 0).toLocaleString();
         document.getElementById('profile-rep').innerText = `${data.rep_level || 0} ур.`;
@@ -245,14 +376,6 @@ async function loadProfile() {
         document.getElementById('profile-joined').innerText = data.joined_date || "Неизвестно";
         document.getElementById('profile-partner').innerText = data.partner || "Нет";
 
-        // Полоса репутации (5 уровней => 0-100%)
-        const repLvl = Math.min(10, data.rep_level || 0);
-        const fill = document.getElementById('profile-rep-fill');
-        if (fill) fill.style.width = `${Math.min(100, repLvl * 10)}%`;
-        const repLabel = document.getElementById('profile-rep-label');
-        if (repLabel) repLabel.innerText = `${data.rep_level || 0} / 10 ур.`;
-
-        // О себе / цитата
         if (data.about_me || data.quote) {
             document.getElementById('profile-extra-info').style.display = 'block';
             document.getElementById('profile-about-text').innerHTML = data.about_me ? `<b>📝 О себе:</b> ${data.about_me}` : '';
@@ -261,7 +384,6 @@ async function loadProfile() {
             document.getElementById('profile-extra-info').style.display = 'none';
         }
 
-        // Варны
         const warnBlock = document.getElementById('profile-warn');
         if (data.warns > 0) {
             warnBlock.innerText = `⚠️ Предупреждения: ${data.warns}`;
@@ -270,50 +392,9 @@ async function loadProfile() {
             warnBlock.style.display = 'none';
         }
 
-        // Кастомизация карточки профиля
-        const profileCard = document.querySelector('#screen-profile .profile-card');
-        if (profileCard) {
-            profileCard.classList.remove('card-bg-anim-neon', 'card-bg-anim-rainbow');
-            profileCard.style.background = '';
-
-            if (data.card_bg) {
-                if (data.card_bg.startsWith('card-bg-')) profileCard.classList.add(data.card_bg);
-                else profileCard.style.background = data.card_bg;
-            }
-
-            ['gold','fire','ice','void','rainbow','neon','neon-pink','neon-cyan','neon-lime','owner','purple'].forEach(f => {
-                profileCard.classList.remove(`frame-${f}`);
-            });
-            if (data.profile_frame) profileCard.classList.add(`frame-${data.profile_frame}`);
-
-            let oldEmoji = document.getElementById('profile-card-emoji');
-            if (oldEmoji) oldEmoji.remove();
-            if (data.card_emoji) {
-                const emojiDiv = document.createElement('div');
-                emojiDiv.id = 'profile-card-emoji';
-                emojiDiv.className = 'card-emoji-badge';
-                emojiDiv.innerText = data.card_emoji;
-                profileCard.appendChild(emojiDiv);
-            }
-        }
-
-        // Цвет ника
-        const nameEl = document.getElementById('profile-name');
-        nameEl.className = data.profile_color ? `color-${data.profile_color}` : '';
-
-        const avatarImg = document.getElementById('profile-avatar');
-        avatarImg.src = data.image ? data.image : defaultSvg;
-        avatarImg.onerror = function () { this.src = defaultSvg; };
-        avatarImg.className = "profile-avatar-img";
-        if (data.profile_frame) avatarImg.classList.add(`frame-${data.profile_frame}`);
-
-        const bannerImg = document.getElementById('profile-banner');
-        if (data.banner) bannerImg.style.backgroundImage = `url('${data.banner}')`;
-        else bannerImg.style.backgroundImage = "linear-gradient(145deg, #0f2823, #050f0c)";
-
         if (pBtn && pTxt) {
-            pTxt.innerText = '🎨 Редактировать профиль';
-            pBtn.style.borderColor = '#a855f7';
+            pTxt.innerText = 'Редактировать профиль';
+            pBtn.classList.remove('pass-empty-btn');
             pBtn.onclick = () => openSheet('modal-customize');
         }
 
@@ -343,7 +424,7 @@ async function doCheckIn() {
     }
 }
 
-// === РУЛЕТКА ===
+// === РУЛЕТКА (без изменений логики) ===
 const ROULETTE_PRIZES = [
     {text: "😔 Пусто", full: "😔 Пусто", color: "#64748b", type: "empty", weight: 40.0},
     {text: "💰 500", full: "💰 500 монет", color: "#3b82f6", type: "coins", weight: 20.0},
@@ -521,7 +602,6 @@ async function loadRouletteHistory() {
     }
 }
 
-// === ФИЛЬТРЫ ПЕРСОНАЖЕЙ ===
 function filterChars(type, event) {
     currentFilter = type;
     document.querySelectorAll('.filters .filter-btn').forEach(b => b.classList.remove('active-filter'));
@@ -530,7 +610,6 @@ function filterChars(type, event) {
     else loadCharacters();
 }
 
-// === МАГАЗИН ===
 async function loadShop() {
     if (!isTelegram) return;
     try {
@@ -621,7 +700,6 @@ async function applyCustom(type, value) {
     }
 }
 
-// === ПЕРСОНАЖИ ===
 async function loadCharacters(retry = 0) {
     if (!isTelegram) return;
     const container = document.getElementById('chars-container');
@@ -770,39 +848,27 @@ function openFullProfile(userId) {
     const u = allUsers.find(x => String(x.user_id) === String(userId));
     if (!u) return;
 
-    const modal = document.getElementById('modal-view-profile');
-    if (!modal) return;
-
-    modal.querySelector('.custom-modal').classList.remove('card-bg-anim-neon', 'card-bg-anim-rainbow');
-    if (u.card_bg && u.card_bg.startsWith('card-bg-')) {
-        modal.querySelector('.custom-modal').classList.add(u.card_bg);
+    const vpPass = document.getElementById('vp-pass');
+    if (vpPass) {
+        fillPass(vpPass, {
+            image: u.image,
+            name: u.name,
+            username: u.username,
+            user_id: u.user_id,
+            rank: u.rank,
+            rank_name: u.rank_name,
+            rank_icon: u.rank_icon,
+            region: u.region,
+            joined_date: u.joined || '—',
+            title: u.title || u.rank_title || '',
+            custom_status: u.custom_status,
+            profile_color: u.profile_color,
+            status_style: u.status_style,
+            is_online: u.is_online
+        }, { isSelf: false });
     }
 
-    document.getElementById('vp-banner').style.backgroundImage = `url('${u.image || ''}')`;
-    document.getElementById('vp-avatar').src = u.image || '';
-
-    document.getElementById('vp-name').innerText = u.name || "Неизвестный";
-    document.getElementById('vp-username').innerText = u.username ? `@${u.username}` : "Скрыт";
-    document.getElementById('vp-region').innerText = u.region || "Неизвестно";
-    document.getElementById('vp-balance').innerText = (u.balance || 0).toLocaleString();
-    document.getElementById('vp-rep').innerText = (u.reputation || 0) + " очков";
-    document.getElementById('vp-msgs').innerText = u.messages_count || u.msgs_week || 0;
-    document.getElementById('vp-partner').innerText = u.partner || "Нет";
-
-    let statusText = (u.rank_name && u.rank_name !== "Игрок") ? u.rank_name : (u.custom_status || "Игрок");
-    let st = document.getElementById('vp-status');
-    st.innerText = statusText;
-    st.className = "profile-status-line";
-    if (u.profile_color) st.classList.add(`color-${u.profile_color}`);
-    if (u.status_style === 'bold') st.classList.add('status-bold');
-    if (u.status_style === 'italic') st.classList.add('status-italic');
-    if (u.status_style === 'strike') st.classList.add('status-strike');
-
-    const av = document.getElementById('vp-avatar');
-    av.className = "profile-avatar-img";
-    if (u.profile_frame) av.classList.add(`frame-${u.profile_frame}`);
-
-    modal.classList.add('active');
+    document.getElementById('modal-view-profile').classList.add('active');
 }
 
 async function startRegistration() {
@@ -857,7 +923,6 @@ const handleSearch = (inputId, containerId, isForReg) => {
 handleSearch('char-search', 'chars-container', false);
 handleSearch('reg-char-search', 'reg-chars-container', true);
 
-// === ЗАГРУЗКА ФОТО ===
 function openUploadSheet(type) {
     currentUploadType = type;
     const title = (type === 'web_banner') ? 'Загрузка баннера' : 'Загрузка аватарки';
@@ -934,7 +999,6 @@ document.querySelectorAll('.nav-item').forEach(item => {
     });
 });
 
-// === ШТОРКИ ===
 function openSheet(id) {
     document.getElementById(id).classList.add('active');
     document.getElementById('sheet-overlay').classList.add('active');
@@ -945,7 +1009,6 @@ function closeSheets() {
     document.getElementById('sheet-overlay').classList.remove('active');
 }
 
-// === АНКЕТА ===
 function _setHint(key, msg) {
     const el = document.getElementById('hint-' + key);
     if (el) el.innerText = msg || '';
@@ -1020,7 +1083,6 @@ async function submitApplication() {
     }
 }
 
-// === СУНДУК ===
 async function openChest() {
     if (!tg) return;
     const icon = document.getElementById('chest-icon');
@@ -1080,7 +1142,6 @@ function checkChestStatus() {
     }
 }
 
-// === «О ПРОЕКТЕ» — КРАСИВАЯ ОБРАБОТКА ===
 async function openAbout() {
     openSheet('about-sheet');
     const el = document.getElementById('about-content');
@@ -1097,7 +1158,6 @@ async function openAbout() {
             return;
         }
 
-        // Разбиваем на блоки: вступление, "Наши цели:", теги
         let intro = raw;
         let goals = [];
         let tags = [];
@@ -1116,7 +1176,6 @@ async function openAbout() {
                 }
             });
         } else {
-            // Если нет блока "Наши цели", ищем теги в конце
             const lines = intro.split(/\n+/).map(s => s.trim()).filter(Boolean);
             const keep = [];
             lines.forEach(l => {
@@ -1251,7 +1310,7 @@ async function openNews() {
     }
 }
 
-// === СНЕГОПАД (ОПТИМИЗИРОВАННЫЙ + ЦВЕТ ПОД ТЕМУ) ===
+// === СНЕГОПАД ===
 const canvas = document.getElementById('snow-canvas');
 const ctx = canvas.getContext('2d');
 canvas.width = window.innerWidth;
@@ -1269,13 +1328,13 @@ for (let i = 0; i < FLAKES_COUNT; i++) {
 }
 
 function getParticleColor() {
-    const cls = document.body.classList;
-    if (cls.contains('theme-green')) return 'rgba(110, 231, 183, 0.55)';
-    if (cls.contains('theme-blue')) return 'rgba(125, 211, 252, 0.65)';
-    if (cls.contains('theme-purple')) return 'rgba(216, 180, 254, 0.6)';
-    if (cls.contains('theme-red')) return 'rgba(252, 165, 165, 0.6)';
-    if (cls.contains('theme-yellow')) return 'rgba(253, 224, 71, 0.55)';
-    if (cls.contains('theme-light')) return 'rgba(15, 118, 110, 0.25)';
+    const theme = document.body.getAttribute('data-theme') || 'green';
+    if (theme === 'green') return 'rgba(110, 231, 183, 0.55)';
+    if (theme === 'blue') return 'rgba(125, 211, 252, 0.65)';
+    if (theme === 'purple') return 'rgba(216, 180, 254, 0.6)';
+    if (theme === 'red') return 'rgba(252, 165, 165, 0.6)';
+    if (theme === 'yellow') return 'rgba(253, 224, 71, 0.55)';
+    if (theme === 'light') return 'rgba(15, 118, 110, 0.25)';
     return 'rgba(255, 255, 255, 0.6)';
 }
 

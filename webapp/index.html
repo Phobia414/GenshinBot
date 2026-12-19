@@ -5,18 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Обитель Ветра</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💠</text></svg>">
-    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Handjet:wght@400..900&family=Manrope:wght@500;700;800;900&family=Unbounded:wght@600;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=21">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
-<body>
+<body data-theme="green">
     <canvas id="snow-canvas"></canvas>
+
+    <div class="wind-bg">
+        <svg viewBox="0 0 400 800" preserveAspectRatio="none">
+            <path d="M-20 120 C 100 60, 220 180, 420 90" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--accent)" />
+            <path d="M-20 340 C 140 260, 260 420, 420 320" fill="none" stroke="currentColor" stroke-width="1" style="color: var(--accent)" />
+            <path d="M-20 590 C 120 520, 280 660, 420 560" fill="none" stroke="currentColor" stroke-width="1.2" style="color: var(--accent)" />
+        </svg>
+    </div>
 
     <div class="app-container">
         <!-- ГЛАВНАЯ -->
         <main id="screen-home" class="screen active">
             <header class="top-header">
-                <div class="brand">◇ ОБИТЕЛЬ ВЕТРА</div>
-                <button class="top-avatar settings-btn" onclick="openSheet('settings-sheet')">⚙️</button>
+                <div class="brand">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 9l7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>
+                    ОБИТЕЛЬ ВЕТРА
+                </div>
+                <button class="icon-btn settings-btn" onclick="openSheet('settings-sheet')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
             </header>
 
             <div class="hero-section">
@@ -29,21 +45,92 @@
                 <p class="hero-subtitle">Портал в мир Анемо</p>
             </div>
 
-            <!-- Регистрация -->
-            <div class="glass-card reg-hero-card" id="reg-block">
-                <div class="card-label">ПУТЬ ГЕРОЯ / НАЧАЛО</div>
-                <h2>Впервые в Обители?</h2>
-                <p>Выберите героя в Mini App, заполните анкету и получите свою роль в чате.</p>
-                <div class="steps-grid">
-                    <div class="step-item"><span>01</span>Выбрать героя</div>
-                    <div class="step-item"><span>02</span>Заполнить анкету</div>
-                    <div class="step-item"><span>03</span>Дождаться одобрения</div>
-                    <div class="step-item"><span>04</span>Получить роль</div>
+            <!-- ГОСТЕВОЙ ПРОПУСК (вместо старой регистрации) -->
+            <div id="reg-block">
+                <div class="age-bar">
+                    <span class="age-bar-text">Возрастное ограничение:</span>
+                    <span class="age-bar-badge">14+</span>
                 </div>
-                <button class="primary-btn" onclick="startRegistration()" style="margin-top: 16px;">
-                    <span class="btn-text">Начать регистрацию</span>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </button>
+
+                <div class="pass-card guest-pass">
+                    <svg class="pass-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                        <path d="M3 12c3-6 9-6 12 0s9 6 12 0"/>
+                        <path d="M3 16c3-6 9-6 12 0s9 6 12 0"/>
+                        <path d="M3 8c3-6 9-6 12 0s9 6 12 0"/>
+                    </svg>
+
+                    <div class="pass-top">
+                        <div class="pass-top-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 9l7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>
+                            ОБИТЕЛЬ ВЕТРА · АНЕМО
+                        </div>
+                    </div>
+
+                    <div class="pass-big-title">
+                        Пропуск
+                        <span>путешественника</span>
+                    </div>
+                    <div class="pass-subtitle">Действителен на всех землях Тейвата</div>
+
+                    <div class="pass-perf"></div>
+
+                    <div class="pass-holder">
+                        <div class="pass-avatar">
+                            <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2389a3b2'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" alt="">
+                        </div>
+                        <div class="pass-holder-info">
+                            <div class="pass-holder-name">Неизвестный</div>
+                            <div class="pass-holder-handle">@—</div>
+                            <div class="pass-holder-id">ID: —</div>
+                        </div>
+                    </div>
+
+                    <div class="pass-rank-badge rank-member">
+                        <span class="prb-icon">🎭</span>
+                        <div class="prb-text">
+                            <div class="prb-label">Статус</div>
+                            <div class="prb-value">Гость</div>
+                        </div>
+                    </div>
+
+                    <div class="pass-status-line">
+                        <span class="status-dot offline"></span>
+                        <span class="status-online-text">Не в сети</span>
+                        <span class="status-sep" style="display:none;">·</span>
+                        <span class="custom-status" style="display:none;"></span>
+                    </div>
+
+                    <div class="pass-fields">
+                        <div class="pass-field">
+                            <div class="pass-field-label">Регион</div>
+                            <div class="pass-field-value empty pf-region">—</div>
+                        </div>
+                        <div class="pass-field">
+                            <div class="pass-field-label">Выдан</div>
+                            <div class="pass-field-value empty pf-date">—</div>
+                        </div>
+                        <div class="pass-field">
+                            <div class="pass-field-label">Срок</div>
+                            <div class="pass-field-value empty pf-term">—</div>
+                        </div>
+                        <div class="pass-field">
+                            <div class="pass-field-label">Звание</div>
+                            <div class="pass-field-value empty pf-title">—</div>
+                        </div>
+                    </div>
+
+                    <div class="pass-bottom">
+                        <div class="pass-serial">№ <b>000-000</b></div>
+                        <div class="pass-bottom-mark">Anemo Pass</div>
+                    </div>
+
+                    <div class="pass-stamp danger">НЕ ВЫДАН</div>
+
+                    <button class="pass-btn pass-empty-btn" onclick="startRegistration()">
+                        <span>Пройти инициацию</span>
+                        <span>→</span>
+                    </button>
+                </div>
             </div>
 
             <div class="glass-card" id="checkin-block" style="display: none; border-color: #eab308; background: linear-gradient(145deg, rgba(60, 50, 10, 0.85), rgba(20, 15, 5, 0.92));">
@@ -107,37 +194,33 @@
                 </div>
             </button>
 
-            <!-- Быстрые карточки 2x2 -->
+            <!-- Быстрые разделы -->
             <div class="links-grid">
-                <div class="bento-grid">
-                    <button class="secondary-btn bento-card" onclick="openAbout()">
-                        <div class="bento-emoji">🌿</div>
-                        <div class="text-content">
-                            <h3>О проекте</h3>
-                            <p>Наша история и цели</p>
+                <div class="ribbon-list">
+                    <div class="ribbon-item" onclick="openAbout()">
+                        <div class="ribbon-ico">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
                         </div>
-                    </button>
-                    <button class="secondary-btn bento-card" onclick="openGuide()">
-                        <div class="bento-emoji">📖</div>
-                        <div class="text-content">
-                            <h3>Гайд</h3>
-                            <p>С чего начать</p>
+                        <div><b>О проекте</b><span>История и цели Обители</span></div>
+                    </div>
+                    <div class="ribbon-item" onclick="openGuide()">
+                        <div class="ribbon-ico">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88"/></svg>
                         </div>
-                    </button>
-                    <button class="secondary-btn bento-card" onclick="openFaq()">
-                        <div class="bento-emoji">❓</div>
-                        <div class="text-content">
-                            <h3>FAQ</h3>
-                            <p>Частые вопросы</p>
+                        <div><b>Гайд новичка</b><span>Первые шаги в мире Анемо</span></div>
+                    </div>
+                    <div class="ribbon-item" onclick="openFaq()">
+                        <div class="ribbon-ico">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                         </div>
-                    </button>
-                    <button class="secondary-btn bento-card" onclick="openUnions()">
-                        <div class="bento-emoji">🤝</div>
-                        <div class="text-content">
-                            <h3>Союзы</h3>
-                            <p>Наши партнёры</p>
+                        <div><b>FAQ</b><span>Ответы на частые вопросы</span></div>
+                    </div>
+                    <div class="ribbon-item" onclick="openUnions()">
+                        <div class="ribbon-ico">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                         </div>
-                    </button>
+                        <div><b>Союзы</b><span>Партнёрские флуды и кланы</span></div>
+                    </div>
                 </div>
 
                 <button class="secondary-btn" onclick="openSheet('rules-sheet')">
@@ -155,52 +238,113 @@
             </div>
         </main>
 
-        <!-- ПРОФИЛЬ (ДОСЬЕ ГЕРОЯ) -->
+        <!-- ПРОФИЛЬ (ПРОПУСК) -->
         <main id="screen-profile" class="screen">
             <h1 class="page-title">Профиль</h1>
-            <div class="profile-banner" id="profile-banner"></div>
-            <div class="profile-card glass-card">
-                <div class="profile-top-row">
-                    <img src="" id="profile-avatar" class="profile-avatar-img" alt="Персонаж">
-                    <div class="profile-info">
-                        <h2 id="profile-name">Загрузка...</h2>
-                        <p id="profile-username" class="profile-username">@username</p>
-                        <div id="profile-badges" class="profile-badges"></div>
+
+            <div id="profile-warn" style="display: none;"></div>
+
+            <div class="age-bar">
+                <span class="age-bar-text">Возрастное ограничение:</span>
+                <span class="age-bar-badge">14+</span>
+            </div>
+
+            <!-- СВОЙ ПРОПУСК -->
+            <div class="pass-card" id="profile-pass">
+                <svg class="pass-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                    <path d="M3 12c3-6 9-6 12 0s9 6 12 0"/>
+                    <path d="M3 16c3-6 9-6 12 0s9 6 12 0"/>
+                    <path d="M3 8c3-6 9-6 12 0s9 6 12 0"/>
+                </svg>
+
+                <div class="pass-top">
+                    <div class="pass-top-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 9l7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>
+                        ОБИТЕЛЬ ВЕТРА · АНЕМО
                     </div>
                 </div>
 
-                <p id="profile-status" class="profile-status-line">Ранг: Игрок</p>
-                <div id="profile-warn" style="display: none;"></div>
+                <div class="pass-big-title">
+                    Пропуск
+                    <span>путешественника</span>
+                </div>
+                <div class="pass-subtitle">Действителен на всех землях Тейвата</div>
 
-                <div class="rep-progress-wrap">
-                    <div class="rep-progress-head">
-                        <span>Прогресс репутации</span>
-                        <b id="profile-rep-label">0 ур.</b>
+                <div class="pass-perf"></div>
+
+                <div class="pass-holder">
+                    <div class="pass-avatar">
+                        <img src="" alt="Аватар">
                     </div>
-                    <div class="rep-progress-bar">
-                        <div id="profile-rep-fill" class="rep-progress-fill" style="width: 0%;"></div>
+                    <div class="pass-holder-info">
+                        <div class="pass-holder-name">Загрузка...</div>
+                        <div class="pass-holder-handle">@—</div>
+                        <div class="pass-holder-id">ID: —</div>
                     </div>
                 </div>
 
-                <div class="stats-grid">
-                    <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="profile-balance">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="profile-rep">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Активность</span><span class="stat-value" id="profile-msgs">0</span></div>
+                <div class="pass-rank-badge rank-member">
+                    <span class="prb-icon">🎭</span>
+                    <div class="prb-text">
+                        <div class="prb-label">Статус</div>
+                        <div class="prb-value">Участник</div>
+                    </div>
                 </div>
 
-                <div id="profile-extra-info" class="profile-extra-box" style="display: none;">
-                    <p id="profile-about-text"></p>
-                    <p id="profile-quote-text"></p>
+                <div class="pass-status-line">
+                    <span class="status-dot offline"></span>
+                    <span class="status-online-text">Не в сети</span>
+                    <span class="status-sep" style="display:none;">·</span>
+                    <span class="custom-status" style="display:none;"></span>
                 </div>
 
-                <div class="profile-details">
-                    <div class="detail-row"><span>Пара</span> <b id="profile-partner">Нет</b></div>
-                    <div class="detail-row"><span>В проекте с</span> <b id="profile-joined">Неизвестно</b></div>
+                <div class="pass-fields">
+                    <div class="pass-field">
+                        <div class="pass-field-label">Регион</div>
+                        <div class="pass-field-value empty pf-region">—</div>
+                    </div>
+                    <div class="pass-field">
+                        <div class="pass-field-label">Выдан</div>
+                        <div class="pass-field-value empty pf-date">—</div>
+                    </div>
+                    <div class="pass-field">
+                        <div class="pass-field-label">Срок</div>
+                        <div class="pass-field-value empty pf-term">—</div>
+                    </div>
+                    <div class="pass-field">
+                        <div class="pass-field-label">Звание</div>
+                        <div class="pass-field-value empty pf-title">—</div>
+                    </div>
                 </div>
 
-                <button class="secondary-btn" id="profile-action-btn" onclick="openSheet('modal-customize')" style="margin-top: 12px; width: 100%; border-color: #a855f7;">
-                    <div class="text-content" style="text-align: center;"><h3 id="profile-action-text" style="color: #d8b4fe;">🎨 Редактировать профиль</h3></div>
+                <div class="pass-bottom">
+                    <div class="pass-serial">№ <b>000-000</b></div>
+                    <div class="pass-bottom-mark">Anemo Pass</div>
+                </div>
+
+                <div class="pass-stamp">ОДОБРЕНО</div>
+
+                <button class="pass-btn" id="profile-action-btn">
+                    <span id="profile-action-text">Редактировать профиль</span>
+                    <span>→</span>
                 </button>
+            </div>
+
+            <!-- Статистика и детали (сохранено для JS) -->
+            <div class="stats-grid" style="margin-top: 10px;">
+                <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="profile-balance">0</span></div>
+                <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="profile-rep">0</span></div>
+                <div class="stat-box"><span class="stat-label">Активность</span><span class="stat-value" id="profile-msgs">0</span></div>
+            </div>
+
+            <div id="profile-extra-info" class="profile-extra-box" style="display: none;">
+                <p id="profile-about-text"></p>
+                <p id="profile-quote-text"></p>
+            </div>
+
+            <div class="profile-details">
+                <div class="detail-row"><span>Пара</span> <b id="profile-partner">Нет</b></div>
+                <div class="detail-row"><span>В проекте с</span> <b id="profile-joined">Неизвестно</b></div>
             </div>
         </main>
 
@@ -276,7 +420,7 @@
             </div>
         </main>
 
-        <!-- НАВИГАЦИЯ (ПЛАВАЮЩАЯ КАПСУЛА) -->
+        <!-- НАВИГАЦИЯ -->
         <nav class="bottom-nav">
             <button class="nav-item active" data-target="screen-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><span>Главная</span></button>
             <button class="nav-item" data-target="screen-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Профиль</span></button>
@@ -286,28 +430,85 @@
         </nav>
     </div>
 
-    <!-- МОДАЛКА ПОЛНОГО ПРОФИЛЯ УЧАСТНИКА -->
+    <!-- МОДАЛКА ПРОПУСКА УЧАСТНИКА -->
     <div class="custom-modal-overlay" id="modal-view-profile">
         <div class="custom-modal view-profile-modal">
-            <div id="vp-banner" class="vp-banner"></div>
-            <div class="vp-body">
-                <img id="vp-avatar" class="profile-avatar-img">
-                <div style="margin-top: 10px;">
-                    <h2 id="vp-name"></h2>
-                    <p id="vp-username" class="profile-username">@username</p>
-                    <p id="vp-status" class="profile-status-line"></p>
+            <div class="pass-card" id="vp-pass" style="margin: 0; border-radius: 20px 8px 20px 8px;">
+                <svg class="pass-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                    <path d="M3 12c3-6 9-6 12 0s9 6 12 0"/>
+                    <path d="M3 16c3-6 9-6 12 0s9 6 12 0"/>
+                    <path d="M3 8c3-6 9-6 12 0s9 6 12 0"/>
+                </svg>
+
+                <div class="pass-top">
+                    <div class="pass-top-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 9l7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>
+                        ОБИТЕЛЬ ВЕТРА · АНЕМО
+                    </div>
                 </div>
-                <div class="stats-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px;">
-                    <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="vp-balance">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="vp-rep">0</span></div>
-                    <div class="stat-box"><span class="stat-label">Активность</span><span class="stat-value" id="vp-msgs">0</span></div>
+
+                <div class="pass-big-title">
+                    Пропуск
+                    <span>путешественника</span>
                 </div>
-                <div class="profile-details">
-                    <div class="detail-row"><span>Пара</span> <b id="vp-partner">Нет</b></div>
-                    <div class="detail-row"><span>Регион</span> <b id="vp-region">Неизвестно</b></div>
+                <div class="pass-subtitle">Действителен на всех землях Тейвата</div>
+
+                <div class="pass-perf"></div>
+
+                <div class="pass-holder">
+                    <div class="pass-avatar">
+                        <img src="" alt="Аватар">
+                    </div>
+                    <div class="pass-holder-info">
+                        <div class="pass-holder-name">Загрузка...</div>
+                        <div class="pass-holder-handle">@—</div>
+                        <div class="pass-holder-id">ID: —</div>
+                    </div>
                 </div>
-                <button class="primary-btn" onclick="closeModal('modal-view-profile')" style="justify-content: center; margin-top: 15px;">Закрыть</button>
+
+                <div class="pass-rank-badge rank-member">
+                    <span class="prb-icon">🎭</span>
+                    <div class="prb-text">
+                        <div class="prb-label">Статус</div>
+                        <div class="prb-value">Участник</div>
+                    </div>
+                </div>
+
+                <div class="pass-status-line">
+                    <span class="status-dot offline"></span>
+                    <span class="status-online-text">Не в сети</span>
+                    <span class="status-sep" style="display:none;">·</span>
+                    <span class="custom-status" style="display:none;"></span>
+                </div>
+
+                <div class="pass-fields">
+                    <div class="pass-field">
+                        <div class="pass-field-label">Регион</div>
+                        <div class="pass-field-value empty pf-region">—</div>
+                    </div>
+                    <div class="pass-field">
+                        <div class="pass-field-label">Выдан</div>
+                        <div class="pass-field-value empty pf-date">—</div>
+                    </div>
+                    <div class="pass-field">
+                        <div class="pass-field-label">Срок</div>
+                        <div class="pass-field-value empty pf-term">—</div>
+                    </div>
+                    <div class="pass-field">
+                        <div class="pass-field-label">Звание</div>
+                        <div class="pass-field-value empty pf-title">—</div>
+                    </div>
+                </div>
+
+                <div class="pass-bottom">
+                    <div class="pass-serial">№ <b>000-000</b></div>
+                    <div class="pass-bottom-mark">Anemo Pass</div>
+                </div>
+
+                <div class="pass-stamp">ОДОБРЕНО</div>
             </div>
+
+            <button class="primary-btn" onclick="closeModal('modal-view-profile')" style="justify-content: center; margin-top: 14px;">Закрыть</button>
         </div>
     </div>
 
@@ -441,13 +642,13 @@
         <div class="settings-group">
             <label class="settings-label">Цветовая тема</label>
             <div class="theme-picker">
-                <div onclick="setTheme('winter')" class="theme-circle theme-winter-c" data-theme-btn="winter">❄️</div>
-                <div onclick="setTheme('green')" class="theme-circle theme-green-c" data-theme-btn="green">🍃</div>
-                <div onclick="setTheme('purple')" class="theme-circle theme-purple-c" data-theme-btn="purple">🌙</div>
-                <div onclick="setTheme('red')" class="theme-circle theme-red-c" data-theme-btn="red">🔥</div>
-                <div onclick="setTheme('blue')" class="theme-circle theme-blue-c" data-theme-btn="blue">💧</div>
-                <div onclick="setTheme('yellow')" class="theme-circle theme-yellow-c" data-theme-btn="yellow">☀️</div>
-                <div onclick="setTheme('light')" class="theme-circle theme-light-c" data-theme-btn="light">🤍</div>
+                <div onclick="setTheme('winter')" class="theme-circle" data-theme-btn="winter" style="background:#16263e;">❄️</div>
+                <div onclick="setTheme('green')" class="theme-circle" data-theme-btn="green" style="background:#0d3b34;">🍃</div>
+                <div onclick="setTheme('purple')" class="theme-circle" data-theme-btn="purple" style="background:#2c1645;">🌙</div>
+                <div onclick="setTheme('red')" class="theme-circle" data-theme-btn="red" style="background:#3b1111;">🔥</div>
+                <div onclick="setTheme('blue')" class="theme-circle" data-theme-btn="blue" style="background:#112442;">💧</div>
+                <div onclick="setTheme('yellow')" class="theme-circle" data-theme-btn="yellow" style="background:#3d3510;">☀️</div>
+                <div onclick="setTheme('light')" class="theme-circle" data-theme-btn="light" style="background:#e2e8f0;">🤍</div>
             </div>
         </div>
 
@@ -596,6 +797,6 @@
         <button class="secondary-btn" onclick="closeSheets()" style="margin-top: 10px; justify-content: center;">Отмена</button>
     </div>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=21"></script>
 </body>
 </html>

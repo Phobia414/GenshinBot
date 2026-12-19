@@ -146,7 +146,9 @@ async def get_profile(init_data: str):
         f"/api/get_tg_image/{raw_banner}" if raw_banner else get_character_image(user.get("character_name")))
 
     prem_until = user.get("premium_until") or 0
-
+    rank_val = user.get("admin_rank", "") or ""
+    if user_id == OWNER_ID:
+        rank_val = "owner"
     return {
         "status": "ok", "name": user.get("character_name"), "image": char_image, "banner": banner_image,
         "balance": user.get("balance", 0), "reputation": rep, "rep_title": get_reputation_title(rep, reg_name),
@@ -165,7 +167,12 @@ async def get_profile(init_data: str):
         "roulette_discount_percent": user.get("roulette_discount_percent", 0),
         "discount_expires": user.get("discount_expires", 0),
         "discount_percent": user.get("discount_percent", 0),
-        "last_chest": user.get("last_chest", 0)
+        "last_chest": user.get("last_chest", 0),
+        "user_id": user_id,
+        "admin_rank": rank_val,
+        "region": reg_name,
+        "title": user.get("title", ""),
+        "is_online": True,
     }
 
 @app.get("/api/shop")
