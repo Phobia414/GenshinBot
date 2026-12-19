@@ -718,9 +718,18 @@ async def get_news():
         return {"news": []}
 
 
+from fastapi.responses import FileResponse
+
 @app.get("/")
 async def serve_index():
-    return FileResponse("webapp/index.html")
+    return FileResponse(
+        "webapp/index.html",
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
+            "Expires": "0"
+        }
+    )
 
 
 app.mount("/", StaticFiles(directory="webapp"), name="webapp")
