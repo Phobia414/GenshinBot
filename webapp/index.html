@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Обитель Ветра</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💠</text></svg>">
-    <link rel="stylesheet" href="style.css?v=16">
+    <link rel="stylesheet" href="style.css?v=20">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -15,168 +15,191 @@
         <!-- ГЛАВНАЯ -->
         <main id="screen-home" class="screen active">
             <header class="top-header">
-                <div class="brand">
-                    <span class="brand-logo">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 10-7 10-7-10 7-10z"/><path d="M12 8l3 4-3 4-3-4 3-4z"/></svg>
-                    </span>
-                    ОБИТЕЛЬ ВЕТРА
-                </div>
-                <button class="top-avatar settings-btn" onclick="openSheet('settings-sheet')" aria-label="Настройки">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.6.64 1.04 1.51 1H21a2 2 0 1 1 0 4h-.09c-.87 0-1.37.44-1.51 1z"/></svg>
-                </button>
+                <div class="brand">◇ ОБИТЕЛЬ ВЕТРА</div>
+                <button class="top-avatar settings-btn" onclick="openSheet('settings-sheet')">⚙️</button>
             </header>
 
             <div class="hero-section">
+                <div class="hero-badges">
+                    <span class="mini-pill">Genshin RP</span>
+                    <span class="mini-pill">14+</span>
+                    <span class="mini-pill">Активный флуд</span>
+                </div>
                 <h1 class="hero-title">Начните здесь</h1>
                 <p class="hero-subtitle">Портал в мир Анемо</p>
             </div>
 
-            <div class="glass-card" id="reg-block">
+            <!-- Регистрация -->
+            <div class="glass-card reg-hero-card" id="reg-block">
                 <div class="card-label">ПУТЬ ГЕРОЯ / НАЧАЛО</div>
                 <h2>Впервые в Обители?</h2>
-                <p>Выберите своего героя и заполните анкету, чтобы стать частью нашего мира.</p>
-                <button class="primary-btn" onclick="startRegistration()">
+                <p>Выберите героя в Mini App, заполните анкету и получите свою роль в чате.</p>
+                <div class="steps-grid">
+                    <div class="step-item"><span>01</span>Выбрать героя</div>
+                    <div class="step-item"><span>02</span>Заполнить анкету</div>
+                    <div class="step-item"><span>03</span>Дождаться одобрения</div>
+                    <div class="step-item"><span>04</span>Получить роль</div>
+                </div>
+                <button class="primary-btn" onclick="startRegistration()" style="margin-top: 16px;">
                     <span class="btn-text">Начать регистрацию</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </button>
             </div>
 
-            <div class="glass-card" id="checkin-block" style="display: none; border-color: #eab308; background: linear-gradient(145deg, rgba(60, 50, 10, 0.7), rgba(20, 15, 5, 0.8));">
-                <div class="card-label" style="color: #facc15;">ЕЖЕНЕДЕЛЬНАЯ ОТМЕТКА</div>
-                <h2 style="color: #facc15;">Отметьтесь на неделе</h2>
-                <p>Нажмите кнопку, чтобы подтвердить активность и защитить себя от чистки.</p>
-                <button class="primary-btn" onclick="doCheckIn()" style="background: linear-gradient(135deg, #eab308, #a16207); color: #111;">
+            <div class="glass-card" id="checkin-block" style="display: none; border-color: #eab308; background: linear-gradient(145deg, rgba(60, 50, 10, 0.85), rgba(20, 15, 5, 0.92));">
+                <div class="card-label" style="color: #facc15;">ОТМЕТКА НА НЕДЕЛЕ</div>
+                <h2 style="color: #facc15;">Отметьтесь на неделе!</h2>
+                <p>Подтвердите активность, чтобы защитить себя от чистки.</p>
+                <button class="primary-btn" onclick="doCheckIn()" style="background: linear-gradient(135deg, #eab308, #a16207); color: #fff;">
                     <span class="btn-text">Отметиться</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
                 </button>
             </div>
 
-            <div class="glass-card welcome-card" id="welcome-block" style="display: none;">
-                <div class="card-label">С ВОЗВРАЩЕНИЕМ</div>
-                <h2>Рады видеть вас снова</h2>
-                <p>Ваш персонаж успешно зарегистрирован.</p>
-                <button class="primary-btn btn-accent" onclick="document.querySelector('[data-target=\'screen-profile\']').click()">
-                    <span class="btn-text">Открыть профиль</span>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </button>
+            <div class="glass-card welcome-card compact-welcome" id="welcome-block" style="display: none;">
+                <div class="welcome-row">
+                    <div>
+                        <div class="card-label">С ВОЗВРАЩЕНИЕМ</div>
+                        <h2 style="font-size: 18px; margin-bottom: 4px;">Вы в Обители Ветра</h2>
+                    </div>
+                    <button class="small-accent-btn" onclick="document.querySelector('[data-target=\'screen-profile\']').click()">Профиль →</button>
+                </div>
             </div>
 
             <div class="glass-card pending-card" id="pending-block" style="display: none;">
-                <div class="pulse-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                </div>
+                <div class="pulse-icon">⏳</div>
                 <h2>Анкета на рассмотрении</h2>
                 <p>Пожалуйста, подождите. Администрация проверяет вашу заявку.</p>
             </div>
 
-            <div class="glass-card" id="accepted-block" style="display: none; border-color: #22c55e; background: linear-gradient(145deg, rgba(20, 60, 30, 0.7), rgba(5, 20, 10, 0.8));">
+            <div class="glass-card" id="accepted-block" style="display: none; border-color: #22c55e; background: linear-gradient(145deg, rgba(20, 60, 30, 0.85), rgba(5, 20, 10, 0.92));">
                 <div class="card-label" style="color: #22c55e;">УСПЕХ</div>
-                <h2 style="color: #4ade80;">Ваша анкета принята</h2>
-                <p>Добро пожаловать в Обитель Ветра. Ссылка на чат отправлена в личные сообщения с ботом.</p>
+                <h2 style="color: #4ade80;">Ваша анкета принята!</h2>
+                <p>Добро пожаловать в Обитель Ветра.</p>
             </div>
 
-            <div class="glass-card" id="rejected-block" style="display: none; border-color: #ef4444; background: linear-gradient(145deg, rgba(60, 20, 20, 0.7), rgba(20, 5, 5, 0.8));">
+            <div class="glass-card" id="rejected-block" style="display: none; border-color: #ef4444; background: linear-gradient(145deg, rgba(60, 20, 20, 0.85), rgba(20, 5, 5, 0.92));">
                 <div class="card-label" style="color: #ef4444;">ОТКАЗ</div>
                 <h2 style="color: #f87171;">Анкета отклонена</h2>
-                <p>К сожалению, ваша заявка была отклонена. Вы можете попробовать заполнить анкету еще раз через 5 минут.</p>
+                <p>К сожалению, ваша заявка была отклонена. Вы можете попробовать заполнить анкету снова.</p>
                 <button class="primary-btn" onclick="startRegistration()" style="background: linear-gradient(135deg, #ef4444, #991b1b); color: #fff;">
                     <span class="btn-text">Заполнить заново</span>
                 </button>
             </div>
 
-            <div class="glass-card" id="chest-block" style="display: none; text-align: center; background: linear-gradient(145deg, rgba(60, 45, 10, 0.7), rgba(20, 15, 5, 0.8)); border-color: #fbbf24;">
-                <div class="card-label" style="color: #fbbf24;">ЕЖЕДНЕВНЫЙ ПОДАРОК</div>
+            <!-- Ежедневный подарок -->
+            <div class="glass-card" id="chest-block" style="display: none; text-align: center; background: linear-gradient(145deg, rgba(60, 45, 10, 0.85), rgba(20, 15, 5, 0.92)); border-color: #fbbf24;">
+                <div class="card-label" style="color: #fbbf24;">🎁 ЕЖЕДНЕВНЫЙ ПОДАРОК</div>
                 <div class="chest-animation-container" onclick="openChest()">
-                    <div class="chest-icon" id="chest-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13"/><path d="M3 12h18"/><path d="M7.5 8c-1.5-1-2.5-2.2-2.5-3.5C5 3 6.5 2 8 2c2 0 3.5 2.5 4 6 0.5-3.5 2-6 4-6 1.5 0 3 1 3 2.5C19 5.8 18 7 16.5 8"/></svg>
-                    </div>
+                    <div class="chest-icon" id="chest-icon">🎁</div>
                 </div>
-                <p id="chest-timer" style="color: #facc15; margin-bottom: 0; font-weight: 700;">Нажмите на подарок</p>
+                <p id="chest-timer" style="color: #facc15; margin-bottom: 0; font-weight: 700;">Нажмите на подарок!</p>
             </div>
 
-            <button class="secondary-btn news-btn" onclick="openNews()">
-                <div class="icon-box">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6z"/></svg>
+            <!-- Новости -->
+            <button class="secondary-btn news-banner-btn" onclick="openNews()">
+                <div class="icon-box accent-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                 </div>
-                <div class="text-content"><h3>Новости проекта</h3><p>Последние обновления</p></div>
-                <span class="btn-arrow">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </span>
+                <div class="text-content">
+                    <h3>Новости проекта</h3>
+                    <p>Последние обновления и события</p>
+                </div>
             </button>
 
+            <!-- Быстрые карточки 2x2 -->
             <div class="links-grid">
-                <div class="compact-grid">
-                    <button class="secondary-btn compact-btn" onclick="openAbout()">
-                        <div class="compact-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <div class="bento-grid">
+                    <button class="secondary-btn bento-card" onclick="openAbout()">
+                        <div class="bento-emoji">🌿</div>
+                        <div class="text-content">
+                            <h3>О проекте</h3>
+                            <p>Наша история и цели</p>
                         </div>
-                        <div class="text-content"><h3>О проекте</h3></div>
                     </button>
-                    <button class="secondary-btn compact-btn" onclick="openGuide()">
-                        <div class="compact-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                    <button class="secondary-btn bento-card" onclick="openGuide()">
+                        <div class="bento-emoji">📖</div>
+                        <div class="text-content">
+                            <h3>Гайд</h3>
+                            <p>С чего начать</p>
                         </div>
-                        <div class="text-content"><h3>Гайд</h3></div>
                     </button>
-                    <button class="secondary-btn compact-btn" onclick="openFaq()">
-                        <div class="compact-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <button class="secondary-btn bento-card" onclick="openFaq()">
+                        <div class="bento-emoji">❓</div>
+                        <div class="text-content">
+                            <h3>FAQ</h3>
+                            <p>Частые вопросы</p>
                         </div>
-                        <div class="text-content"><h3>FAQ</h3></div>
                     </button>
-                    <button class="secondary-btn compact-btn" onclick="openUnions()">
-                        <div class="compact-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <button class="secondary-btn bento-card" onclick="openUnions()">
+                        <div class="bento-emoji">🤝</div>
+                        <div class="text-content">
+                            <h3>Союзы</h3>
+                            <p>Наши партнёры</p>
                         </div>
-                        <div class="text-content"><h3>Союзы</h3></div>
                     </button>
                 </div>
 
-                <button class="secondary-btn" onclick="openRules()">
+                <button class="secondary-btn" onclick="openSheet('rules-sheet')">
                     <div class="icon-box">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                     </div>
                     <div class="text-content"><h3>Правила</h3><p>Законы Обители</p></div>
                 </button>
                 <button class="secondary-btn" onclick="openLink('https://t.me/ObitelVetra_RP')">
                     <div class="icon-box">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg>
                     </div>
                     <div class="text-content"><h3>Наш инфоканал</h3><p>@ObitelVetra_RP</p></div>
                 </button>
             </div>
         </main>
 
-        <!-- ПРОФИЛЬ -->
+        <!-- ПРОФИЛЬ (ДОСЬЕ ГЕРОЯ) -->
         <main id="screen-profile" class="screen">
             <h1 class="page-title">Профиль</h1>
             <div class="profile-banner" id="profile-banner"></div>
             <div class="profile-card glass-card">
-                <img src="" id="profile-avatar" class="profile-avatar-img" alt="Персонаж">
-                <div class="profile-info">
-                    <h2 id="profile-name">Загрузка...</h2>
-                    <p id="profile-username" style="color: var(--text-muted); font-size: 14px; margin-bottom: 4px;">@username</p>
-                    <p id="profile-status">Ранг: Игрок</p>
+                <div class="profile-top-row">
+                    <img src="" id="profile-avatar" class="profile-avatar-img" alt="Персонаж">
+                    <div class="profile-info">
+                        <h2 id="profile-name">Загрузка...</h2>
+                        <p id="profile-username" class="profile-username">@username</p>
+                        <div id="profile-badges" class="profile-badges"></div>
+                    </div>
                 </div>
+
+                <p id="profile-status" class="profile-status-line">Ранг: Игрок</p>
                 <div id="profile-warn" style="display: none;"></div>
+
+                <div class="rep-progress-wrap">
+                    <div class="rep-progress-head">
+                        <span>Прогресс репутации</span>
+                        <b id="profile-rep-label">0 ур.</b>
+                    </div>
+                    <div class="rep-progress-bar">
+                        <div id="profile-rep-fill" class="rep-progress-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+
                 <div class="stats-grid">
                     <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="profile-balance">0</span></div>
                     <div class="stat-box"><span class="stat-label">Репутация</span><span class="stat-value" id="profile-rep">0</span></div>
                     <div class="stat-box"><span class="stat-label">Активность</span><span class="stat-value" id="profile-msgs">0</span></div>
                 </div>
-                <div id="profile-extra-info" style="margin-bottom: 15px; display: none; text-align: center; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 12px;">
-                    <p id="profile-about-text" style="font-size: 14px; margin-bottom: 8px; color: var(--text-main);"></p>
-                    <p id="profile-quote-text" style="font-size: 13px; font-style: italic; color: var(--accent);"></p>
+
+                <div id="profile-extra-info" class="profile-extra-box" style="display: none;">
+                    <p id="profile-about-text"></p>
+                    <p id="profile-quote-text"></p>
                 </div>
+
                 <div class="profile-details">
                     <div class="detail-row"><span>Пара</span> <b id="profile-partner">Нет</b></div>
                     <div class="detail-row"><span>В проекте с</span> <b id="profile-joined">Неизвестно</b></div>
                 </div>
-                <button class="secondary-btn" id="profile-action-btn" onclick="openSheet('modal-customize')" style="margin-top: 10px; width: 100%; border-color: #a855f7;">
-                    <div class="icon-box" id="profile-action-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-                    </div>
-                    <div class="text-content"><h3 id="profile-action-text" style="color: #d8b4fe;">Редактировать профиль</h3></div>
+
+                <button class="secondary-btn" id="profile-action-btn" onclick="openSheet('modal-customize')" style="margin-top: 12px; width: 100%; border-color: #a855f7;">
+                    <div class="text-content" style="text-align: center;"><h3 id="profile-action-text" style="color: #d8b4fe;">🎨 Редактировать профиль</h3></div>
                 </button>
             </div>
         </main>
@@ -186,28 +209,25 @@
             <h1 class="page-title">Лавка</h1>
             <p class="page-subtitle" id="shop-discount">Загрузка...</p>
 
-            <div class="glass-card premium-card">
-                <div class="card-label premium-label">ОБИТЕЛЬ PREMIUM</div>
+            <div class="glass-card premium-box" style="margin-bottom: 20px;">
+                <div class="card-label" style="color: #d8b4fe;">👑 ОБИТЕЛЬ PREMIUM</div>
                 <h2>Стиль и статус</h2>
                 <p>Доступ ко всей кастомизации профиля, уникальные рамки, фоны и цвета.</p>
                 <div class="premium-plans">
                     <button class="secondary-btn premium-plan-btn" onclick="confirmBuyPrem('1m', '1 Месяц')">
                         <div class="text-content"><h3>1 Месяц</h3><p>30 000 монет</p></div>
                     </button>
-                    <button class="secondary-btn premium-plan-btn" onclick="confirmBuyPrem('6m', '6 Месяцев')">
+                    <button class="secondary-btn premium-plan-btn" onclick="confirmBuyPrem('6m', '6 Месяцев')" style="position: relative;">
                         <div class="text-content"><h3>6 Месяцев</h3><p><span class="price-old">200 000</span> <span class="price-new">180 000</span> монет</p></div>
                         <div class="discount-badge">-10%</div>
                     </button>
-                    <button class="secondary-btn premium-plan-btn premium-year" onclick="confirmBuyPrem('1y', '1 Год')">
-                        <div class="text-content"><h3>1 Год</h3><p><span class="price-old">375 000</span> <span class="price-new">300 000</span> монет</p></div>
-                        <div class="discount-badge badge-gold">-20%</div>
+                    <button class="secondary-btn premium-plan-btn gold-plan" onclick="confirmBuyPrem('1y', '1 Год')" style="position: relative;">
+                        <div class="text-content"><h3 style="color:#fbbf24;">1 Год 👑</h3><p><span class="price-old">375 000</span> <span class="price-new">300 000</span> монет</p></div>
+                        <div class="discount-badge gold-badge">-20%</div>
                     </button>
                 </div>
             </div>
-            <h3 class="section-heading">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                Товары
-            </h3>
+            <h3 style="margin-bottom: 10px; color: var(--text-main);">🛒 Товары</h3>
             <div class="shop-list" id="shop-list"></div>
         </main>
 
@@ -228,57 +248,54 @@
         <!-- РУЛЕТКА -->
         <main id="screen-roulette" class="screen">
             <h1 class="page-title">Рулетка</h1>
-            <p class="page-subtitle">Испытай удачу. Стоимость прокрута: 2000 монет.</p>
+            <p class="page-subtitle">Испытай удачу! Стоимость прокрута: 2000 монет.</p>
 
             <div class="glass-card" style="text-align: center;">
-                <div class="roulette-result" id="roulette-result">Нажмите «Крутить»</div>
+                <div class="roulette-result" id="roulette-result">Нажмите "Крутить"</div>
                 <div class="wheel-wrap">
                     <div class="wheel-pointer"></div>
                     <div class="wheel-disc" id="roulette-wheel">
-                        <div class="wheel-center" id="wheel-center">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
-                        </div>
+                        <div class="wheel-center">🎰</div>
                     </div>
                 </div>
-                <button class="primary-btn spin-btn" id="btn-spin" onclick="spinRoulette()">
-                    <span class="btn-text">Крутить (2000 монет)</span>
+                <button class="primary-btn" id="btn-spin" onclick="spinRoulette()" style="background: linear-gradient(135deg, #fbbf24, #b45309); color: #000; justify-content: center; margin-top: 20px;">
+                    <span class="btn-text">Крутить (2000 💰)</span>
                 </button>
             </div>
             <div class="glass-card">
                 <div class="card-label">ИСТОРИЯ</div>
-                <h2 style="font-size: 18px; margin-bottom: 12px;">Недавние крутки</h2>
+                <h2 style="font-size: 18px; margin-bottom: 12px;">📜 Недавние крутки</h2>
                 <div id="roulette-history-list" class="roulette-history-list">
                     <p style="font-size: 13px; color: var(--text-muted);">Загрузка...</p>
                 </div>
             </div>
             <div class="glass-card">
                 <div class="card-label">НАГРАДЫ И ШАНСЫ</div>
-                <h2 style="font-size: 18px; margin-bottom: 12px;">Что можно выиграть</h2>
+                <h2 style="font-size: 18px; margin-bottom: 12px;">🎁 Что можно выиграть</h2>
                 <div id="roulette-prizes-list" class="roulette-prizes-list"></div>
             </div>
         </main>
 
-        <!-- НАВИГАЦИЯ -->
+        <!-- НАВИГАЦИЯ (ПЛАВАЮЩАЯ КАПСУЛА) -->
         <nav class="bottom-nav">
-            <button class="nav-item active" data-target="screen-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Главная</span></button>
-            <button class="nav-item" data-target="screen-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Профиль</span></button>
-            <button class="nav-item" data-target="screen-chars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Герои</span></button>
-            <button class="nav-item" data-target="screen-roulette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg><span>Рулетка</span></button>
-            <button class="nav-item" data-target="screen-shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Лавка</span></button>
+            <button class="nav-item active" data-target="screen-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><span>Главная</span></button>
+            <button class="nav-item" data-target="screen-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Профиль</span></button>
+            <button class="nav-item" data-target="screen-chars"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg><span>Герои</span></button>
+            <button class="nav-item" data-target="screen-roulette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path><path d="M2 12h20"></path></svg><span>Рулетка</span></button>
+            <button class="nav-item" data-target="screen-shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg><span>Лавка</span></button>
         </nav>
     </div>
 
     <!-- МОДАЛКА ПОЛНОГО ПРОФИЛЯ УЧАСТНИКА -->
     <div class="custom-modal-overlay" id="modal-view-profile">
-        <div class="custom-modal profile-modal-card" style="padding: 0; overflow-y: auto; max-height: 90vh; max-width: 400px; text-align: left;">
-            <div id="vp-banner" style="height: 160px; background-size: cover; background-position: center;"></div>
-            <div style="padding: 20px; position: relative;">
-                <img id="vp-avatar" class="profile-avatar-img" style="width: 86px; height: 86px; margin-top: -43px; border-radius: 16px;">
-                <div id="vp-badge" class="card-emoji-badge"></div>
+        <div class="custom-modal view-profile-modal">
+            <div id="vp-banner" class="vp-banner"></div>
+            <div class="vp-body">
+                <img id="vp-avatar" class="profile-avatar-img">
                 <div style="margin-top: 10px;">
-                    <h2 id="vp-name" style="font-size: 24px; margin-bottom: 4px;"></h2>
-                    <p id="vp-username" style="color: var(--text-muted); font-size: 14px; margin-bottom: 4px;">@username</p>
-                    <p id="vp-status" style="font-size: 13px; font-weight: bold; margin-bottom: 15px;"></p>
+                    <h2 id="vp-name"></h2>
+                    <p id="vp-username" class="profile-username">@username</p>
+                    <p id="vp-status" class="profile-status-line"></p>
                 </div>
                 <div class="stats-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px;">
                     <div class="stat-box"><span class="stat-label">Баланс</span><span class="stat-value" id="vp-balance">0</span></div>
@@ -297,16 +314,16 @@
     <!-- МОДАЛКА КАСТОМИЗАЦИИ -->
     <div class="custom-modal-overlay" id="modal-customize">
         <div class="custom-modal" style="max-height: 85vh; overflow-y: auto; text-align: left;">
-            <h2 class="modal-title" style="text-align: center;">Оформление</h2>
-            <div id="cust-prem-warn" style="display: none; color: #ef4444; margin-bottom: 15px; font-weight: bold; text-align: center;">Требуется Обитель Premium</div>
+            <h2 class="modal-title" style="text-align: center;">🎨 Оформление</h2>
+            <div id="cust-prem-warn" style="display: none; color: #ef4444; margin-bottom: 15px; font-weight: bold; text-align: center;">Требуется Обитель Premium!</div>
 
-            <div class="custom-block">
-                <label class="custom-label">Статус</label>
-                <div class="custom-row">
+            <div style="margin-bottom: 15px;">
+                <label class="cust-label">Статус</label>
+                <div style="display: flex; gap: 10px; margin-top: 5px;">
                     <input type="text" id="cust-status-input" class="search-input" placeholder="Ваш статус..." maxlength="30">
                     <button class="buy-btn" onclick="applyCustom('custom_status', document.getElementById('cust-status-input').value)">ОК</button>
                 </div>
-                <div class="chip-wrap">
+                <div class="cust-row">
                     <button class="filter-btn" onclick="applyCustom('status_style', 'normal')">Обычный</button>
                     <button class="filter-btn" style="font-weight:900;" onclick="applyCustom('status_style', 'bold')">Жирный</button>
                     <button class="filter-btn" style="font-style:italic;" onclick="applyCustom('status_style', 'italic')">Курсив</button>
@@ -314,63 +331,74 @@
                 </div>
             </div>
 
-            <div class="custom-block">
-                <label class="custom-label">Аватарка и баннер (бесплатно с Premium)</label>
-                <div class="custom-row">
-                    <button class="buy-btn upload-btn" onclick="openUploadSheet('web_avatar')">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                        Сменить аватар
-                    </button>
-                    <button class="buy-btn upload-btn" onclick="openUploadSheet('web_banner')">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                        Сменить баннер
-                    </button>
+            <div style="margin-bottom: 15px;">
+                <label class="cust-label">Аватарка и Баннер (Бесплатно с Premium)</label>
+                <div style="display: flex; gap: 10px; margin-top: 5px;">
+                    <button class="buy-btn" style="flex:1;" onclick="openUploadSheet('web_avatar')">📸 Сменить аватар</button>
+                    <button class="buy-btn" style="flex:1;" onclick="openUploadSheet('web_banner')">🖼 Сменить баннер</button>
                 </div>
             </div>
 
-            <div class="custom-block">
-                <label class="custom-label">Значок карточки</label>
-                <div id="badge-picker" class="badge-picker"></div>
+            <div style="margin-bottom: 15px;">
+                <label class="cust-label">Эмодзи (в углу)</label>
+                <div class="cust-row">
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🌸')">🌸</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '⚔️')">⚔️</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🔥')">🔥</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '💎')">💎</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '👑')">👑</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '💀')">💀</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🐾')">🐾</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🍷')">🍷</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '⚡')">⚡</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '💖')">💖</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🎵')">🎵</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🌙')">🌙</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🎲')">🎲</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🧿')">🧿</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '🦋')">🦋</button>
+                    <button class="filter-btn" onclick="applyCustom('card_emoji', '')">Убрать</button>
+                </div>
             </div>
 
-            <div class="custom-block">
-                <label class="custom-label">Рамка</label>
-                <div class="chip-wrap">
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_frame', 'gold')"><span class="swatch swatch-gold"></span>Золото</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_frame', 'fire')"><span class="swatch swatch-fire"></span>Огонь</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_frame', 'ice')"><span class="swatch swatch-ice"></span>Лёд</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_frame', 'void')"><span class="swatch swatch-void"></span>Бездна</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_frame', 'rainbow')"><span class="swatch swatch-rainbow"></span>Радуга</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_frame', 'neon')"><span class="swatch swatch-neon"></span>Неон</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_frame', 'neon-pink')"><span class="swatch swatch-pink"></span>Розовый неон</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_frame', 'neon-cyan')"><span class="swatch swatch-cyan"></span>Голубой неон</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_frame', 'neon-lime')"><span class="swatch swatch-lime"></span>Лаймовый неон</button>
+            <div style="margin-bottom: 15px;">
+                <label class="cust-label">Рамка (Анимация)</label>
+                <div class="cust-row">
+                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'gold')">✨ Золото</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'fire')">🔥 Огонь</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'ice')">❄️ Лёд</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'void')">🌌 Бездна</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'rainbow')">🌈 Радуга</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'neon')">💚 Неон</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'neon-pink')">💖 Розовый неон</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'neon-cyan')">💙 Голубой неон</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_frame', 'neon-lime')">💚 Лаймовый неон</button>
                     <button class="filter-btn" onclick="applyCustom('profile_frame', '')">Убрать</button>
-                    <button class="filter-btn frame-owner-chip" onclick="applyCustom('profile_frame', 'owner')">Владелец</button>
+                    <button class="filter-btn" style="border-color: #fbbf24; color: #fbbf24;" onclick="applyCustom('profile_frame', 'owner')">👑 Владелец</button>
                 </div>
             </div>
 
-            <div class="custom-block">
-                <label class="custom-label">Цвет ника и статуса</label>
-                <div class="chip-wrap">
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_color', 'red')"><span class="swatch swatch-red"></span>Красный</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_color', 'gold')"><span class="swatch swatch-gold"></span>Золотой</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_color', 'blue')"><span class="swatch swatch-blue"></span>Синий</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_color', 'green')"><span class="swatch swatch-green"></span>Зелёный</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_color', 'purple')"><span class="swatch swatch-purple"></span>Фиолетовый</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('profile_color', 'pink')"><span class="swatch swatch-pink"></span>Розовый</button>
+            <div style="margin-bottom: 15px;">
+                <label class="cust-label">Цвет ника и статуса</label>
+                <div class="cust-row">
+                    <button class="filter-btn" onclick="applyCustom('profile_color', 'red')">Красный</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_color', 'gold')">Золотой</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_color', 'blue')">Синий</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_color', 'green')">Зелёный</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_color', 'purple')">Фиолетовый</button>
+                    <button class="filter-btn" onclick="applyCustom('profile_color', 'pink')">Розовый</button>
                     <button class="filter-btn" onclick="applyCustom('profile_color', '')">Убрать</button>
                 </div>
             </div>
 
-            <div class="custom-block">
-                <label class="custom-label">Фон карточки</label>
-                <div class="chip-wrap">
-                    <button class="filter-btn frame-chip" onclick="applyCustom('card_bg', 'card-bg-anim-neon')"><span class="bg-swatch bg-neon"></span>Неон</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('card_bg', 'card-bg-anim-rainbow')"><span class="bg-swatch bg-rainbow"></span>Радуга</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('card_bg', 'rgba(60, 20, 20, 0.8)')"><span class="bg-swatch bg-red"></span>Багровый</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('card_bg', 'rgba(20, 60, 40, 0.8)')"><span class="bg-swatch bg-green"></span>Изумруд</button>
-                    <button class="filter-btn frame-chip" onclick="applyCustom('card_bg', 'rgba(40, 20, 60, 0.8)')"><span class="bg-swatch bg-purple"></span>Аметист</button>
+            <div style="margin-bottom: 15px;">
+                <label class="cust-label">Фон карточки</label>
+                <div class="cust-row">
+                    <button class="filter-btn" onclick="applyCustom('card_bg', 'card-bg-anim-neon')">Неон (Анимация)</button>
+                    <button class="filter-btn" onclick="applyCustom('card_bg', 'card-bg-anim-rainbow')">Радуга (Анимация)</button>
+                    <button class="filter-btn" onclick="applyCustom('card_bg', 'rgba(60, 20, 20, 0.8)')">Багровый</button>
+                    <button class="filter-btn" onclick="applyCustom('card_bg', 'rgba(20, 60, 40, 0.8)')">Изумруд</button>
+                    <button class="filter-btn" onclick="applyCustom('card_bg', 'rgba(40, 20, 60, 0.8)')">Аметист</button>
                     <button class="filter-btn" onclick="applyCustom('card_bg', '')">Убрать</button>
                 </div>
             </div>
@@ -382,22 +410,20 @@
     <!-- ОКНА -->
     <div class="custom-modal-overlay" id="modal-alert">
         <div class="custom-modal">
-            <div class="modal-icon" id="modal-alert-icon"></div>
+            <div class="modal-icon" id="modal-alert-icon">ℹ️</div>
             <h3 class="modal-title" id="modal-alert-title">Уведомление</h3>
             <p class="modal-desc" id="modal-alert-desc"></p>
-            <div class="modal-actions"><button class="primary-btn" onclick="closeModal('modal-alert')">OK</button></div>
+            <div class="modal-actions"><button class="primary-btn" onclick="closeModal('modal-alert')" style="justify-content:center;">OK</button></div>
         </div>
     </div>
 
     <div class="custom-modal-overlay" id="modal-confirm">
         <div class="custom-modal">
-            <div class="modal-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            </div>
+            <div class="modal-icon">⚠️</div>
             <h3 class="modal-title">Подтверждение</h3>
             <p class="modal-desc" id="modal-confirm-desc"></p>
             <div class="modal-actions">
-                <button class="primary-btn" id="btn-confirm-yes" style="background: #22c55e;">Да</button>
+                <button class="primary-btn" id="btn-confirm-yes" style="background: #22c55e; justify-content:center;">Да</button>
                 <button class="secondary-btn" onclick="closeModal('modal-confirm')" style="justify-content: center;">Отмена</button>
             </div>
         </div>
@@ -406,55 +432,67 @@
     <!-- ШТОРКИ -->
     <div class="sheet-overlay" id="sheet-overlay" onclick="closeSheets()"></div>
 
+    <!-- НАСТРОЙКИ -->
     <div class="bottom-sheet" id="settings-sheet">
         <div class="sheet-handle"></div>
         <h2 class="sheet-title">Настройки</h2>
-        <p class="sheet-desc">Выберите цветовую тему приложения.</p>
-        <div class="theme-picker">
-            <div onclick="setTheme('winter')" class="theme-circle" style="background:#0f172a;" title="Зима">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2"><path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M19.07 4.93L4.93 19.07"/><path d="M12 6l-2-2M12 6l2-2M12 18l-2 2M12 18l2 2M6 12l-2-2M6 12l-2 2M18 12l2-2M18 12l2 2"/></svg>
-            </div>
-            <div onclick="setTheme('green')" class="theme-circle" style="background:#0d2623;" title="Изумруд">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2"><path d="M12 22V12"/><path d="M5 12c0-4 3-8 7-8s7 4 7 8c0 4-3 8-7 8"/></svg>
-            </div>
-            <div onclick="setTheme('purple')" class="theme-circle" style="background:#1e0d2d;" title="Аметист">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            </div>
-            <div onclick="setTheme('red')" class="theme-circle" style="background:#2d0d0d;" title="Рубин">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-            </div>
-            <div onclick="setTheme('blue')" class="theme-circle" style="background:#0d162d;" title="Сапфир">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-            </div>
-            <div onclick="setTheme('yellow')" class="theme-circle" style="background:#2d280d;" title="Золото">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <p class="sheet-desc">Настройте внешний вид и производительность под себя.</p>
+
+        <div class="settings-group">
+            <label class="settings-label">Цветовая тема</label>
+            <div class="theme-picker">
+                <div onclick="setTheme('winter')" class="theme-circle theme-winter-c" data-theme-btn="winter">❄️</div>
+                <div onclick="setTheme('green')" class="theme-circle theme-green-c" data-theme-btn="green">🍃</div>
+                <div onclick="setTheme('purple')" class="theme-circle theme-purple-c" data-theme-btn="purple">🌙</div>
+                <div onclick="setTheme('red')" class="theme-circle theme-red-c" data-theme-btn="red">🔥</div>
+                <div onclick="setTheme('blue')" class="theme-circle theme-blue-c" data-theme-btn="blue">💧</div>
+                <div onclick="setTheme('yellow')" class="theme-circle theme-yellow-c" data-theme-btn="yellow">☀️</div>
+                <div onclick="setTheme('light')" class="theme-circle theme-light-c" data-theme-btn="light">🤍</div>
             </div>
         </div>
-        <div style="margin-top: 16px; text-align: left;">
-    <p class="sheet-desc" style="margin-bottom: 8px;">Интерфейс</p>
-    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-        <button class="filter-btn" onclick="setUISetting('uiSize','compact')">Компактный</button>
-        <button class="filter-btn" onclick="setUISetting('uiSize','normal')">Обычный</button>
-        <button class="filter-btn" onclick="setUISetting('uiSize','large')">Крупный</button>
-    </div>
 
-    <p class="sheet-desc" style="margin-bottom: 8px;">Шрифт</p>
-    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-        <button class="filter-btn" onclick="setUISetting('font','normal')">Стандартный</button>
-        <button class="filter-btn" onclick="setUISetting('font','pixel')">Minecraft</button>
-    </div>
+        <div class="settings-group">
+            <label class="settings-label">Размер интерфейса</label>
+            <div class="segmented-row">
+                <button class="seg-btn" data-size-btn="compact" onclick="setUISetting('uiSize','compact')">Компактный</button>
+                <button class="seg-btn" data-size-btn="normal" onclick="setUISetting('uiSize','normal')">Обычный</button>
+                <button class="seg-btn" data-size-btn="large" onclick="setUISetting('uiSize','large')">Крупный</button>
+            </div>
+        </div>
 
-    <p class="sheet-desc" style="margin-bottom: 8px;">Снег и эффекты</p>
-    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-        <button class="filter-btn" onclick="setUISetting('snow','on')">Снег: Вкл</button>
-        <button class="filter-btn" onclick="setUISetting('snow','off')">Снег: Выкл</button>
-        <button class="filter-btn" onclick="setUISetting('anim','lite')">Экономный режим</button>
-        <button class="filter-btn" onclick="setUISetting('anim','off')">Без анимаций</button>
-        <button class="filter-btn" onclick="setUISetting('badges','off')">Скрыть эмодзи</button>
-        <button class="filter-btn" onclick="resetUISettings()">Сбросить настройки</button>
-    </div>
-</div>
-        <button class="primary-btn" style="margin-top: 20px;" onclick="closeSheets()">Закрыть</button>
+        <div class="settings-group">
+            <label class="settings-label">Шрифт</label>
+            <div class="segmented-row">
+                <button class="seg-btn" data-font-btn="normal" onclick="setUISetting('font','normal')">Стандартный</button>
+                <button class="seg-btn" data-font-btn="pixel" onclick="setUISetting('font','pixel')">Minecraft (Pixel)</button>
+            </div>
+        </div>
+
+        <div class="settings-group">
+            <label class="settings-label">Снег и эффекты</label>
+            <div class="segmented-row">
+                <button class="seg-btn" data-snow-btn="on" onclick="setUISetting('snow','on')">Снег: Вкл</button>
+                <button class="seg-btn" data-snow-btn="off" onclick="setUISetting('snow','off')">Снег: Выкл</button>
+            </div>
+            <div class="segmented-row" style="margin-top: 8px;">
+                <button class="seg-btn" data-anim-btn="full" onclick="setUISetting('anim','full')">Полные</button>
+                <button class="seg-btn" data-anim-btn="lite" onclick="setUISetting('anim','lite')">Экономный</button>
+                <button class="seg-btn" data-anim-btn="off" onclick="setUISetting('anim','off')">Без анимаций</button>
+            </div>
+        </div>
+
+        <div class="settings-group">
+            <label class="settings-label">Дополнительно</label>
+            <div class="segmented-row">
+                <button class="seg-btn" data-badges-btn="on" onclick="setUISetting('badges','on')">Эмодзи: Вкл</button>
+                <button class="seg-btn" data-badges-btn="off" onclick="setUISetting('badges','off')">Эмодзи: Выкл</button>
+                <button class="seg-btn" data-haptics-btn="on" onclick="setUISetting('haptics','on')">Вибрация: Вкл</button>
+                <button class="seg-btn" data-haptics-btn="off" onclick="setUISetting('haptics','off')">Вибрация: Выкл</button>
+            </div>
+        </div>
+
+        <button class="secondary-btn" onclick="resetUISettings()" style="justify-content: center; margin-bottom: 12px;">Сбросить настройки</button>
+        <button class="primary-btn" style="justify-content: center;" onclick="closeSheets()">Закрыть</button>
     </div>
 
     <div class="bottom-sheet" id="select-char-sheet">
@@ -468,15 +506,11 @@
     <div class="bottom-sheet" id="reg-sheet">
         <div class="sheet-handle"></div>
         <h2 class="sheet-title">Анкета</h2>
-        <div class="reg-warning">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <div>
-                <b>Пишите как можно подробнее.</b><br>
-                Чем полнее ответы, тем выше шанс одобрения. Короткие ответы часто отклоняют.
-            </div>
+        <div class="reg-warning-box">
+            <p>⚠️ <b>Пишите как можно подробнее!</b><br>Чем полнее ответы — тем выше шанс одобрения.</p>
         </div>
         <div class="form-group">
-            <input type="text" id="form-char-name" disabled placeholder="Персонаж не выбран">
+            <input type="text" id="form-char-name" disabled placeholder="Персонаж не выбран" class="selected-char-input">
             <div>
                 <input type="number" id="form-age" placeholder="Ваш возраст (от 14 лет)" min="14" max="99">
                 <div class="field-hint" id="hint-age"></div>
@@ -502,49 +536,52 @@
                 <div class="field-hint" id="hint-activity"></div>
             </div>
         </div>
-        <button class="primary-btn" id="btn-submit-application" onclick="submitApplication()">Отправить</button>
+        <button class="primary-btn" id="btn-submit-application" onclick="submitApplication()" style="justify-content:center;">Отправить</button>
     </div>
 
     <div class="bottom-sheet" id="rules-sheet">
         <div class="sheet-handle"></div>
         <h2 class="sheet-title">Свод правил</h2>
-        <div class="rules-content" id="rules-content"></div>
-        <button class="primary-btn" style="margin-top: 24px;" onclick="closeSheets()">Понятно</button>
+        <div class="rules-content" id="rules-content">
+            <div class="rule-item"><b>I. ОБЩИЕ ПОЛОЖЕНИЯ</b><p>1.1. Настоящий регламент обязателен для всех участников флуда без исключений...</p></div>
+            <div class="rule-item"><b>II. ПРАВИЛА ОБЩЕНИЯ</b><p>2.1. Запрещаются любые формы оскорбления, унижения, травли...</p></div>
+        </div>
+        <button class="primary-btn" style="margin-top: 24px; justify-content:center;" onclick="closeSheets()">Понятно</button>
     </div>
 
     <div class="bottom-sheet" id="about-sheet">
         <div class="sheet-handle"></div>
-        <h2 class="sheet-title">Обитель Ветра</h2>
-        <div id="about-content" class="sheet-text">Загрузка...</div>
-        <button class="primary-btn" onclick="closeSheets()">Закрыть</button>
+        <h2 class="sheet-title">🌸 Обитель Ветра</h2>
+        <div id="about-content" class="about-rich">Загрузка...</div>
+        <button class="primary-btn" style="justify-content:center;" onclick="closeSheets()">Закрыть</button>
     </div>
 
     <div class="bottom-sheet" id="faq-sheet">
         <div class="sheet-handle"></div>
-        <h2 class="sheet-title">Частые вопросы</h2>
+        <h2 class="sheet-title">❓ Частые вопросы</h2>
         <div id="faq-content" style="margin-bottom: 20px;"></div>
-        <button class="primary-btn" onclick="closeSheets()">Закрыть</button>
+        <button class="primary-btn" style="justify-content:center;" onclick="closeSheets()">Закрыть</button>
     </div>
 
     <div class="bottom-sheet" id="guide-sheet">
         <div class="sheet-handle"></div>
-        <h2 class="sheet-title">Гайд для новичков</h2>
+        <h2 class="sheet-title">📖 Гайд для новичков</h2>
         <div id="guide-content" style="margin-bottom: 20px;"></div>
-        <button class="primary-btn" onclick="closeSheets()">Понятно</button>
+        <button class="primary-btn" style="justify-content:center;" onclick="closeSheets()">Понятно</button>
     </div>
 
     <div class="bottom-sheet" id="unions-sheet">
         <div class="sheet-handle"></div>
-        <h2 class="sheet-title">Союзы</h2>
+        <h2 class="sheet-title">🤝 Союзы</h2>
         <div id="unions-container" style="max-height: 60vh; overflow-y: auto;"></div>
-        <button class="primary-btn" style="margin-top: 15px;" onclick="closeSheets()">Закрыть</button>
+        <button class="primary-btn" style="margin-top: 15px; justify-content:center;" onclick="closeSheets()">Закрыть</button>
     </div>
 
     <div class="bottom-sheet" id="news-sheet">
         <div class="sheet-handle"></div>
-        <h2 class="sheet-title">Новости проекта</h2>
+        <h2 class="sheet-title">📰 Новости проекта</h2>
         <div id="news-container" style="max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px;"></div>
-        <button class="primary-btn" onclick="closeSheets()">Закрыть</button>
+        <button class="primary-btn" style="justify-content:center;" onclick="closeSheets()">Закрыть</button>
     </div>
 
     <div class="bottom-sheet" id="upload-image-sheet">
@@ -552,16 +589,13 @@
         <h2 class="sheet-title" id="upload-title">Загрузка фото</h2>
         <div class="upload-preview-container">
             <img id="upload-preview" src="" style="display: none;">
-            <div id="upload-placeholder">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Нажмите, чтобы выбрать фото
-            </div>
+            <div id="upload-placeholder">Нажмите, чтобы выбрать фото</div>
             <input type="file" id="file-input" accept="image/*" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
         </div>
-        <button class="primary-btn" id="btn-save-image" onclick="saveImage()" style="display: none; margin-top: 20px;">Сохранить</button>
+        <button class="primary-btn" id="btn-save-image" onclick="saveImage()" style="display: none; margin-top: 20px; justify-content:center;">Сохранить</button>
         <button class="secondary-btn" onclick="closeSheets()" style="margin-top: 10px; justify-content: center;">Отмена</button>
     </div>
 
-    <script src="app.js?v=16"></script>
+    <script src="app.js?v=20"></script>
 </body>
 </html>
