@@ -1839,3 +1839,23 @@ body[data-theme="light"] .small-accent-btn { color: #ffffff; }
     color: var(--text-muted);
     line-height: 1.5;
 }
+/* Штамп одобрения — на уровне имени/аватара, не наезжает на подзаголовок */
+.approved-stamp,
+.pass-stamp {
+    position: absolute;
+    right: 18px;
+    top: 158px; /* уровень строки с именем Сяо (подгони ±4px под свой заголовок) */
+    transform: rotate(-8deg);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+    background: rgba(var(--accent-rgb), 0.1);
+    padding: 4px 10px;
+    border-radius: 6px;
+    opacity: 0.9;
+    pointer-events: none;
+    z-index: 5;
+    box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.25);
+}
